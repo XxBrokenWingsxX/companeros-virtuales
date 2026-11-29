@@ -1,1 +1,1 @@
-a52ebeb98d94548b4ae5696223a25dc7d9ff07ad9c1839c73dbcef277600039f  CompanerosVirtuales-Setup-3.1.0.exe
+7e215cfdd922877c8a7fd119ea91876f539d1dd1912df19fbfa5b79dcfaff959  CompanerosVirtuales-Setup-3.1.0.exe
