@@ -1,0 +1,8 @@
+version: 3.2.0
+files:
+  - url: CompanerosVirtuales-Setup-3.2.0.exe
+    sha512: 4suNH4BXA24gs6jIriRxJSxgyVCewI03OGwphwriaZgKIUScBgq67unM3DkdNryrGCt0dANqCe7wZU2DtY8Xxg==
+    size: 118555208
+path: CompanerosVirtuales-Setup-3.2.0.exe
+sha512: 4suNH4BXA24gs6jIriRxJSxgyVCewI03OGwphwriaZgKIUScBgq67unM3DkdNryrGCt0dANqCe7wZU2DtY8Xxg==
+releaseDate: '2026-11-29T08:28:25.113Z'
