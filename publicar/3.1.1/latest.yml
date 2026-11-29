@@ -1,0 +1,8 @@
+version: 3.1.1
+files:
+  - url: CompanerosVirtuales-Setup-3.1.1.exe
+    sha512: 3kAFIjueV7fynmNXqlE288Li04Mq/z+LJxzNJGvmCOXy6nlWczMzXJB7TbXn+FuHRkne5GWMmJPhzU6N9niRlA==
+    size: 118550392
+path: CompanerosVirtuales-Setup-3.1.1.exe
+sha512: 3kAFIjueV7fynmNXqlE288Li04Mq/z+LJxzNJGvmCOXy6nlWczMzXJB7TbXn+FuHRkne5GWMmJPhzU6N9niRlA==
+releaseDate: '2026-11-29T07:09:30.503Z'
