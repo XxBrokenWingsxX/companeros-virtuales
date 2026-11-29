@@ -1,8 +1,8 @@
 version: 2.1.0
 files:
   - url: CompanerosVirtuales-Setup-2.1.0.exe
-    sha512: nm6Mp2G+1rJUCbpJqYrNBRCr+yAEjrw14IZOIwPygLNK6bysP20Xm7p2vXfAZZZo5w8zMvIZQgCts9GwKBp62g==
-    size: 119891488
+    sha512: JXeQZI9KJhZ3AUM0sn8lmgiYQOrmfLT53c10xljjilfhEFsYg/M/HQnsmWiaSPW2/NmjuvFLL8lyfrgv5n6eEQ==
+    size: 119891600
 path: CompanerosVirtuales-Setup-2.1.0.exe
-sha512: nm6Mp2G+1rJUCbpJqYrNBRCr+yAEjrw14IZOIwPygLNK6bysP20Xm7p2vXfAZZZo5w8zMvIZQgCts9GwKBp62g==
-releaseDate: '2026-11-29T03:12:07.338Z'
+sha512: JXeQZI9KJhZ3AUM0sn8lmgiYQOrmfLT53c10xljjilfhEFsYg/M/HQnsmWiaSPW2/NmjuvFLL8lyfrgv5n6eEQ==
+releaseDate: '2026-11-29T03:24:54.213Z'
