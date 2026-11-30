@@ -1,0 +1,8 @@
+version: 3.5.2
+files:
+  - url: CompanerosVirtuales-Setup-3.5.2.exe
+    sha512: I3PzzSBp6mRxXbbhxi0yMhcWiJ1yuwPy8i5I3iHIVQ3jgLzyFzfprHPwzd2giAll1Sufhr2tOdLFwuhFEBVhug==
+    size: 116130936
+path: CompanerosVirtuales-Setup-3.5.2.exe
+sha512: I3PzzSBp6mRxXbbhxi0yMhcWiJ1yuwPy8i5I3iHIVQ3jgLzyFzfprHPwzd2giAll1Sufhr2tOdLFwuhFEBVhug==
+releaseDate: '2026-11-30T02:15:59.705Z'
