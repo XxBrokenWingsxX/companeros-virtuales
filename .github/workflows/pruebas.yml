@@ -1,0 +1,36 @@
+# Corre la suite completa repartida en 6 máquinas a la vez (cada una con su propio perfil, pantalla virtual y puerto).
+# Mismo comando que en local: node herramientas/cv.js pruebas --shard i/6
+name: Pruebas
+on:
+  pull_request:
+    paths: ['app/**', 'herramientas/**', '.github/workflows/pruebas.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        lote: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Pantalla virtual y librerías de Electron
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgbm1 libasound2t64 libgtk-3-0t64 libnss3
+      - name: Pruebas (lote ${{ matrix.lote }} de 6)
+        env:
+          CV_TRABAJO: ${{ runner.temp }}/cv-trabajo
+        run: node herramientas/cv.js pruebas --shard ${{ matrix.lote }}/6
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-lote-${{ matrix.lote }}
+          path: ${{ runner.temp }}/cv-trabajo/logs/pruebas

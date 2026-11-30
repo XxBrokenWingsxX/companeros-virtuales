@@ -13,6 +13,32 @@
     "pasos-ui.js": "unas ~6 fallas de entorno (temporales/tamaño) sin relación"
   },
   "env": {
-    "pasos-ui.js": { "COMPANEROS_UI_TEMP": "1" }
-  }
+    "pasos-ui.js": {
+      "COMPANEROS_UI_TEMP": "1"
+    }
+  },
+  "tiempos": {
+    "pasos-puzles.js": 115,
+    "pasos-ia.js": 105,
+    "pasos-juegos.js": 80,
+    "pasos-ui.js": 70,
+    "pasos-casa.js": 66,
+    "pasos-habitat.js": 60,
+    "pasos-puerta.js": 53,
+    "pasos-vida.js": 51,
+    "pasos-jardin.js": 37,
+    "pasos-optim.js": 37,
+    "pasos-avisos.js": 36,
+    "pasos-habitat2.js": 30,
+    "pasos-barra.js": 27,
+    "pasos-gaming.js": 27,
+    "pasos-tostadora.js": 25,
+    "pasos-gaming2.js": 21,
+    "red-test.js": 10,
+    "visitas-test.js": 8,
+    "actualizaciones-test.js": 5,
+    "red-ataque-test.js": 3,
+    "salud-nativa-test.js": 3
+  },
+  "_tiempos": "Segundos aproximados por prueba (semilla para ordenar de la más lenta a la más rápida y repartir lotes); cv pruebas guarda los reales en la carpeta de trabajo."
 }
