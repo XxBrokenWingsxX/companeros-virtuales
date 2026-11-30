@@ -24,6 +24,10 @@ const tiene = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnP
 const cadena = (v, n) => (typeof v === 'string' ? v : '').replace(/[\x00-\x1f\x7f<>]/g, '').trim().slice(0, n);
 const numero = (v, min, max, def) => { const n = typeof v === 'number' ? v : NaN; return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 const redondo = (n) => Math.round(n * 1000) / 1000;
+function ventanaLimpia(v, cat) {
+  const ok = v && typeof v === 'object', estilo = ok && typeof v.estilo === 'string' && tiene(cat.ventanas, v.estilo) ? v.estilo : 'clasica';
+  return { estilo, lado: ok && v.lado === 'fondo' ? 'fondo' : 'izq', a: redondo(numero(ok ? v.a : NaN, -4.15, 4.15, -0.6)) };
+}
 
 // Devuelve una instantánea limpia (o null si ni siquiera parece una casa).
 function sanear(crudo, cat = cargarCatalogo()) {
@@ -41,6 +45,7 @@ function sanear(crudo, cat = cargarCatalogo()) {
       puerta: c.puerta && typeof c.puerta === 'object' && c.puerta.lado === 'izq'
         ? { lado: 'izq', z: redondo(numero(c.puerta.z, -2.65, 2.65, 0)) }
         : { lado: 'fondo', x: redondo(numero(c.puerta && c.puerta.x, -4.15, 4.15, 3.3)) },
+      ventana: ventanaLimpia(c.ventana, cat),
     };
   }
 

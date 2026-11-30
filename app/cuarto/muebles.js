@@ -266,6 +266,56 @@ export function crearPuerta() {
   g.traverse((o) => { if (o.isMesh) o.userData.puerta = true; });
   return g;
 }
+// las ventanas (3.11): varios diseños; centradas en x=0, a la altura de y=2.4, mirando a +z (en la pared del fondo);
+// en la pared izquierda las gira cuarto.js. El cristal y el marco se marcan con userData.ventana para poder darles clic.
+export function crearVentana(estilo = 'clasica', noche = false) {
+  const g = new THREE.Group(), blanco = mat(0xffffff), madera = mat(0x8a5a3c);
+  const vid = (w, h) => planita(w, h, .05, mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 }));
+  const luna = (x, y, r = .2) => { const l = new THREE.Mesh(new THREE.CircleGeometry(r, 10), mat(0xfff5c0, { emissive: 0xfff1a0, emissiveIntensity: 1 })); return en(l, x, y, .04); };
+  const Y = 2.4;
+  if (estilo === 'redonda') {
+    const c = new THREE.Mesh(new THREE.CircleGeometry(.72, 18), mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 })); g.add(en(c, 0, Y, .01));
+    g.add(en(new THREE.Mesh(new THREE.TorusGeometry(.76, .08, 6, 20), mat(0xd9a066)), 0, Y, .04));
+    g.add(en(caja(1.5, .06, .06, blanco), 0, Y, .05)); g.add(en(caja(.06, 1.5, .06, blanco), 0, Y, .05));
+    if (noche) g.add(luna(-.25, Y + .3, .16));
+  } else if (estilo === 'arco') {
+    g.add(en(vid(1.5, 1.2), 0, Y - .15, 0));
+    const t = new THREE.Mesh(new THREE.CircleGeometry(.75, 16, 0, Math.PI), mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 })); g.add(en(t, 0, Y + .45, .01));
+    g.add(en(new THREE.Mesh(new THREE.TorusGeometry(.8, .08, 6, 14, Math.PI), blanco), 0, Y + .45, .04));
+    for (const x of [-.78, .78]) g.add(en(caja(.1, 1.2, .1, blanco), x, Y - .15, .04));
+    g.add(en(caja(1.9, .1, .22, mat(0xcfc4b8)), 0, Y - .8, .1)); g.add(en(caja(.06, 1.95, .06, blanco), 0, Y + .05, .05));
+    if (noche) g.add(luna(.3, Y + .6, .15));
+  } else if (estilo === 'grande') {
+    g.add(en(vid(2.8, 1.6), 0, Y, 0));
+    for (const x of [-1.42, -.47, .47, 1.42]) g.add(en(caja(.1, 1.7, .1, blanco), x, Y, .04));
+    for (const y of [Y - .85, Y + .85]) g.add(en(caja(2.95, .1, .1, blanco), 0, y, .04));
+    g.add(en(caja(3.0, .12, .3, madera), 0, Y - .95, .14));
+    for (const x of [-.9, .2]) { g.add(en(caja(.3, .18, .2, mat(0xc6694a)), x, Y - .82, .14)); g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(.17, 0), mat(0x6fbf6a)), x, Y - .62, .14)); }
+    if (noche) g.add(luna(-.9, Y + .35));
+  } else if (estilo === 'vitral') {
+    const cols = [0xe8577a, 0xffd23f, 0x6dd5ff, 0x7bd88f, 0xb08cff, 0xff9a5a];
+    g.add(en(caja(1.75, 2.1, .08, mat(0x5a3a2c)), 0, Y, 0));
+    let k = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const col = cols[k++ % cols.length]; g.add(en(planita(.46, .46, .05, mat(col, { emissive: col, emissiveIntensity: noche ? .15 : .6 })), (i - 1) * .53, Y + (j - 1.5) * .5, .05)); }
+  } else if (estilo === 'persiana') {
+    g.add(en(vid(1.9, 1.5), 0, Y, 0));
+    for (const y of [Y - .78, Y + .78]) g.add(en(caja(2.05, .08, .1, blanco), 0, y, .04));
+    for (const x of [-1, 1]) g.add(en(caja(.08, 1.6, .1, blanco), x, Y, .04));
+    for (let i = 0; i < 6; i++) g.add(en(caja(1.8, .07, .05, mat(0xf3e2c4)), 0, Y + .7 - i * .12, .08));
+    g.add(en(caja(.02, .5, .02, mat(0xa87049)), .85, Y - .1, .1)); g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), mat(0xa87049)), .85, Y - .38, .1));
+    if (noche) g.add(luna(.2, Y - .25, .16));
+  } else {   // clásica: la de siempre, con cortinas
+    g.add(en(vid(1.9, 1.5), 0, Y, 0));
+    for (const y of [1.62, 3.18]) g.add(en(caja(2.05, .08, .1, blanco), 0, y, .03));
+    for (const x of [-1, 1, 0]) g.add(en(caja(.08, 1.6, .1, blanco), x, Y, .03));
+    const tela = mat(noche ? 0x6f63a8 : 0xffb4c8, { roughness: 1 });
+    for (const x of [-1.25, 1.25]) { const c = caja(.38, 2.1, .12, tela); c.rotation.x = x > 0 ? -.06 : .06; g.add(en(c, x, 2.35, .08)); }
+    g.add(en(caja(2.9, .08, .12, madera), 0, 3.45, .08));
+    if (noche) g.add(luna(-.5, 2.8, .22));
+  }
+  g.userData.ventana = true;
+  g.traverse((o) => { if (o.isMesh) o.userData.ventana = true; });
+  return g;
+}
 export function crearCuarto(noche, op = {}) {
   const { papel = { color: '#ffe3d3' }, piso: pisoE = { color: '#e8c39a' }, tipo = 'dormitorio', puerta = null, estiloCuarto } = op;
   const g = new THREE.Group();
@@ -289,7 +339,8 @@ export function crearCuarto(noche, op = {}) {
   }
   const extra = CUARTOS_EXTRA[tipo]?.(g, noche, puerta) || {};
   // ventana en la pared izquierda
-  if (!extra.sinVentana) {
+  g.userData.sinVentana = !!extra.sinVentana;
+  if (!extra.sinVentana && !op.ventanaMovible) {
     const marco = mat(0xffffff);
     const vidrio = planita(.05, 1.5, 1.9, mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 }));
     g.add(en(vidrio, -4.98, 2.4, -.6));
