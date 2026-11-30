@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cuarto', 'catalogo.json'), 'utf8'));
-const PIEZAS = CAT.piezas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
+const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
 const MAX_POR_CUARTO = 60, MAX_TOTAL = 150;
 // 3.3: todo lo que se GANA vale el doble (los precios no cambian); los topes en galletas también se duplican
 const CHAMBAS = { 30: 6, 60: 14, 120: 32 };            // minutos -> galletas
@@ -66,6 +66,14 @@ function puertaLibre(c, cuarto) {
   for (const x of [PUERTA_X0, -2.2, 0.6, -4.1, 4.1]) if (!ocupa.some(([a, b]) => x + PUERTA_MITAD > a && x - PUERTA_MITAD < b)) return { lado: 'fondo', x };
   return { lado: 'fondo', x: PUERTA_X0 };
 }
+// la ventana (3.11): una por cuarto, con varios diseños; se acomoda en la pared lateral (z) o en la del fondo (x)
+const VENTANA0 = { estilo: 'clasica', lado: 'izq', a: -0.6 };
+const limVentana = (lado, estilo) => (lado === 'izq' ? 3.5 : 5) - (VENTANAS[estilo]?.ancho || 2) / 2 - 0.1;
+function ventanaValida(v) {
+  const estilo = VENTANAS[v?.estilo] ? v.estilo : 'clasica', lado = v?.lado === 'fondo' ? 'fondo' : 'izq', lim = limVentana(lado, estilo);
+  const n = Number(v?.a); const a = Math.max(-lim, Math.min(lim, Number.isFinite(n) ? n : VENTANA0.a));
+  return { estilo, lado, a: +a.toFixed(2) };
+}
 function casaNueva() {
   return {
     v: 3, cuartos: Object.fromEntries(Object.keys(CUARTOS).map((id) => [id, cuartoNuevo(id)])), estilos: [], piezas: [],
@@ -73,7 +81,11 @@ function casaNueva() {
   };
 }
 
-function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {} }) {
+function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {}, ajuste = () => ({}) }) {
+  // apilar con libertad (3.11, apagable): más cosas se pueden poner sobre más muebles
+  const libre = () => ajuste().apilarLibre !== false;
+  const esApilable = (d) => !!(d.apilable || (libre() && d.apilableLibre));
+  const alturaSuperficie = (d) => d.superficie || (libre() ? d.superficieLibre : 0) || 0;
   const datos = () => vida();
   // ---------- datos y migración ----------
   function casa() {
@@ -88,6 +100,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {} 
     for (const id of Object.keys(CUARTOS)) {
       c.cuartos[id] ||= cuartoNuevo(id);
       c.cuartos[id].puerta = c.cuartos[id].puerta ? puertaValida(c.cuartos[id].puerta) : puertaLibre(c, id);
+      c.cuartos[id].ventana = ventanaValida(c.cuartos[id].ventana);
     }
     for (const p of c.piezas) if (PIEZAS[p.tipo]?.pared && p.lado !== 'izq') p.lado = 'fondo';
     c.eco ||= casaNueva().eco;
@@ -169,7 +182,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {} 
       if (cambios.z !== undefined) p.z = clamp(cambios.z, -l.mz, l.mz);
       if (cambios.y !== undefined) p.y = clamp(cambios.y, 0, 3);
     }
-    if (cambios.sobre !== undefined) p.sobre = cambios.sobre && pieza(c, cambios.sobre) && d.apilable ? cambios.sobre : null;
+    if (cambios.sobre !== undefined) p.sobre = cambios.sobre && pieza(c, cambios.sobre) && esApilable(d) && alturaSuperficie(PIEZAS[pieza(c, cambios.sobre).tipo]) && !pieza(c, cambios.sobre).sobre && cambios.sobre !== p.id ? cambios.sobre : null;
     if (!p.sobre && !d.pared && cambios.y === undefined) p.y = 0;
     // lo que está encima viaja con el mueble (y gira con él)
     const dr = (p.rot || 0) - viejo.rot, co = Math.cos(dr), si = Math.sin(dr);
@@ -186,6 +199,14 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {} 
     if (!k?.abierto) return { error: 'Ese cuarto está cerrado.' };
     const lado = cambios.lado === 'izq' ? 'izq' : cambios.lado === 'fondo' ? 'fondo' : k.puerta.lado;
     k.puerta = puertaValida(lado === 'izq' ? { lado, z: cambios.z ?? k.puerta.z } : { lado, x: cambios.x ?? k.puerta.x });
+    guardar(); return { ok: true };
+  }
+  // la ventana del cuarto: cambia de diseño y se arrastra por la pared del fondo o por la lateral
+  function moverVentana(cuarto, cambios = {}) {
+    const c = casa(), k = c.cuartos[cuarto];
+    if (!k?.abierto) return { error: 'Ese cuarto está cerrado.' };
+    if (cambios.estilo !== undefined && !VENTANAS[cambios.estilo]) return { error: 'Esa ventana no existe.' };
+    k.ventana = ventanaValida({ ...k.ventana, ...cambios });
     guardar(); return { ok: true };
   }
   function soltarHijos(c, i) { for (const h of hijos(c, i)) { h.sobre = null; h.y = 0; } }
@@ -374,7 +395,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {} 
       temporadas: Object.entries(TEMPORADAS).map(([id, t]) => ({ id, nombre: t.nombre, emoji: t.emoji, activa: enTemporada(id, ahora()), faltan: diasPara(id, ahora()) })),
     };
   }
-  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, catalogo: CAT };
+  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, catalogo: CAT };
 }
 
 module.exports = { crearCasa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };

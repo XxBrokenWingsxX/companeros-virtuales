@@ -2,7 +2,7 @@
 // (imán, girar, tamaño, apilar, colgar), baúl, estilos de pared y piso, y la economía de galletas.
 // Solo se dibuja un cuarto a la vez, y solo cuando algo cambia o hay compas despiertos en él.
 import * as THREE from 'three';
-import { crearMueble, crearCuarto, crearPuerta } from './muebles.js';
+import { crearMueble, crearCuarto, crearPuerta, crearVentana } from './muebles.js';
 import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo } from '../panel/miniaturas.js';
 
@@ -90,11 +90,11 @@ function liberar(o) {
 const estiloDe = (tipo, clave) => CAT.estilos[tipo][clave] || Object.values(CAT.estilos[tipo])[0];
 function ponerCuarto() {
   const c = estado.cuartos[actual], pu = puertaDe(actual);
-  const llave = [actual, estado.noche, c.papel, c.piso, actual === 'jardin' ? pu.lado + (pu.x ?? pu.z) : ''].join('|');   // la cerca del jardín deja hueco donde cae la puerta
+  const llave = [actual, estado.noche, c.papel, c.piso, ventanasNuevas(), actual === 'jardin' ? pu.lado + (pu.x ?? pu.z) : ''].join('|');   // la cerca del jardín deja hueco donde cae la puerta
   if (cuarto && llave === llaveCuarto) return;
   llaveCuarto = llave;
   if (cuarto) { scene.remove(cuarto); liberar(cuarto); }
-  cuarto = crearCuarto(estado.noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu });
+  cuarto = crearCuarto(estado.noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas() });
   scene.add(cuarto);
   const noche = estado.noche;
   hemi.intensity = noche ? 0.55 : actual === 'juegos' ? 0.9 : 1.1;
@@ -138,6 +138,45 @@ function ponerPuerta() {
   if (!puertaG) { puertaG = crearPuerta(); scene.add(puertaG); }
   if (arrastre?.g === puertaG) return;
   const p = puertaDe(actual); colocarPuerta(puertaG, p.lado, p.lado === 'izq' ? p.z : p.x);
+}
+// ---------- la ventana (3.11): varios diseños, se cambia con un clic y se arrastra por la pared ----------
+const ventanasNuevas = () => ((propio || estado)?.ajustesCasa || {}).ventanasNuevas !== false;
+const apilarLibre = () => (estado?.ajustesCasa || {}).apilarLibre !== false;
+const ventanaDe = (id) => {
+  const v = estado?.cuartos?.[id]?.ventana || {}, estilo = CAT.ventanas?.[v.estilo] ? v.estilo : 'clasica', lado = v.lado === 'fondo' ? 'fondo' : 'izq';
+  return { estilo, lado, a: Number.isFinite(Number(v.a)) && v.a !== null ? Number(v.a) : -0.6 };
+};
+const limVentana = (lado, estilo) => (lado === 'izq' ? 3.5 : 5) - (CAT.ventanas?.[estilo]?.ancho || 2) / 2 - .1;
+let ventanaG = null, llaveVentana = '';
+function colocarVentana(g, lado, a) {
+  if (lado === 'izq') { g.position.set(-4.98, 0, a); g.rotation.y = Math.PI / 2; }
+  else { g.position.set(a, 0, -3.48); g.rotation.y = 0; }
+}
+function ponerVentana() {
+  const v = ventanaDe(actual), llave = [actual, estado.noche, v.estilo, ventanasNuevas() && !cuarto?.userData.sinVentana].join('|');
+  if (ventanaG && arrastre?.g === ventanaG) return;
+  if (llave !== llaveVentana) {
+    llaveVentana = llave;
+    if (ventanaG) { scene.remove(ventanaG); liberar(ventanaG); ventanaG = null; }
+    if (ventanasNuevas() && !cuarto?.userData.sinVentana) { ventanaG = crearVentana(v.estilo, estado.noche); scene.add(ventanaG); }
+  }
+  if (ventanaG) colocarVentana(ventanaG, v.lado, Math.max(-limVentana(v.lado, v.estilo), Math.min(limVentana(v.lado, v.estilo), v.a)));
+}
+function abrirMenuVentana() {
+  const m = $('#menu-puerta'), v = ventanaDe(actual);
+  const botones = Object.entries(CAT.ventanas).map(([id, d]) => {
+    const b = document.createElement('button'); b.className = 'lugar'; b.dataset.ventana = id;
+    b.innerHTML = '<span class="emo"></span><span class="n"></span><span class="gente"></span>';
+    b.querySelector('.emo').textContent = d.emoji; b.querySelector('.n').textContent = d.nombre; b.querySelector('.gente').textContent = id === v.estilo ? '✔ puesta' : '';
+    b.onclick = async () => { const r = await app.cuarto.ventana(actual, { estilo: id }); if (r.error) avisar(r.error); actualizar(r); cerrarMenuPuerta(); };
+    return b;
+  });
+  const x = Object.assign(document.createElement('button'), { className: 'cerrar', textContent: '✕', title: 'Cerrar', onclick: cerrarMenuPuerta });
+  const caja = Object.assign(document.createElement('div'), { className: 'caja' });
+  caja.append(x, Object.assign(document.createElement('h2'), { textContent: '🪟 Cambiar ventana' }), Object.assign(document.createElement('div'), { className: 'lista' }), Object.assign(document.createElement('p'), { className: 'pista', textContent: 'Tip: arrastra la ventana para ponerla donde quieras, en la pared del fondo o en la de al lado.' }));
+  caja.querySelector('.lista').append(...botones);
+  m.replaceChildren(caja); m.classList.remove('oculto');
+  m.onpointerdown = (e) => { if (e.target === m) cerrarMenuPuerta(); };
 }
 const delCuarto = () => estado.piezas.filter((m) => m.cuarto === actual);
 function ponerMuebles() {
@@ -509,9 +548,10 @@ function aRayo(e) {
 }
 function objetoEn(e) {
   aRayo(e);
-  const hits = rayo.intersectObjects([...muebles.values(), ...(puertaG ? [puertaG] : []), ...(cuarto ? [cuarto] : [])], true);
+  const hits = rayo.intersectObjects([...muebles.values(), ...(puertaG ? [puertaG] : []), ...(ventanaG ? [ventanaG] : []), ...(cuarto ? [cuarto] : [])], true);
   for (const h of hits) {
     if (h.object.userData.puerta) return { puerta: true };
+    if (h.object.userData.ventana) return { ventana: true };
     let o = h.object; while (o && !o.userData.id) o = o.parent;
     if (o) return { mueble: o };
   }
@@ -547,12 +587,14 @@ function iman(m, x, z) {
   }
   return [nx, nz];
 }
+const esApilable = (d) => !!(d.apilable || (apilarLibre() && d.apilableLibre));
+const alturaSuperficie = (d) => d.superficie || (apilarLibre() ? d.superficieLibre : 0) || 0;
 function superficieBajo(m, x, z) {
-  if (!PIEZAS[m.tipo].apilable) return null;
+  if (!esApilable(PIEZAS[m.tipo])) return null;
   let mejor = null;
   for (const o of estado.piezas) {
     const d = PIEZAS[o.tipo];
-    if (o.id === m.id || o.cuarto !== actual || !d.superficie || o.sobre) continue;
+    if (o.id === m.id || o.cuarto !== actual || !alturaSuperficie(d) || o.sobre) continue;
     const e = medidas(o);
     if (Math.abs(x - o.x) <= e.hx && Math.abs(z - o.z) <= e.hz) mejor = o;
   }
@@ -567,6 +609,13 @@ lienzo.addEventListener('pointerdown', (e) => {
     arrastre = { g: puertaG, puerta: true, movio: false, ini: [e.clientX, e.clientY] };
     return;
   }
+  if (o?.ventana) {                                                 // clic = elegir otra ventana; arrastrar = acomodarla
+    elegir(null);
+    if (visita) return;
+    lienzo.setPointerCapture(e.pointerId);
+    arrastre = { g: ventanaG, ventana: true, movio: false, ini: [e.clientX, e.clientY] };
+    return;
+  }
   cerrarMenuPuerta();
   if (visita) { lienzo.style.cursor = 'default'; return; }          // de visita solo se mira
   const g = o?.mueble || null;
@@ -576,7 +625,7 @@ lienzo.addEventListener('pointerdown', (e) => {
   arrastre = { g, movio: false, ini: [e.clientX, e.clientY] };
 });
 lienzo.addEventListener('pointermove', (e) => {
-  if (!arrastre) { const o = objetoEn(e); lienzo.style.cursor = o?.puerta ? 'pointer' : o?.mueble ? 'grab' : 'default'; return; }
+  if (!arrastre) { const o = objetoEn(e); lienzo.style.cursor = o?.puerta || o?.ventana ? 'pointer' : o?.mueble ? 'grab' : 'default'; return; }
   if (!arrastre.movio && Math.hypot(e.clientX - arrastre.ini[0], e.clientY - arrastre.ini[1]) < 4) return;
   aRayo(e);
   if (arrastre.puerta) {
@@ -584,6 +633,13 @@ lienzo.addEventListener('pointermove', (e) => {
     const lim = (w.lado === 'izq' ? 3.5 : 5) - .85, a = Math.max(-lim, Math.min(lim, Math.round(w.a * 10) / 10));
     colocarPuerta(arrastre.g, w.lado, a);
     arrastre.final = w.lado === 'izq' ? { lado: 'izq', z: a } : { lado: 'fondo', x: a };
+    arrastre.movio = true; lienzo.style.cursor = 'grabbing'; pedirCuadro(); return;
+  }
+  if (arrastre.ventana) {
+    const w = puntoPared(); if (!w) return;
+    const est = ventanaDe(actual).estilo, lim = limVentana(w.lado, est), a = Math.max(-lim, Math.min(lim, Math.round(w.a * 10) / 10));
+    colocarVentana(arrastre.g, w.lado, a);
+    arrastre.final = { lado: w.lado, a };
     arrastre.movio = true; lienzo.style.cursor = 'grabbing'; pedirCuadro(); return;
   }
   const m = datos(arrastre.g), d = PIEZAS[m.tipo], p = new THREE.Vector3();
@@ -597,7 +653,7 @@ lienzo.addEventListener('pointermove', (e) => {
   } else {
     let x = Math.max(-5 + hx + .05, Math.min(5 - hx - .05, p.x)), z = Math.max(-3.5 + hz + .05, Math.min(3.5 - hz - .05, p.z)), y = 0, sobre = null;
     const base = superficieBajo(m, x, z);
-    if (base) { sobre = base.id; y = (base.y || 0) + PIEZAS[base.tipo].superficie * (base.esc || 1); }
+    if (base) { sobre = base.id; y = (base.y || 0) + alturaSuperficie(PIEZAS[base.tipo]) * (base.esc || 1); }
     else if (!e.altKey) [x, z] = iman(m, x, z);
     arrastre.g.position.set(x, y, z);
     arrastre.final = { x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(3), sobre };
@@ -608,6 +664,13 @@ lienzo.addEventListener('pointermove', (e) => {
 });
 lienzo.addEventListener('pointerup', async () => {
   const a = arrastre; arrastre = null;
+  if (a?.ventana) {
+    lienzo.style.cursor = 'pointer';
+    if (!a.movio) { abrirMenuVentana(); return; }
+    const r = await app.cuarto.ventana(actual, a.final);
+    if (r.error) avisar(r.error);
+    actualizar(r); return;
+  }
   if (a?.puerta) {
     lienzo.style.cursor = 'pointer';
     if (!a.movio) { abrirMenuPuerta(); return; }
@@ -663,7 +726,7 @@ function limpiarEscena() {
   elegir(null);
   for (const [i, g] of muebles) { scene.remove(g); liberar(g); muebles.delete(i); }
   for (const [id, o] of mascotas) { scene.remove(o.g); mascotas.delete(id); quitarZ(id); }
-  llaveCuarto = ''; vistaGente = ''; cargandoMascotas++;
+  llaveCuarto = ''; llaveVentana = ''; vistaGente = ''; cargandoMascotas++;
 }
 async function entrarVisita(v) {
   avisar(`Tocando la puerta de ${v.nombre}… 🚪`);
@@ -689,7 +752,7 @@ function salirVisita() {
 }
 
 // ---------- estado ----------
-function pintarTodo() { pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerCuarto(); ponerPuerta(); ponerMuebles(); }
+function pintarTodo() { pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerCuarto(); ponerPuerta(); ponerVentana(); ponerMuebles(); }
 function actualizar(d) {
   if (!d || !d.piezas) return;
   if (visita) { propio = d; $('#galletas').textContent = d.galletas; return; }      // de visita no se repinta nada de la casa propia

@@ -330,6 +330,7 @@ const { crearCasa } = require('./src/casa');
 const casa = crearCasa({
   vida: () => vida.datos, guardar: () => { vida.guardar(); },
   avisar: (texto, pet) => { send('eco-aviso', texto); setTimeout(cambioCuarto, 0); },
+  ajuste: () => A().casa || {},
 });
 function horaPiyama() {
   const r = A().rutinas || {};
@@ -341,7 +342,7 @@ function horaPiyama() {
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...casa.vista(), galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...casa.vista(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })), ...extra,
   };
 }
@@ -778,7 +779,7 @@ function snapshotCasa() {
   try { const f = require('./src/casa').etapaCultivo; if (typeof f === 'function') etapa = f; } catch {}
   const v = casa.vista(), ahora = Date.now();
   const cuartos = {};
-  for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta };
+  for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta, ventana: c.ventana };
   const piezas = (v.piezas || []).filter((p) => p.cuarto).map((p) => {
     const o = { id: p.id, tipo: p.tipo, cuarto: p.cuarto, x: p.x, y: p.y, z: p.z, rot: p.rot, esc: p.esc, sobre: p.sobre || null, lado: p.lado === 'izq' ? 'izq' : undefined };
     if (p.cultivo?.tipo) { try { o.cultivo = { tipo: p.cultivo.tipo, etapa: etapa(p.cultivo, ahora) }; } catch {} }
@@ -875,6 +876,7 @@ function registrarIPC() {
     if (ruta.startsWith('avisos.calendario')) calendario.refrescar(true).then(() => aPanel('calendario', calendario.estado()));
     if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora') alCambiarHabitat();
     if (ruta === 'sistema.tostadora') recargarPorTostadora();
+    if (ruta.startsWith('casa.')) avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
     if (ruta.startsWith('red.nombreEquipo') && red) { /* se anuncia con el nombre nuevo al reiniciar */ }
     avisarAjustes();
@@ -964,6 +966,7 @@ function registrarIPC() {
   ipcMain.handle('cuarto:comprar', conCasa((tipo, cuarto) => casa.comprar(String(tipo), String(cuarto))));
   ipcMain.handle('cuarto:mover', conCasa((id, cambios) => { const r = casa.mover(String(id), cambios && typeof cambios === 'object' ? cambios : {}); if (cambios && cambios.contar) casa.evento('decorar'); return r; }));
   ipcMain.handle('cuarto:puerta', conCasa((cuarto, cambios) => casa.moverPuerta(String(cuarto), cambios && typeof cambios === 'object' ? cambios : {})));
+  ipcMain.handle('cuarto:ventana', conCasa((cuarto, cambios) => casa.moverVentana(String(cuarto), cambios && typeof cambios === 'object' ? cambios : {})));
   ipcMain.handle('cuarto:guardar', conCasa((id, si) => casa.guardarEnBaul(String(id), !!si)));
   ipcMain.handle('cuarto:poner', conCasa((id, cuarto) => casa.ponerDesdeBaul(String(id), String(cuarto))));
   ipcMain.handle('cuarto:vender', conCasa((id) => casa.vender(String(id))));

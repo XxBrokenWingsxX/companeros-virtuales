@@ -1,7 +1,7 @@
 {
   "name": "companeros-virtuales",
   "productName": "Compañeros virtuales",
-  "version": "3.10.3",
+  "version": "3.11.0",
   "description": "Mascotas virtuales animadas que viven sobre tu escritorio",
   "author": "David",
   "main": "main.js",
@@ -24,14 +24,52 @@
     "appId": "mx.david.companerosvirtuales",
     "productName": "Compañeros virtuales",
     "artifactName": "CompanerosVirtuales-Setup-${version}.${ext}",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["**/*", "!dist", "!build/*.nsh", "!build/firmar.js", "!*.bat", "!README.md", "!pruebas", "!vigilante", "!node_modules/three/src", "!node_modules/three/examples", "!node_modules/three/build/three.cjs", "!node_modules/three/build/*.min.js", "!node_modules/three/build/three.webgpu*", "!node_modules/three/build/three.tsl*"],
-    "electronLanguages": ["es", "es-419", "en-US"],
-    "asarUnpack": ["*.ps1", "bin/*.exe"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!dist",
+      "!build/*.nsh",
+      "!build/firmar.js",
+      "!*.bat",
+      "!README.md",
+      "!pruebas",
+      "!vigilante",
+      "!node_modules/three/src",
+      "!node_modules/three/examples",
+      "!node_modules/three/build/three.cjs",
+      "!node_modules/three/build/*.min.js",
+      "!node_modules/three/build/three.webgpu*",
+      "!node_modules/three/build/three.tsl*"
+    ],
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
+    ],
+    "asarUnpack": [
+      "*.ps1",
+      "bin/*.exe"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
-      "signtoolOptions": { "signingHashAlgorithms": ["sha256"], "publisherName": "Companeros virtuales (David)", "sign": "./build/firmar.js" }
+      "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "publisherName": "Companeros virtuales (David)",
+        "sign": "./build/firmar.js"
+      }
     },
     "nsis": {
       "oneClick": false,
@@ -41,10 +79,19 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Compañeros virtuales",
       "runAfterFinish": true,
-      "installerLanguages": ["es_ES"],
+      "installerLanguages": [
+        "es_ES"
+      ],
       "language": "3082",
       "include": "build/instalador.nsh"
     },
-    "publish": [{ "provider": "github", "owner": "XxBrokenWingsxX", "repo": "companeros-virtuales", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "XxBrokenWingsxX",
+        "repo": "companeros-virtuales",
+        "releaseType": "release"
+      }
+    ]
   }
 }

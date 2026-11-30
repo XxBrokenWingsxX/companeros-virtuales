@@ -163,4 +163,36 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   K.guardarEnBaul(cd, true); const pb = K.ponerDesdeBaul(cd, 'dormitorio');
   ok('al sacar del baúl vuelve a la pared del fondo', pb.ok && pz(cd).lado === 'fondo' && pz(cd).z === 0, JSON.stringify([pb, pz(cd)]));
 }
+
+// 3.11: apilar con libertad (apagable) y ventanas con varios diseños
+{
+  const v2 = { galletas: 900 }; let aj = { apilarLibre: true };
+  const K = crearCasa({ vida: () => v2, guardar() {}, ahora: () => t, avisar() {}, ajuste: () => aj });
+  const cama = K.comprar('cama', 'dormitorio').nuevo, coj = K.comprar('cojin', 'dormitorio').nuevo, lam = K.comprar('lampara', 'dormitorio').nuevo, tele = K.comprar('tele', 'dormitorio').nuevo, arc = K.comprar('arcade', 'dormitorio').nuevo;
+  const pz = (i) => K.casa().piezas.find((p) => p.id === i);
+  K.mover(cama, { x: -1, z: 0 });
+  ok('el cojín se apila en la cama', K.mover(coj, { x: -1, z: 0, y: 0.92, sobre: cama }).ok && pz(coj).sobre === cama && pz(coj).y === 0.92);
+  ok('la lámpara también', (K.mover(lam, { x: -0.5, z: 0.2, y: 0.92, sobre: cama }), pz(lam).sobre === cama));
+  ok('lo de encima viaja con la cama', (K.mover(cama, { x: 1, z: 0 }), Math.abs(pz(coj).x - 1) < 0.01 && pz(coj).sobre === cama));
+  ok('sin superficie no se apila (tele)', (K.mover(arc, { sobre: tele }), pz(arc).sobre === null));
+  ok('una cosa grande no se apila (cama sobre cojín)', (K.mover(cama, { sobre: coj }), pz(cama).sobre === null));
+  K.vender(cama); ok('al vender la cama lo de encima baja al piso', pz(coj).sobre === null && pz(coj).y === 0 && pz(lam).sobre === null);
+  aj = { apilarLibre: false };
+  const cama2 = K.comprar('cama', 'dormitorio').nuevo, coj2 = K.comprar('cojin', 'dormitorio').nuevo;
+  ok('con el ajuste apagado el cojín ya no se apila en la cama', (K.mover(coj2, { sobre: cama2 }), pz(coj2).sobre === null));
+  const taza2 = K.comprar('taza', 'dormitorio').nuevo, mesita = K.comprar('mesita', 'dormitorio').nuevo;
+  ok('apagado, lo de siempre sigue (taza en mesita)', (K.mover(taza2, { sobre: mesita }), pz(taza2).sobre === mesita));
+
+  const k = () => K.casa().cuartos.dormitorio.ventana;
+  ok('cada cuarto tiene su ventana clásica en la pared lateral', Object.values(K.casa().cuartos).every((q) => q.ventana.estilo === 'clasica' && q.ventana.lado === 'izq'), JSON.stringify(k()));
+  ok('cambia de diseño', K.moverVentana('dormitorio', { estilo: 'arco' }).ok && k().estilo === 'arco');
+  ok('diseño inexistente falla', !!K.moverVentana('dormitorio', { estilo: 'zzz' }).error && k().estilo === 'arco');
+  K.moverVentana('dormitorio', { lado: 'fondo', a: 99 });
+  ok('se pasa a la pared del fondo y se limita por su ancho', k().lado === 'fondo' && k().a < 4.1 && k().a > 3.5, JSON.stringify(k()));
+  K.moverVentana('dormitorio', { estilo: 'grande', lado: 'izq', a: -99 });
+  ok('la grande en la lateral se limita más', k().lado === 'izq' && k().a > -1.95 && k().a < -1.5, JSON.stringify(k()));
+  ok('cuarto cerrado no se toca', !!K.moverVentana('cocina', { estilo: 'redonda' }).error);
+  v2.casa.cuartos.sala.ventana = { estilo: 'basura', lado: 'techo', a: 'x' };
+  ok('datos raros se sanean', (K.casa(), JSON.stringify(v2.casa.cuartos.sala.ventana) === JSON.stringify({ estilo: 'clasica', lado: 'izq', a: -0.6 })), JSON.stringify(v2.casa.cuartos.sala.ventana));
+}
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);
