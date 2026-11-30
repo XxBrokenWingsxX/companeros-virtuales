@@ -33,6 +33,7 @@ Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El 
 | `cv verificar-release X.Y.Z` | El Release trae `.exe`, `.blockmap` y `latest.yml`; el digest del `.exe` = `sha256.txt` probado. |
 | `cv mensaje-esposa --version X.Y.Z [--motivo rota]` | Mensaje listo para pasarle a su esposa si hay que instalar a mano. |
 | `cv medir-windows` | Explica cómo medir RAM/GPU/VRAM con `windows/medir.ps1` (pedir permiso a David antes). |
+| `cv hooks [--ver]` | Prueba los hooks de Claude Code (`.claude/hooks`, ver abajo). `--ver` compara líneas crudas vs resumen en los logs guardados. |
 | `cv publicar --version X.Y.Z` | Cadena completa hasta el PR: pruebas → armar → verificar → preparar → pr. Sin merge. |
 
 Por qué existen (lecciones): la 3.10.1 salió **sin abrir** porque se armó en una carpeta donde crecía un log y las pruebas
@@ -40,3 +41,18 @@ usaron el código fuente en vez del paquete. Ahora siempre se arma en carpeta li
 
 ## Pruebas: `app/pruebas/lib.js`
 Pasos comunes para los `pasos-*.js` nuevos: `t.listo()`, `t.mascotas([...])`, `t.reloj(h)`, `t.clima({...})`, `t.enFila(ropa, desde)`, `t.ok()/t.resumen()`, `t.hasta()`. Ejemplo: `pasos-accesorios.js`. El laboratorio usa la misma librería.
+
+## Hooks de Claude Code (`.claude/settings.json` + `.claude/hooks/`)
+Los corre Claude Code solo, sin que nadie meta mano. Se cargan al **iniciar** la sesión.
+
+| Hook | Cuándo | Qué hace |
+| --- | --- | --- |
+| `inicio.js` | SessionStart | Corre `cv estado` y lo deja como contexto de arranque. |
+| `post-edit.js` | PostToolUse Edit/Write/MultiEdit | Si el archivo es de `app/` corre `cv chequeo`; callado si todo bien, avisa si falla. |
+| `pre-bash.js` (guardia) | PreToolUse Bash | Bloquea: `cv merge` sin `--ok-de-david`, merge/`gh release` directos con gh, push a main, `electron-builder` fuera de `/tmp/cv-trabajo/armado-*` (o con `--publish always`), copiar a mano a `publicar/X.Y.Z`. Explica el motivo y el comando bueno. |
+| `pre-bash.js` + `envolver.js` | PreToolUse Bash | Las órdenes largas conocidas (`cv pruebas/armar/preparar/publicar/…`, `electron-builder`, `npm ci/test`) se ejecutan envueltas: la salida completa va a `/tmp/cv-hooks/logs/` y Claude solo ve éxito/fallo, qué falló y las líneas clave. Conserva el código de salida. |
+| `post-bash.js` | PostToolUse / PostToolUseFailure Bash | Para lo que no se envolvió: en éxito reemplaza la salida larga (`updatedToolOutput`); en fallo la doc no deja reemplazar, así que agrega el resumen como contexto. |
+
+Salida de menos de 40 líneas (y 4000 caracteres) pasa tal cual. Para ver todo sin filtro: anteponer `CV_RAW=1` al comando.
+Apagar: `CV_HOOKS=off` (todo) o `CV_HOOKS_APAGAR=guardia,envolver,resumen,chequeo,inicio`. Ver qué recibe cada hook: `CV_HOOKS_DEBUG=1` (queda en `/tmp/cv-hooks/entrada.jsonl`).
+Pruebas: `node herramientas/cv.js hooks`.
