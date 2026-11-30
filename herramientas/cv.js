@@ -21,6 +21,7 @@ const comandos = {
   'verificar-release': 'Compara el Release publicado con publicar/X.Y.Z/ (huella, archivos, latest.yml)',
   'mensaje-esposa': 'Escribe el mensaje con los pasos para instalar a mano en la PC de su esposa',
   'medir-windows': 'Imprime el comando de PowerShell para medir RAM/GPU/VRAM en Windows',
+  hooks: 'Prueba los hooks de Claude Code (.claude/hooks): guardia, resumen de salida, chequeo al editar, inicio',
   publicar: 'Todo seguido hasta antes del merge: pruebas → armar → preparar → pr',
 };
 (async () => {

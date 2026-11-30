@@ -22,3 +22,7 @@ Herramientas para desarrollar (usa esto en vez de escribir a mano lo repetitivo)
 - Nuevo accesorio / ajuste apagable / mueble / minijuego de puzles: `cv nuevo accesorio|ajuste|mueble|juego …` (registra en todos los lugares, genera la prueba y corre `cv chequeo`).
 - Pensar en estructura: `cv mapa` (dependencias, ciclos, IPC, quién lee cada ajuste). Úsalo antes de refactorizar o cuando un archivo pase de ~1000 líneas.
 - Un log de la PC de David o de su esposa: `cv diagnostico app.log`.
+
+Hooks (`.claude/settings.json`, se cargan al iniciar la sesión): corren `cv estado` al empezar, `cv chequeo` tras editar `app/`, bloquean el merge sin `--ok-de-david`,
+armar fuera de carpeta limpia, push a main y copiar a mano a `publicar/`, y acortan la salida larga de pruebas/armar/electron-builder a un resumen
+(la salida completa queda en `/tmp/cv-hooks/logs/`; `CV_RAW=1` delante del comando la muestra completa). Si un hook bloquea algo, usa el comando que te indica. Prueba: `cv hooks`.
