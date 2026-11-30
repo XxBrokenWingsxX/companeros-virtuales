@@ -14,7 +14,7 @@ module.exports = async (o) => {
   for (const f of todos) {
     if (conf.saltar[f]) continue;
     if (/-test\.js$/.test(f)) lista.push({ f, tipo: 'node' });
-    else if (/^pasos-.*\.js$/.test(f) && !/-(demo|fotos)\.js$/.test(f) && /FALLA|require\('\.\/lib'\)/.test(fs.readFileSync(path.join(dp, f), 'utf8'))) lista.push({ f, tipo: 'electron' });
+    else if (/^pasos-.*\.js$/.test(f) && !/-(demo|fotos)\.js$/.test(f) && /FALLA|t\.resumen\(\)/.test(fs.readFileSync(path.join(dp, f), 'utf8'))) lista.push({ f, tipo: 'electron' });
   }
   const sel = o.solo ? lista.filter((x) => x.f.includes(o.solo)) : lista;
   if (o.lista) { sel.forEach((x) => L.log(`  ${x.tipo.padEnd(9)} ${x.f}${conf.intermitentes[x.f] ? '  (intermitente)' : ''}`)); L.log('\nSaltadas: ' + Object.keys(conf.saltar).join(', ')); return; }
