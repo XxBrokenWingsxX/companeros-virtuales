@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+// Compañeros virtuales — herramientas del proyecto. Un comando por tarea repetitiva:
+//   node herramientas/cv.js <comando> [opciones]      (node herramientas/cv.js ayuda)
+const L = require('./lib');
+const comandos = {
+  subir: 'Sube la versión en package.json (+lock) y deja el borrador de notas',
+  pruebas: 'Corre las pruebas (solo repite las que fallaron; marca las intermitentes conocidas)',
+  armar: 'Arma el instalador firmado en carpeta limpia y verifica el paquete final',
+  'verificar-paquete': 'Revisa app.asar, firma, latest.yml y que la app abra desde el paquete',
+  capturas: 'Capturas de accesorios en los 9 compas (y otras pruebas con foto)',
+  preparar: 'Deja publicar/X.Y.Z/ listo (pedazos, sha256, blockmap, latest.yml, notas)',
+  pr: 'Crea la rama, el PR con atribución, asigna a David y pide su review',
+  merge: 'Hace el merge (SOLO con el ok de David) y verifica el Release',
+  'verificar-release': 'Compara el Release publicado con publicar/X.Y.Z/ (huella, archivos, latest.yml)',
+  'mensaje-esposa': 'Escribe el mensaje con los pasos para instalar a mano en la PC de su esposa',
+  'medir-windows': 'Imprime el comando de PowerShell para medir RAM/GPU/VRAM en Windows',
+  publicar: 'Todo seguido hasta antes del merge: pruebas → armar → preparar → pr',
+};
+(async () => {
+  const [cmd, ...resto] = process.argv.slice(2), o = L.opciones(resto);
+  if (!cmd || cmd === 'ayuda' || cmd === '--help' || !comandos[cmd]) {
+    console.log('Uso: node herramientas/cv.js <comando> [opciones]\n');
+    for (const [k, v] of Object.entries(comandos)) console.log('  ' + k.padEnd(18) + v);
+    console.log('\nVariables: CV_FUENTE (código), CV_FIRMA (llave), CV_TRABAJO (armados y logs)');
+    process.exit(cmd && cmd !== 'ayuda' && cmd !== '--help' ? 1 : 0);
+  }
+  await require('./comandos/' + cmd)(o);
+})().catch((e) => { console.error('\n✘ ' + (e && e.message || e)); process.exit(1); });
