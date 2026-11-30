@@ -1,0 +1,8 @@
+version: 3.9.0
+files:
+  - url: CompanerosVirtuales-Setup-3.9.0.exe
+    sha512: maDygwpjHCzTzVMsev7rJhE/LgTPpoS1JbCoUPgWZrgY9EmneMgxO3vaio1qgqOeJZAry5piRARs2oPIZsc7Ag==
+    size: 117297480
+path: CompanerosVirtuales-Setup-3.9.0.exe
+sha512: maDygwpjHCzTzVMsev7rJhE/LgTPpoS1JbCoUPgWZrgY9EmneMgxO3vaio1qgqOeJZAry5piRARs2oPIZsc7Ag==
+releaseDate: '2026-11-30T04:12:42.351Z'
