@@ -1,0 +1,29 @@
+// Puente entre la ventana del cuartito y el proceso principal.
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('app', {
+  cuarto: {
+    inicio: () => ipcRenderer.invoke('cuarto:inicio'),
+    comprar: (tipo, cuarto) => ipcRenderer.invoke('cuarto:comprar', tipo, cuarto),
+    mover: (id, cambios) => ipcRenderer.invoke('cuarto:mover', id, cambios),
+    puerta: (cuarto, cambios) => ipcRenderer.invoke('cuarto:puerta', cuarto, cambios),
+    guardar: (id, guardado) => ipcRenderer.invoke('cuarto:guardar', id, guardado),
+    poner: (id, cuarto) => ipcRenderer.invoke('cuarto:poner', id, cuarto),
+    vender: (id) => ipcRenderer.invoke('cuarto:vender', id),
+    desbloquear: (cuarto) => ipcRenderer.invoke('cuarto:desbloquear', cuarto),
+    estilo: (cuarto, tipo, clave) => ipcRenderer.invoke('cuarto:estilo', cuarto, tipo, clave),
+    chamba: (pet, minutos) => ipcRenderer.invoke('cuarto:chamba', pet, minutos),
+    hornear: (receta) => ipcRenderer.invoke('cuarto:hornear', receta),
+    cobrarHorno: () => ipcRenderer.invoke('cuarto:cobrar-horno'),
+    sembrar: (id, cultivo) => ipcRenderer.invoke('cuarto:sembrar', id, cultivo),
+    regar: (id) => ipcRenderer.invoke('cuarto:regar', id),
+    cosechar: (id) => ipcRenderer.invoke('cuarto:cosechar', id),
+    banar: () => ipcRenderer.invoke('cuarto:banar'),
+    alCambiar: (cb) => ipcRenderer.on('cuarto', (_e, d) => cb(d)),
+  },
+  visitas: {
+    lista: () => ipcRenderer.invoke('visita:lista'),
+    pedir: (id) => ipcRenderer.invoke('visita:pedir', id),
+  },
+  loadModel: (cual) => ipcRenderer.invoke('load-model', cual),
+  accion: (tipo, valor) => ipcRenderer.send('accion', { tipo, valor }),
+});

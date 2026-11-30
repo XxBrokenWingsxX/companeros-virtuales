@@ -1,0 +1,974 @@
+{
+  "cuartos": {
+    "dormitorio": {
+      "nombre": "Dormitorio",
+      "emoji": "🛏️",
+      "precio": 0,
+      "papel": "crema",
+      "piso": "madera"
+    },
+    "sala": {
+      "nombre": "Sala",
+      "emoji": "🛋️",
+      "precio": 80,
+      "papel": "lila",
+      "piso": "madera"
+    },
+    "cocina": {
+      "nombre": "Cocina",
+      "emoji": "🍳",
+      "precio": 120,
+      "papel": "menta",
+      "piso": "damero"
+    },
+    "juegos": {
+      "nombre": "Sala de videojuegos",
+      "emoji": "🎮",
+      "precio": 200,
+      "papel": "noche",
+      "piso": "gris"
+    },
+    "jardin": {
+      "nombre": "Jardín",
+      "emoji": "🌿",
+      "precio": 100,
+      "papel": "cielo-dia",
+      "piso": "pasto",
+      "exterior": true
+    },
+    "spa": {
+      "nombre": "Spa",
+      "emoji": "🛁",
+      "precio": 180,
+      "papel": "agua",
+      "piso": "piedra"
+    }
+  },
+  "estilos": {
+    "papel": {
+      "crema": {
+        "nombre": "Crema",
+        "color": "#ffe3d3",
+        "precio": 0
+      },
+      "lila": {
+        "nombre": "Lila",
+        "color": "#e3d6ff",
+        "precio": 0
+      },
+      "menta": {
+        "nombre": "Menta",
+        "color": "#d3f3e4",
+        "precio": 0
+      },
+      "noche": {
+        "nombre": "Noche gamer",
+        "color": "#4a3f78",
+        "precio": 0
+      },
+      "rosa": {
+        "nombre": "Rosa chicle",
+        "color": "#ffc8da",
+        "precio": 15
+      },
+      "cielo": {
+        "nombre": "Cielo",
+        "color": "#cfe8ff",
+        "precio": 15
+      },
+      "limon": {
+        "nombre": "Limón",
+        "color": "#fff3b8",
+        "precio": 15
+      },
+      "rayas": {
+        "nombre": "Rayitas",
+        "color": "#ffdfe8",
+        "color2": "#ffffff",
+        "precio": 30
+      },
+      "cielo-dia": {
+        "nombre": "Cielo despejado",
+        "color": "#bfe6ff",
+        "precio": 0
+      },
+      "agua": {
+        "nombre": "Azulejo agua",
+        "color": "#c9eef0",
+        "precio": 0
+      },
+      "bambu": {
+        "nombre": "Bambú",
+        "color": "#d7e8b8",
+        "precio": 25
+      }
+    },
+    "piso": {
+      "madera": {
+        "nombre": "Madera",
+        "color": "#e8c39a",
+        "precio": 0
+      },
+      "damero": {
+        "nombre": "Damero",
+        "color": "#fdf8f2",
+        "color2": "#8fd3c0",
+        "precio": 0
+      },
+      "gris": {
+        "nombre": "Gris suave",
+        "color": "#b9b5c9",
+        "precio": 0
+      },
+      "oscura": {
+        "nombre": "Madera oscura",
+        "color": "#a9744d",
+        "precio": 15
+      },
+      "rosa": {
+        "nombre": "Alfombrado rosa",
+        "color": "#f6b9cf",
+        "precio": 20
+      },
+      "pasto": {
+        "nombre": "Pasto",
+        "color": "#9bd08a",
+        "precio": 0
+      },
+      "piedra": {
+        "nombre": "Piedra lisa",
+        "color": "#c9c3bd",
+        "precio": 0
+      },
+      "tablon": {
+        "nombre": "Tablones de terraza",
+        "color": "#c4906a",
+        "precio": 20
+      }
+    }
+  },
+  "recetas": {
+    "galletas": {
+      "nombre": "Galletas de avena",
+      "emoji": "🍪",
+      "minutos": 5,
+      "costo": 1,
+      "premio": 8
+    },
+    "pastelito": {
+      "nombre": "Pastelito",
+      "emoji": "🧁",
+      "minutos": 15,
+      "costo": 3,
+      "premio": 20
+    },
+    "tarta": {
+      "nombre": "Tarta de fresa",
+      "emoji": "🍰",
+      "minutos": 30,
+      "costo": 6,
+      "premio": 44
+    }
+  },
+  "piezas": {
+    "tapete": {
+      "nombre": "Tapete",
+      "emoji": "🟣",
+      "precio": 15,
+      "ancho": 3.2,
+      "fondo": 2.2,
+      "cat": "sala"
+    },
+    "cama": {
+      "nombre": "Cama",
+      "emoji": "🛏️",
+      "precio": 40,
+      "ancho": 3.0,
+      "fondo": 2.0,
+      "cat": "descanso"
+    },
+    "cojin": {
+      "nombre": "Cojín",
+      "emoji": "🟡",
+      "precio": 10,
+      "ancho": 1.2,
+      "fondo": 1.2,
+      "cat": "descanso"
+    },
+    "sillon": {
+      "nombre": "Sillón",
+      "emoji": "🛋️",
+      "precio": 45,
+      "ancho": 2.6,
+      "fondo": 1.3,
+      "cat": "sala"
+    },
+    "lampara": {
+      "nombre": "Lámpara",
+      "emoji": "💡",
+      "precio": 20,
+      "ancho": 0.8,
+      "fondo": 0.8,
+      "cat": "deco"
+    },
+    "planta": {
+      "nombre": "Planta",
+      "emoji": "🪴",
+      "precio": 12,
+      "ancho": 0.8,
+      "fondo": 0.8,
+      "cat": "deco"
+    },
+    "mesita": {
+      "nombre": "Mesita",
+      "emoji": "🪵",
+      "precio": 18,
+      "ancho": 1.2,
+      "fondo": 0.9,
+      "cat": "sala",
+      "superficie": 0.76
+    },
+    "repisa": {
+      "nombre": "Repisa",
+      "emoji": "📚",
+      "precio": 25,
+      "ancho": 2.2,
+      "fondo": 0.5,
+      "pared": true,
+      "alto": 2.6,
+      "cat": "deco"
+    },
+    "cuadro": {
+      "nombre": "Cuadro",
+      "emoji": "🖼️",
+      "precio": 14,
+      "ancho": 1.4,
+      "fondo": 0.1,
+      "pared": true,
+      "alto": 2.9,
+      "cat": "deco"
+    },
+    "nido": {
+      "nombre": "Nido redondo",
+      "emoji": "🪺",
+      "precio": 25,
+      "ancho": 1.5,
+      "fondo": 1.5,
+      "cat": "descanso"
+    },
+    "closet": {
+      "nombre": "Closet",
+      "emoji": "🚪",
+      "precio": 35,
+      "ancho": 1.8,
+      "fondo": 0.8,
+      "cat": "descanso"
+    },
+    "buro": {
+      "nombre": "Buró",
+      "emoji": "🗄️",
+      "precio": 16,
+      "ancho": 0.9,
+      "fondo": 0.8,
+      "cat": "descanso",
+      "superficie": 0.7
+    },
+    "tele": {
+      "nombre": "Tele",
+      "emoji": "📺",
+      "precio": 50,
+      "ancho": 2.0,
+      "fondo": 0.8,
+      "cat": "sala"
+    },
+    "librero": {
+      "nombre": "Librero",
+      "emoji": "📖",
+      "precio": 30,
+      "ancho": 1.7,
+      "fondo": 0.6,
+      "cat": "sala"
+    },
+    "mesacentro": {
+      "nombre": "Mesa de centro",
+      "emoji": "☕",
+      "precio": 22,
+      "ancho": 1.6,
+      "fondo": 1.0,
+      "cat": "sala",
+      "superficie": 0.55
+    },
+    "espejo": {
+      "nombre": "Espejo",
+      "emoji": "🪞",
+      "precio": 20,
+      "ancho": 1.0,
+      "fondo": 0.1,
+      "pared": true,
+      "alto": 2.4,
+      "cat": "deco"
+    },
+    "reloj": {
+      "nombre": "Reloj de pared",
+      "emoji": "🕰️",
+      "precio": 12,
+      "ancho": 0.9,
+      "fondo": 0.1,
+      "pared": true,
+      "alto": 3.1,
+      "cat": "deco"
+    },
+    "guirnalda": {
+      "nombre": "Guirnalda",
+      "emoji": "🎏",
+      "precio": 15,
+      "ancho": 2.6,
+      "fondo": 0.1,
+      "pared": true,
+      "alto": 3.5,
+      "cat": "deco"
+    },
+    "pecera": {
+      "nombre": "Pecera",
+      "emoji": "🐠",
+      "precio": 35,
+      "ancho": 1.1,
+      "fondo": 0.8,
+      "cat": "deco"
+    },
+    "jarron": {
+      "nombre": "Jarrón",
+      "emoji": "🏺",
+      "precio": 8,
+      "ancho": 0.5,
+      "fondo": 0.5,
+      "cat": "deco",
+      "apilable": true
+    },
+    "plantita": {
+      "nombre": "Plantita",
+      "emoji": "🌱",
+      "precio": 8,
+      "ancho": 0.5,
+      "fondo": 0.5,
+      "cat": "deco",
+      "apilable": true
+    },
+    "refri": {
+      "nombre": "Refri",
+      "emoji": "🧊",
+      "precio": 55,
+      "ancho": 1.3,
+      "fondo": 1.1,
+      "cat": "cocina",
+      "funcion": "comer"
+    },
+    "estufa": {
+      "nombre": "Estufa",
+      "emoji": "🔥",
+      "precio": 45,
+      "ancho": 1.4,
+      "fondo": 1.0,
+      "cat": "cocina",
+      "superficie": 0.92
+    },
+    "mesa": {
+      "nombre": "Mesa de comedor",
+      "emoji": "🍽️",
+      "precio": 35,
+      "ancho": 2.2,
+      "fondo": 1.4,
+      "cat": "cocina",
+      "superficie": 0.82
+    },
+    "silla": {
+      "nombre": "Silla",
+      "emoji": "🪑",
+      "precio": 14,
+      "ancho": 0.8,
+      "fondo": 0.8,
+      "cat": "cocina"
+    },
+    "horno": {
+      "nombre": "Horno de galletas",
+      "emoji": "🥧",
+      "precio": 70,
+      "ancho": 1.4,
+      "fondo": 1.0,
+      "cat": "cocina",
+      "funcion": "hornear"
+    },
+    "alacena": {
+      "nombre": "Alacena",
+      "emoji": "🥫",
+      "precio": 28,
+      "ancho": 1.8,
+      "fondo": 0.5,
+      "pared": true,
+      "alto": 3.0,
+      "cat": "cocina"
+    },
+    "taza": {
+      "nombre": "Taza",
+      "emoji": "🍵",
+      "precio": 6,
+      "ancho": 0.4,
+      "fondo": 0.4,
+      "cat": "cocina",
+      "apilable": true
+    },
+    "pastel": {
+      "nombre": "Pastel",
+      "emoji": "🎂",
+      "precio": 12,
+      "ancho": 0.6,
+      "fondo": 0.6,
+      "cat": "cocina",
+      "apilable": true
+    },
+    "consola": {
+      "nombre": "Consola",
+      "emoji": "🕹️",
+      "precio": 40,
+      "ancho": 0.8,
+      "fondo": 0.6,
+      "cat": "juegos",
+      "apilable": true,
+      "funcion": "jugar"
+    },
+    "pantalla": {
+      "nombre": "Pantalla gigante",
+      "emoji": "🖥️",
+      "precio": 60,
+      "ancho": 2.6,
+      "fondo": 0.7,
+      "cat": "juegos",
+      "funcion": "jugar"
+    },
+    "arcade": {
+      "nombre": "Arcade",
+      "emoji": "👾",
+      "precio": 80,
+      "ancho": 1.2,
+      "fondo": 1.0,
+      "cat": "juegos",
+      "funcion": "jugar"
+    },
+    "puf": {
+      "nombre": "Puf",
+      "emoji": "🟠",
+      "precio": 18,
+      "ancho": 1.2,
+      "fondo": 1.2,
+      "cat": "juegos"
+    },
+    "escritorio": {
+      "nombre": "Escritorio gamer",
+      "emoji": "⌨️",
+      "precio": 45,
+      "ancho": 2.2,
+      "fondo": 1.0,
+      "cat": "juegos",
+      "superficie": 0.85
+    },
+    "silla-gamer": {
+      "nombre": "Silla gamer",
+      "emoji": "💺",
+      "precio": 30,
+      "ancho": 1.0,
+      "fondo": 1.0,
+      "cat": "juegos"
+    },
+    "neon": {
+      "nombre": "Letrero neón",
+      "emoji": "✨",
+      "precio": 25,
+      "ancho": 1.8,
+      "fondo": 0.1,
+      "pared": true,
+      "alto": 3.3,
+      "cat": "juegos"
+    },
+    "poster": {
+      "nombre": "Póster",
+      "emoji": "🌟",
+      "precio": 10,
+      "ancho": 1.0,
+      "fondo": 0.1,
+      "pared": true,
+      "alto": 2.8,
+      "cat": "juegos"
+    },
+    "control": {
+      "nombre": "Control",
+      "emoji": "🎮",
+      "precio": 8,
+      "ancho": 0.5,
+      "fondo": 0.4,
+      "cat": "juegos",
+      "apilable": true
+    },
+    "parcela": {
+      "nombre": "Parcela de huerto",
+      "emoji": "🌱",
+      "precio": 25,
+      "ancho": 1.6,
+      "fondo": 1.6,
+      "cat": "jardin",
+      "funcion": "cultivar",
+      "maxCasa": 6
+    },
+    "estanque": {
+      "nombre": "Estanque",
+      "emoji": "🐸",
+      "precio": 60,
+      "ancho": 2.6,
+      "fondo": 2.0,
+      "cat": "jardin"
+    },
+    "columpio": {
+      "nombre": "Columpio",
+      "emoji": "🛝",
+      "precio": 55,
+      "ancho": 2.6,
+      "fondo": 1.4,
+      "cat": "jardin"
+    },
+    "banca": {
+      "nombre": "Banca de jardín",
+      "emoji": "🪑",
+      "precio": 25,
+      "ancho": 1.8,
+      "fondo": 0.7,
+      "cat": "jardin"
+    },
+    "arbol": {
+      "nombre": "Arbolito",
+      "emoji": "🌳",
+      "precio": 40,
+      "ancho": 2.0,
+      "fondo": 2.0,
+      "cat": "jardin"
+    },
+    "espantapajaros": {
+      "nombre": "Espantapájaros",
+      "emoji": "🧑‍🌾",
+      "precio": 22,
+      "ancho": 0.9,
+      "fondo": 0.9,
+      "cat": "jardin"
+    },
+    "flores": {
+      "nombre": "Macizo de flores",
+      "emoji": "🌷",
+      "precio": 14,
+      "ancho": 1.2,
+      "fondo": 1.0,
+      "cat": "jardin"
+    },
+    "regadera": {
+      "nombre": "Regadera",
+      "emoji": "🚿",
+      "precio": 10,
+      "ancho": 0.5,
+      "fondo": 0.5,
+      "cat": "jardin",
+      "apilable": true
+    },
+    "fuente": {
+      "nombre": "Fuentecita",
+      "emoji": "⛲",
+      "precio": 75,
+      "ancho": 1.6,
+      "fondo": 1.6,
+      "cat": "jardin"
+    },
+    "casapajaros": {
+      "nombre": "Casita de pájaros",
+      "emoji": "🐦",
+      "precio": 16,
+      "ancho": 0.7,
+      "fondo": 0.5,
+      "cat": "jardin",
+      "pared": true,
+      "alto": 3.0
+    },
+    "tina": {
+      "nombre": "Tina de burbujas",
+      "emoji": "🛁",
+      "precio": 60,
+      "ancho": 2.2,
+      "fondo": 1.3,
+      "cat": "spa",
+      "funcion": "spa"
+    },
+    "ducha": {
+      "nombre": "Regadera de lluvia",
+      "emoji": "🚿",
+      "precio": 35,
+      "ancho": 1.2,
+      "fondo": 1.2,
+      "cat": "spa",
+      "funcion": "spa"
+    },
+    "sauna": {
+      "nombre": "Saunita",
+      "emoji": "🧖",
+      "precio": 85,
+      "ancho": 1.8,
+      "fondo": 1.8,
+      "cat": "spa",
+      "funcion": "spa"
+    },
+    "banquito": {
+      "nombre": "Banquito de bambú",
+      "emoji": "🪵",
+      "precio": 14,
+      "ancho": 0.9,
+      "fondo": 0.9,
+      "cat": "spa",
+      "superficie": 0.5
+    },
+    "velas": {
+      "nombre": "Velitas",
+      "emoji": "🕯️",
+      "precio": 8,
+      "ancho": 0.4,
+      "fondo": 0.4,
+      "cat": "spa",
+      "apilable": true
+    },
+    "toallero": {
+      "nombre": "Toallero",
+      "emoji": "🧺",
+      "precio": 18,
+      "ancho": 0.9,
+      "fondo": 0.3,
+      "cat": "spa",
+      "pared": true,
+      "alto": 2.4
+    },
+    "toallas": {
+      "nombre": "Pila de toallas",
+      "emoji": "🧻",
+      "precio": 8,
+      "ancho": 0.5,
+      "fondo": 0.4,
+      "cat": "spa",
+      "apilable": true
+    },
+    "piedras": {
+      "nombre": "Piedras zen",
+      "emoji": "🪨",
+      "precio": 12,
+      "ancho": 1.0,
+      "fondo": 0.8,
+      "cat": "spa"
+    },
+    "bambu": {
+      "nombre": "Bambú",
+      "emoji": "🎋",
+      "precio": 16,
+      "ancho": 0.8,
+      "fondo": 0.8,
+      "cat": "spa"
+    },
+    "tapetito": {
+      "nombre": "Tapetito de baño",
+      "emoji": "🟦",
+      "precio": 10,
+      "ancho": 1.6,
+      "fondo": 1.0,
+      "cat": "spa"
+    },
+    "patito": {
+      "nombre": "Patito de hule",
+      "emoji": "🦆",
+      "precio": 6,
+      "ancho": 0.4,
+      "fondo": 0.4,
+      "cat": "spa",
+      "apilable": true
+    },
+    "arbol-navidad": {
+      "nombre": "Arbolito de Navidad",
+      "emoji": "🎄",
+      "precio": 60,
+      "ancho": 1.8,
+      "fondo": 1.8,
+      "cat": "temporada",
+      "temporada": "navidad"
+    },
+    "calcetin": {
+      "nombre": "Calcetín navideño",
+      "emoji": "🧦",
+      "precio": 14,
+      "ancho": 0.7,
+      "fondo": 0.1,
+      "cat": "temporada",
+      "temporada": "navidad",
+      "pared": true,
+      "alto": 2.9
+    },
+    "muneco-nieve": {
+      "nombre": "Muñeco de nieve",
+      "emoji": "⛄",
+      "precio": 30,
+      "ancho": 1.0,
+      "fondo": 1.0,
+      "cat": "temporada",
+      "temporada": "navidad"
+    },
+    "regalos": {
+      "nombre": "Regalitos",
+      "emoji": "🎁",
+      "precio": 16,
+      "ancho": 1.0,
+      "fondo": 0.8,
+      "cat": "temporada",
+      "temporada": "navidad"
+    },
+    "luces-navidad": {
+      "nombre": "Luces navideñas",
+      "emoji": "✨",
+      "precio": 18,
+      "ancho": 3.0,
+      "fondo": 0.1,
+      "cat": "temporada",
+      "temporada": "navidad",
+      "pared": true,
+      "alto": 3.6
+    },
+    "calabaza-tallada": {
+      "nombre": "Calabaza tallada",
+      "emoji": "🎃",
+      "precio": 24,
+      "ancho": 1.0,
+      "fondo": 1.0,
+      "cat": "temporada",
+      "temporada": "halloween"
+    },
+    "telarana": {
+      "nombre": "Telaraña",
+      "emoji": "🕸️",
+      "precio": 10,
+      "ancho": 1.4,
+      "fondo": 0.1,
+      "cat": "temporada",
+      "temporada": "halloween",
+      "pared": true,
+      "alto": 3.3
+    },
+    "fantasma": {
+      "nombre": "Fantasmita",
+      "emoji": "👻",
+      "precio": 28,
+      "ancho": 0.9,
+      "fondo": 0.9,
+      "cat": "temporada",
+      "temporada": "halloween"
+    },
+    "caldero": {
+      "nombre": "Caldero burbujeante",
+      "emoji": "🍲",
+      "precio": 30,
+      "ancho": 1.1,
+      "fondo": 1.1,
+      "cat": "temporada",
+      "temporada": "halloween"
+    },
+    "ofrenda": {
+      "nombre": "Ofrenda",
+      "emoji": "🕯️",
+      "precio": 50,
+      "ancho": 2.0,
+      "fondo": 1.0,
+      "cat": "temporada",
+      "temporada": "muertos"
+    },
+    "papel-picado": {
+      "nombre": "Papel picado",
+      "emoji": "🎊",
+      "precio": 14,
+      "ancho": 2.8,
+      "fondo": 0.1,
+      "cat": "temporada",
+      "temporada": "muertos",
+      "pared": true,
+      "alto": 3.6
+    },
+    "corazon-gigante": {
+      "nombre": "Corazón gigante",
+      "emoji": "💖",
+      "precio": 20,
+      "ancho": 1.4,
+      "fondo": 0.15,
+      "cat": "temporada",
+      "temporada": "sanvalentin",
+      "pared": true,
+      "alto": 2.9
+    },
+    "osito": {
+      "nombre": "Osito de peluche",
+      "emoji": "🧸",
+      "precio": 28,
+      "ancho": 1.0,
+      "fondo": 1.0,
+      "cat": "temporada",
+      "temporada": "sanvalentin"
+    },
+    "globos-corazon": {
+      "nombre": "Globos de corazón",
+      "emoji": "🎈",
+      "precio": 18,
+      "ancho": 0.8,
+      "fondo": 0.8,
+      "cat": "temporada",
+      "temporada": "sanvalentin"
+    },
+    "tulipanes": {
+      "nombre": "Macetas de tulipanes",
+      "emoji": "🌷",
+      "precio": 16,
+      "ancho": 1.2,
+      "fondo": 0.6,
+      "cat": "temporada",
+      "temporada": "primavera"
+    },
+    "cometa": {
+      "nombre": "Cometa",
+      "emoji": "🪁",
+      "precio": 14,
+      "ancho": 1.0,
+      "fondo": 0.1,
+      "cat": "temporada",
+      "temporada": "primavera",
+      "pared": true,
+      "alto": 3.4
+    },
+    "picnic": {
+      "nombre": "Manta de picnic",
+      "emoji": "🧺",
+      "precio": 22,
+      "ancho": 2.0,
+      "fondo": 1.6,
+      "cat": "temporada",
+      "temporada": "primavera"
+    },
+    "sombrilla": {
+      "nombre": "Sombrilla de playa",
+      "emoji": "🏖️",
+      "precio": 26,
+      "ancho": 1.6,
+      "fondo": 1.6,
+      "cat": "temporada",
+      "temporada": "verano"
+    },
+    "chapoteadero": {
+      "nombre": "Chapoteadero",
+      "emoji": "🏊",
+      "precio": 40,
+      "ancho": 2.4,
+      "fondo": 2.4,
+      "cat": "temporada",
+      "temporada": "verano"
+    },
+    "tabla-surf": {
+      "nombre": "Tabla de surf",
+      "emoji": "🏄",
+      "precio": 20,
+      "ancho": 0.6,
+      "fondo": 0.15,
+      "cat": "temporada",
+      "temporada": "verano",
+      "pared": true,
+      "alto": 3.0
+    },
+    "hojas": {
+      "nombre": "Montón de hojas",
+      "emoji": "🍂",
+      "precio": 12,
+      "ancho": 1.4,
+      "fondo": 1.2,
+      "cat": "temporada",
+      "temporada": "otono"
+    },
+    "cesta-manzanas": {
+      "nombre": "Cesta de manzanas",
+      "emoji": "🍎",
+      "precio": 14,
+      "ancho": 0.7,
+      "fondo": 0.7,
+      "cat": "temporada",
+      "temporada": "otono",
+      "apilable": true
+    }
+  },
+  "cultivos": {
+    "zanahoria": {
+      "nombre": "Zanahoria",
+      "emoji": "🥕",
+      "minutos": 30,
+      "costo": 1,
+      "premio": 6
+    },
+    "fresa": {
+      "nombre": "Fresa",
+      "emoji": "🍓",
+      "minutos": 60,
+      "costo": 2,
+      "premio": 12
+    },
+    "calabaza": {
+      "nombre": "Calabaza",
+      "emoji": "🎃",
+      "minutos": 180,
+      "costo": 4,
+      "premio": 26
+    }
+  },
+  "temporadas": {
+    "navidad": {
+      "nombre": "Navidad",
+      "emoji": "🎄",
+      "desde": "12-01",
+      "hasta": "01-06"
+    },
+    "halloween": {
+      "nombre": "Halloween",
+      "emoji": "🎃",
+      "desde": "10-15",
+      "hasta": "11-02"
+    },
+    "muertos": {
+      "nombre": "Día de muertos",
+      "emoji": "💀",
+      "desde": "10-25",
+      "hasta": "11-03"
+    },
+    "sanvalentin": {
+      "nombre": "San Valentín",
+      "emoji": "💖",
+      "desde": "02-01",
+      "hasta": "02-14"
+    },
+    "primavera": {
+      "nombre": "Primavera",
+      "emoji": "🌷",
+      "desde": "03-20",
+      "hasta": "06-20"
+    },
+    "verano": {
+      "nombre": "Verano",
+      "emoji": "🏖️",
+      "desde": "06-21",
+      "hasta": "09-22"
+    },
+    "otono": {
+      "nombre": "Otoño",
+      "emoji": "🍂",
+      "desde": "09-23",
+      "hasta": "10-14"
+    }
+  }
+}

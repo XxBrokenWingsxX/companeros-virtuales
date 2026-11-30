@@ -1,0 +1,69 @@
+:root { --fondo: #FFF8F1; --tinta: #3A2E39; --suave: #8A7A8C; --rosa: #FF6B8B; --borde: #F0E2D6; --tarjeta: #FFF4EC; --panel: #FFFDFB; --galleta: #B7691F; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; background: var(--fondo); color: var(--tinta); font: 15px/1.45 "Segoe UI", "Nunito", system-ui, sans-serif; user-select: none; overflow: hidden; }
+#escena { position: relative; flex: 1; min-width: 0; background: linear-gradient(#FFF1E6, #FFE4D2); }
+#lienzo { width: 100%; height: 100%; display: block; touch-action: none; }
+aside { width: 310px; padding: 14px 14px 20px; overflow-y: auto; border-left: 2px solid var(--borde); background: var(--panel); }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 13px; margin: 14px 0 6px; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+h3 { font-size: 14px; margin: 0; }
+.galletas { font-size: 17px; margin: 0 0 8px; }
+.pista { color: var(--suave); font-size: 13px; margin: 4px 0 8px; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: var(--tarjeta); }
+li .emo { font-size: 20px; width: 26px; text-align: center; }
+li .nom { flex: 1; font-weight: 600; min-width: 0; }
+li .precio { color: var(--suave); font-size: 13px; white-space: nowrap; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; padding: 6px 12px; background: #F3E9F5; color: var(--tinta); font-weight: 600; }
+button.primario { background: var(--rosa); color: white; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
+.oculto { display: none !important; }
+#cuartos { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 60%; }
+#cuartos button { background: rgba(255, 255, 255, .92); box-shadow: 0 4px 14px rgba(90, 50, 60, .12); }
+#cuartos button.actual { background: var(--rosa); color: white; }
+#letrero { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); background: rgba(255, 255, 255, .95); border-radius: 16px; padding: 10px 16px; box-shadow: 0 6px 20px rgba(90, 50, 60, .12); display: flex; gap: 10px; align-items: center; max-width: 90%; }
+#menu-puerta { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(58, 46, 57, .3); }
+#menu-puerta .caja { position: relative; background: var(--panel); border-radius: 20px; padding: 14px 16px 12px; box-shadow: 0 10px 34px rgba(60, 30, 40, .3); width: min(430px, 92%); }
+#menu-puerta h2 { margin: 0 0 10px; font-size: 17px; color: var(--tinta); text-transform: none; letter-spacing: 0; }
+#menu-puerta .cerrar { position: absolute; right: 10px; top: 10px; padding: 2px 9px; }
+#menu-puerta .lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#menu-puerta .lugar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; background: var(--tarjeta); }
+#menu-puerta .lugar:hover { outline: 2px solid var(--rosa); }
+#menu-puerta .lugar .emo { font-size: 26px; } #menu-puerta .lugar .gente { min-height: 18px; font-size: 13px; color: var(--suave); }
+#herramientas { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); background: white; border-radius: 16px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(90, 50, 60, .15); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 94%; }
+#sel-nombre { font-weight: 700; padding: 0 6px; }
+#ayuda { position: absolute; left: 12px; bottom: 12px; margin: 0; font-size: 12px; color: var(--suave); background: rgba(255, 255, 255, .8); padding: 4px 10px; border-radius: 10px; }
+#plano { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+#plano button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: var(--tarjeta); font-size: 13px; }
+#plano button.actual { outline: 2px solid var(--rosa); }
+#plano button .emo { font-size: 22px; }
+#plano button .gente { min-height: 18px; font-size: 14px; }
+#pestanas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
+#pestanas button { font-size: 13px; padding: 6px 4px; }
+#pestanas button.activa { background: var(--rosa); color: white; }
+#chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+#chips button { padding: 3px 9px; font-size: 12px; }
+#chips button.activa { background: var(--rosa); color: white; }
+.tarjeta { background: var(--tarjeta); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; display: grid; gap: 6px; }
+.barra { height: 8px; border-radius: 99px; background: var(--borde); overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--rosa); }
+.fila { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.fila select { font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--borde); background: white; color: var(--tinta); max-width: 100%; }
+.gal { color: var(--galleta); font-weight: 700; }
+.punto { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--borde); flex: none; }
+.hecha { text-decoration: line-through; color: var(--suave); }
+@media (prefers-color-scheme: dark) {
+  :root { --fondo: #221B24; --tinta: #F4EAF2; --suave: #B9A9BB; --borde: #3A2F3D; --tarjeta: #33293A; --panel: #2A222C; --galleta: #F0B36A; }
+  button { background: #3D3245; color: var(--tinta); }
+  button.primario, #pestanas button.activa, #chips button.activa, #cuartos button.actual { background: var(--rosa); color: white; }
+  #cuartos button { background: rgba(47, 39, 51, .92); } #cuartos button.actual { background: var(--rosa); }
+  #letrero, #herramientas { background: #2F2733; } #ayuda { background: rgba(47, 39, 51, .8); }
+  .fila select { background: #3D3245; color: var(--tinta); }
+  #escena { background: linear-gradient(#2B2233, #1F1925); }
+}
+
+#visitas { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+#visitas:empty { display: none; }
+#visitas h2 { margin: 4px 0 0; }

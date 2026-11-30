@@ -1,0 +1,75 @@
+// Fotos 3D de cada mascota para las tarjetas, la vista previa con ropa y los stickers.
+// Usa los mismos modelos y accesorios que el escritorio.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeCapi, makePeluche } from '../renderer/personajes.js';
+import { crearAccesorio, referencias, DE_CABEZA, vaEnCabeza } from '../renderer/accesorios.js';
+
+let renderer = null, scene = null, camara = null, escaneo = {};
+const cache = new Map();
+
+function preparar() {
+  if (renderer) return;
+  const canvas = document.createElement('canvas');
+  renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0x8a9cff, 0x3a2a30, 1.1));
+  const key = new THREE.DirectionalLight(0xffe0c0, 2.2); key.position.set(5, 8, 7); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x5b7cff, 2.6); rim.position.set(-6, 5, -7); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffe8d6, 0.9); fill.position.set(0, 4, 12); scene.add(fill);
+  camara = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+}
+
+export async function modelo(kind) {
+  if (kind === 'capi') return makeCapi();
+  if (kind === 'capiScan' || kind === 'capiScan2') {
+    const cual = kind === 'capiScan2' ? 'nuevo' : 'viejo';
+    if (!escaneo[cual]) {
+      const buf = await window.app.loadModel(cual);
+      const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+      const esc = gltf.scene; escaneo[cual] = esc;
+      esc.traverse((o) => { if (o.isMesh) { o.geometry.computeVertexNormals(); o.material.roughness = 1; } });
+      const b = new THREE.Box3().setFromObject(esc); esc.position.y = -b.min.y; esc.rotation.y = -Math.PI / 2;
+    }
+    const g = new THREE.Group(); g.add(escaneo[cual].clone()); return g;
+  }
+  return makePeluche(kind);
+}
+
+export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
+  const clave = `${kind}|${accesorio}|${tam}`;
+  if (cache.has(clave)) return cache.get(clave);
+  preparar();
+  const m = await modelo(kind);
+  const largo = !!SPECIES[kind]?.largo;
+  const ref = referencias(m, largo, kind);
+  // puede venir más de uno: 'bufanda+capita'
+  for (const acc of String(accesorio || '').split('+')) {
+    if (!acc || acc === 'ninguno') continue;
+    const g = crearAccesorio(acc, ref);
+    if (g) {
+      if (vaEnCabeza(acc, ref)) { g.position.sub(ref.cabeza.getWorldPosition(new THREE.Vector3())); ref.cabeza.add(g); }
+      else m.add(g);
+    }
+  }
+  const pivote = new THREE.Group();
+  pivote.add(m);
+  m.rotation.y = largo ? 1.0 : (SPECIES[kind]?.yawQuieto ?? 0.45);
+  pivote.rotation.x = 0.12;
+  scene.add(pivote);
+  const caja = new THREE.Box3().setFromObject(pivote);
+  const centro = caja.getCenter(new THREE.Vector3());
+  const radio = caja.getSize(new THREE.Vector3()).length() / 2;
+  const dist = radio / Math.sin(THREE.MathUtils.degToRad(camara.fov / 2)) * 0.8;
+  camara.position.set(centro.x, centro.y + radio * 0.15, centro.z + dist);
+  camara.lookAt(centro);
+  renderer.setSize(tam, tam, false);
+  renderer.render(scene, camara);
+  const url = renderer.domElement.toDataURL('image/png');
+  scene.remove(pivote);
+  cache.set(clave, url);
+  return url;
+}

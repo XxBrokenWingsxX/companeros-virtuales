@@ -6,16 +6,8 @@ const { fs, path } = L;
 
 module.exports = async (o) => {
   const conf = L.leerJson(path.join(__dirname, '..', 'pruebas.config.json'));
-  const base = path.join(L.cfg.trabajo, 'pruebas-src');
-  L.paso('Preparando copia de pruebas (' + base + ')');
-  fs.mkdirSync(base, { recursive: true });
-  fs.cpSync(L.cfg.fuente, base, { recursive: true, filter: (s) => { const r = path.relative(L.cfg.fuente, s); return !(r === 'instalador' || r === 'dist' || r === 'node_modules' || r === '.git' || r === 'vigilante/target'); } });
-  const lockHash = L.sha256(path.join(base, 'package-lock.json')), marcaNm = path.join(base, 'node_modules', '.cv-lock');
-  if (!fs.existsSync(marcaNm) || fs.readFileSync(marcaNm, 'utf8') !== lockHash) {
-    L.log('  npm ci…'); L.correr('npm', ['ci', '--no-audit', '--no-fund'], { cwd: base, logArchivo: path.join(L.carpetaLogs(), 'pruebas-npm.log') });
-    fs.writeFileSync(marcaNm, lockHash);
-  } else L.bien('node_modules al día');
-  L.asegurarElectron(base, path.join(L.carpetaLogs(), 'pruebas-npm.log'));
+  L.paso('Preparando copia de pruebas');
+  const { base, electron } = L.prepararCopia('pruebas-src');
 
   const dp = path.join(base, 'pruebas'), todos = fs.readdirSync(dp);
   const lista = [];
@@ -29,7 +21,7 @@ module.exports = async (o) => {
   if (!sel.length) L.falla('Ninguna prueba coincide.');
 
   const home = path.join(L.cfg.trabajo, 'home-pruebas'), out = path.join(L.cfg.trabajo, 'fotos-pruebas');
-  const electron = path.join(base, 'node_modules/electron/dist/electron'), runner = L.tiene('xvfb-run') ? ['xvfb-run', '-a'] : [];
+  const runner = L.tiene('xvfb-run') ? ['xvfb-run', '-a'] : [];
   const logs = path.join(L.carpetaLogs(), 'pruebas'); fs.mkdirSync(logs, { recursive: true });
   const una = (t, intento) => {
     fs.rmSync(home, { recursive: true, force: true }); fs.mkdirSync(home, { recursive: true }); fs.mkdirSync(out, { recursive: true });

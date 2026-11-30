@@ -1,0 +1,1 @@
+{ "_": "Tres compas con 33° y sol.", "mascotas": ["capi", "tibu", "flan"], "hora": 15, "ajustes": { "clima.atuendos": true }, "clima": { "temp": 33, "sens": 35, "viento": 5, "code": 0, "dia": true, "tipo": "calor" } }

@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-5LOK/Iq7XoWaYyYi5WvBfnq51fmeYCyjC6Qt9zVaNIs='; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>Mis compañeros</title>
+  <link rel="stylesheet" href="panel.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "../node_modules/three/build/three.module.js",
+      "three/addons/": "../renderer/vendor/three-addons/"
+  } }
+  </script>
+</head>
+<body>
+  <nav id="menu">
+    <div class="marca"><img src="../icon.png" alt=""><span>Compañeros<br>virtuales</span></div>
+    <button data-tab="mascotas" class="activo"><span>🐾</span>Mis compañeros</button>
+    <button data-tab="recordatorios"><span>⏰</span>Recordatorios</button>
+    <button data-tab="red"><span>🏡</span>Otras compus</button>
+    <button data-tab="juegos"><span>🎮</span>Juegos y notas</button>
+    <button data-tab="compu"><span>🩺</span>Mi compu</button>
+    <button data-tab="album"><span>📸</span>Álbum</button>
+    <button data-tab="diario"><span>💞</span>Diario</button>
+    <button data-tab="ajustes"><span>⚙️</span>Ajustes</button>
+    <div class="relleno"></div>
+    <div id="galletas" title="Galletas para darles de comer">🍪 <b>0</b></div>
+  </nav>
+
+  <main>
+    <!-- barra de acciones rápidas, siempre visible -->
+    <header id="rapidas">
+      <button id="btn-esconder" class="grande">🙈 Esconder a todos</button>
+      <button id="btn-dnd" class="grande alterna">🌙 No molestar</button>
+      <button id="btn-foto" class="grande suave">📸 Foto</button>
+      <button id="btn-fiesta" class="grande suave">🎉 Fiesta</button>
+      <button id="btn-cuarto" class="grande suave">🏠 Mi casita</button>
+      <span class="pista">Atajo para esconderlos: <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd></span>
+    </header>
+
+    <section id="tab-mascotas" class="tab visible">
+      <h1>Mis compañeros</h1>
+      <p class="sub">Prende o apaga a los que quieres ver en tu escritorio. Con ✏️ les cambias el nombre, el tamaño y la ropa.</p>
+      <div id="tarjetas" class="tarjetas"></div>
+      <h2>Adoptar otro</h2>
+      <div id="catalogo" class="catalogo"></div>
+    </section>
+
+    <section id="tab-recordatorios" class="tab">
+      <h1>Recordatorios</h1>
+      <p class="sub">Una mascota llega caminando con un letrerito. Le das clic y se va feliz.</p>
+      <div class="cajas">
+        <div class="caja">
+          <h3>💧 Tomar agua</h3>
+          <label class="interruptor"><input type="checkbox" data-ruta="recordatorios.agua.activo"><i></i> Recordarme</label>
+          <label>Cada <select data-ruta="recordatorios.agua.cada" data-num><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">hora y media</option><option value="120">2 horas</option></select></label>
+        </div>
+        <div class="caja">
+          <h3>🙆 Estirarse</h3>
+          <label class="interruptor"><input type="checkbox" data-ruta="recordatorios.estirar.activo"><i></i> Recordarme</label>
+          <label>Cada <select data-ruta="recordatorios.estirar.cada" data-num><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">hora y media</option><option value="120">2 horas</option></select></label>
+        </div>
+        <div class="caja ancha">
+          <h3>🍅 Pomodoro</h3>
+          <p class="sub">Una mascota se pone a trabajar contigo en su compu chiquita y luego celebran el descanso.</p>
+          <div class="fila">
+            <label>Trabajar <select data-ruta="pomodoro.trabajo" data-num><option>15</option><option>20</option><option>25</option><option>30</option><option>45</option><option>50</option></select> min</label>
+            <label>Descansar <select data-ruta="pomodoro.descanso" data-num><option>5</option><option>10</option><option>15</option></select> min</label>
+            <button id="btn-pomodoro" class="primario">▶ Empezar</button>
+            <span id="pomodoro-estado" class="pista"></span>
+          </div>
+        </div>
+        <div class="caja ancha">
+          <h3>📅 Citas</h3>
+          <div class="fila">
+            <input type="date" id="cita-fecha"> <input type="time" id="cita-hora"> <input type="text" id="cita-texto" placeholder="¿Qué es? (ej. dentista)" maxlength="60">
+            <button id="btn-cita" class="primario">Agregar</button>
+          </div>
+          <ul id="citas" class="lista"></ul>
+          <p class="pista">Te avisan 10 minutos antes y a la hora. Si estás en "no molestar", sale una notificación de Windows.</p>
+        </div>
+        <div class="caja ancha" id="caja-calendario">
+          <h3>📅 Mi calendario de Google</h3>
+          <label class="interruptor"><input type="checkbox" data-ruta="avisos.calendario.activo"><i></i> Avisarme 15 minutos antes de lo que tengo en mi calendario</label>
+          <div class="fila">
+            <input type="text" id="cal-url" data-ruta="avisos.calendario.url" placeholder="Pega aquí la dirección secreta en formato iCal" spellcheck="false" autocomplete="off" style="flex:1;min-width:260px">
+            <button id="btn-cal-probar" class="suave">🔄 Probar</button>
+          </div>
+          <p id="cal-estado" class="pista"></p>
+          <ul id="cal-proximos" class="lista compacta"></ul>
+          <details class="pista"><summary>¿Dónde encuentro esa dirección?</summary>
+            <p>En la compu, abre Google Calendar → ⚙️ Configuración → en la izquierda elige tu calendario → baja hasta <b>"Dirección secreta en formato iCal"</b> → copia y pégala aquí. Esa dirección se queda solo en esta compu y no se la pasa a la otra.</p>
+          </details>
+        </div>
+        <div class="caja ancha">
+          <h3>🎂 Fechas especiales</h3>
+          <label class="interruptor"><input type="checkbox" data-ruta="fechas.disfraces"><i></i> Disfraces de temporada (Navidad, Día de Muertos, Halloween, 14 de febrero, 15 de septiembre…)</label>
+          <div class="fila">Mi cumpleaños:
+            <select id="cumple-dia"></select> <select id="cumple-mes"></select>
+            <input type="text" id="cumple-nombre" placeholder="Mi nombre (para felicitarme)" maxlength="30">
+            <button id="btn-cumple" class="suave">Guardar</button>
+          </div>
+          <div class="fila">Otra fecha:
+            <select id="fecha-dia"></select> <select id="fecha-mes"></select>
+            <input type="text" id="fecha-texto" placeholder="¿Qué se celebra? (ej. nuestro aniversario)" maxlength="40">
+            <button id="btn-fecha" class="suave">Agregar</button>
+          </div>
+          <ul id="fechas" class="lista"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-red" class="tab">
+      <h1>Otras compus de la casa</h1>
+      <p class="sub">Tus mascotas pueden llevar cartas, archivos y hasta irse de visita a otra compu de la casa que tenga Compañeros virtuales.</p>
+      <div class="cajas">
+        <div class="caja ancha">
+          <h3>Compus</h3>
+          <ul id="equipos" class="lista equipos"></ul>
+          <details class="pista"><summary>¿No aparece la otra compu?</summary>
+            <p>Revisa que las dos estén en el mismo internet de la casa y con la app abierta. Si aun así no sale, escribe aquí la dirección que aparece en la otra compu:</p>
+            <div class="fila"><input type="text" id="ip-manual" placeholder="ej. 192.168.1.20"><button id="btn-ip" class="suave">Conectar</button></div>
+            <p>La dirección de esta compu es: <b id="mis-ips">…</b></p>
+          </details>
+        </div>
+        <div class="caja ancha" id="caja-enviar">
+          <h3>Mandar algo</h3>
+          <div class="fila">
+            <label>¿A qué compu? <select id="env-para"></select></label>
+            <label>¿Quién lo lleva? <select id="env-mascota"></select></label>
+          </div>
+          <div class="fila">
+            <textarea id="env-texto" rows="2" maxlength="500" placeholder="Escribe una cartita…"></textarea>
+            <button id="btn-carta" class="primario">✉️ Mandar carta</button>
+          </div>
+          <div id="soltar" class="soltar">📦 Arrastra aquí fotos o archivos para mandarlos, o <button id="btn-archivo" class="suave">elige un archivo</button></div>
+          <div class="fila">
+            <label>Mandarla de visita por <select id="env-minutos"><option value="5">5 minutos</option><option value="15" selected>15 minutos</option><option value="30">30 minutos</option><option value="60">1 hora</option></select></label>
+            <button id="btn-visita" class="suave">🧳 Mandar de visita</button>
+          </div>
+          <div id="progresos"></div>
+          <p class="pista"><a href="#" id="btn-recibidos">Abrir la carpeta de lo que me han mandado</a> (Descargas › Compañeros)</p>
+        </div>
+        <div class="caja ancha">
+          <h3>Opciones</h3>
+          <label>Esta compu se llama <input type="text" id="nombre-equipo" maxlength="30"></label>
+          <label class="interruptor"><input type="checkbox" data-ruta="red.portapapeles"><i></i> Portapapeles compartido: lo que copies (texto) se puede pegar en la otra compu</label>
+          <label class="interruptor"><input type="checkbox" data-ruta="red.activo"><i></i> Usar la red de casa</label>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-juegos" class="tab">
+      <h1>Juegos y notas</h1>
+      <div class="cajas">
+        <div class="caja juego">
+          <div class="emoji">🙈</div><h3>Escondidas</h3>
+          <p class="sub">Una se esconde detrás de algo. ¡Encuéntrala! (+6 🍪)</p>
+          <button id="btn-escondidas" class="primario">Jugar</button>
+        </div>
+        <div class="caja juego">
+          <div class="emoji">🏁</div><h3>Carreras</h3>
+          <p class="sub">Haz clic en tu favorita y que gane la mejor. (+10 🍪 si le atinas)</p>
+          <button id="btn-carreras" class="primario">Jugar</button>
+        </div>
+        <div class="caja juego">
+          <div class="emoji">🃏</div><h3>Parejas</h3>
+          <p class="sub">Voltea cartitas y encuentra a los compas iguales. (hasta +8 🍪)</p>
+          <button id="btn-parejas" class="primario">Jugar</button>
+        </div>
+        <div class="caja juego">
+          <div class="emoji">🎵</div><h3>Simón dice</h3>
+          <p class="sub">Repite el orden en que se iluminan. Cada ronda se alarga. (hasta +8 🍪)</p>
+          <button id="btn-simon" class="primario">Jugar</button>
+        </div>
+        <div class="caja juego">
+          <div class="emoji">🥤</div><h3>Vasitos</h3>
+          <p class="sub">Sigue la galleta con la mirada y adivina en cuál vasito quedó. (hasta +8 🍪)</p>
+          <button id="btn-vasitos" class="primario">Jugar</button>
+        </div>
+        <div class="caja juego">
+          <div class="emoji">⭐</div><h3>Estrellitas</h3>
+          <p class="sub">Apaga todas las estrellas: cada toque cambia la de al lado. (hasta +8 🍪)</p>
+          <button id="btn-estrellitas" class="primario">Jugar</button>
+        </div>
+        <div class="caja juego">
+          <div class="emoji">🍪</div><h3>Galletas</h3>
+          <p class="sub">Dale clic al platito del escritorio para ponerles una galleta. Cada día les regalan 10 (y más si vienes varios días seguidos).</p>
+          <button id="btn-galleta" class="suave">Poner una galleta</button>
+        </div>
+        <div class="caja ancha">
+          <h3>Juguetes en el escritorio</h3>
+          <div class="fila">
+            <label class="interruptor"><input type="checkbox" data-ruta="juguetes.pelota"><i></i> ⚽ Pelota</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="juguetes.camita"><i></i> 🛏️ Camita</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="juguetes.comedero"><i></i> 🍽️ Platito de comida</label>
+          </div>
+          <p class="pista">Los puedes arrastrar para cambiarlos de lugar. La pelota se avienta.</p>
+        </div>
+        <div class="caja ancha">
+          <h3>📝 Notas</h3>
+          <div class="fila">
+            <textarea id="nota-texto" rows="2" maxlength="120" placeholder="Escribe un pendiente…"></textarea>
+            <select id="nota-color"><option value="amarillo">🟨</option><option value="rosa">🩷</option><option value="azul">🟦</option><option value="verde">🟩</option></select>
+            <select id="nota-mascota"><option value="">Pegada en el escritorio</option></select>
+            <button id="btn-nota" class="primario">Pegar nota</button>
+          </div>
+          <ul id="notas" class="lista"></ul>
+          <p class="pista">Cuando termines, dale clic a la ✓ de la nota en el escritorio.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-compu" class="tab">
+      <h1>Mi compu</h1>
+      <p class="sub">Tus compañeros cuidan la compu: te dicen cómo anda y la limpian cuando tú les dices. Nunca borran nada tuyo sin preguntarte.</p>
+      <div class="cajas">
+        <div class="caja">
+          <h3>🧠 Memoria</h3>
+          <div class="medidor"><b id="mem-texto">…</b><div class="progreso grande"><div id="mem-barra"></div></div></div>
+          <p class="pista">Lo que más memoria usa ahorita:</p>
+          <ul id="apps" class="lista compacta"></ul>
+          <button id="btn-memoria" class="primario">🧽 Liberar memoria</button>
+          <p class="pista">Les pide a las apps que suelten la memoria que no están usando. No cierra nada. Si la compu sigue lenta, cierra las apps de arriba que no uses.</p>
+        </div>
+        <div class="caja">
+          <h3>💾 Espacio en disco</h3>
+          <div id="discos"></div>
+          <div class="fila"><button id="btn-papelera" class="suave">🗑️ Vaciar papelera</button><span id="papelera-tam" class="pista"></span></div>
+          <div class="fila"><button id="btn-temporales" class="suave">🧹 Borrar archivos temporales</button><span id="temporales-tam" class="pista"></span></div>
+          <p class="pista">Los temporales son archivos que las apps dejan tirados. Solo se borran los que nadie ha tocado en más de un día.</p>
+        </div>
+        <div class="caja">
+          <h3>🌡️ Temperatura</h3>
+          <ul id="temps" class="lista compacta"></ul>
+          <p class="pista">Si algo se calienta de más, una mascota te avisa.</p>
+        </div>
+        <div class="caja">
+          <h3>💖 Salud general</h3>
+          <ul id="salud" class="lista compacta"></ul>
+          <label class="interruptor"><input type="checkbox" data-ruta="sistema.avisosCompu"><i></i> Que mis compañeros me avisen si algo anda mal (disco lleno, mucho calor, poca memoria)</label>
+          <button id="btn-revisar" class="suave">🔎 Revisar ahora</button>
+        </div>
+        <div class="caja ancha" id="caja-descargas">
+          <h3>📥 Descargas</h3>
+          <p class="sub">Tus compañeros acomodan la carpeta de Descargas en Fotos, Documentos, Instaladores, Música, Videos, Comprimidos y Otros. Primero te enseñan cómo quedaría, nunca borran nada y lo puedes deshacer.</p>
+          <div class="fila">
+            <button id="btn-ordenar-ver" class="primario">🔎 Ver cómo quedaría</button>
+            <button id="btn-ordenar-deshacer" class="suave" hidden>↩️ Deshacer el último orden</button>
+            <button id="btn-descargas-abrir" class="suave">📂 Abrir Descargas</button>
+            <span id="ordenar-estado" class="pista"></span>
+          </div>
+          <label class="interruptor"><input type="checkbox" data-ruta="sistema.ofrecerOrdenar"><i></i> Que me ofrezcan ordenar cuando se junten muchas descargas</label>
+        </div>
+        <div class="caja ancha" id="caja-gaming">
+          <h3>🎮 Modo gaming</h3>
+          <p id="gaming-estado" class="estado-gaming">Esperando a que abras un juego…</p>
+          <button id="btn-quitar-gaming" class="peligro" hidden>Quitar modo gaming ya</button>
+          <label class="interruptor"><input type="checkbox" data-ruta="gaming.activo"><i></i> Prenderlo solito cuando juego</label>
+          <div class="dos-columnas">
+            <label class="interruptor"><input type="checkbox" data-ruta="gaming.energia"><i></i> ⚡ Plan de energía "Alto rendimiento"</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="gaming.prioridad"><i></i> 🚀 Darle prioridad al juego</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="gaming.onedrive"><i></i> ☁️ Pausar OneDrive mientras juego</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="gaming.sincronizadores"><i></i> 🐢 Bajarle a Google Drive, Dropbox y MEGA</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="gaming.saludo"><i></i> 👋 Que me reciban al terminar</label>
+          </div>
+          <p class="pista">Siempre: tus compañeros se apagan por completo y las cosas entre compus esperan. Al salir del juego todo regresa como estaba.</p>
+          <h4>Mis juegos</h4>
+          <p class="pista">Los juegos en pantalla completa o de Steam, Epic, Riot y Xbox se detectan solos. Si alguno no, márcalo aquí.</p>
+          <ul id="juegos-marcados" class="lista compacta"></ul>
+          <button id="btn-marcar-juego" class="suave">➕ Marcar un juego</button>
+          <details class="consejos"><summary>💡 Para más FPS en esta compu (cosas de hardware)</summary>
+            <ul>
+              <li><b>La tarjeta de video en la ranura de arriba.</b> Si Windows dice que la GTX 1050 Ti va en PCIe ×4, está en la ranura de abajo; en la de arriba (×16) rinde más.</li>
+              <li><b>Memoria en dual channel.</b> Con una sola memoria de 16 GB trabaja a medias; con otra igual (2×16 GB o 2×8 GB) mejoran mucho los bajones de FPS.</li>
+              <li><b>Modo de juego de Windows</b> encendido (Configuración → Juegos → Modo de juego).</li>
+            </ul>
+          </details>
+        </div>
+        <div class="caja ancha" id="caja-semana">
+          <h3>📊 Mi semana jugando</h3>
+          <div class="semana">
+            <div class="semana-numeros">
+              <div class="hero" id="semana-total">0 min</div>
+              <div class="pista">esta semana (desde el lunes)</div>
+              <div id="semana-racha" class="racha"></div>
+              <div id="semana-lol" class="racha"></div>
+            </div>
+            <div class="barras" id="semana-barras" role="img" aria-label="Minutos jugados por día"></div>
+          </div>
+          <ul id="semana-juegos" class="lista compacta"></ul>
+          <label class="interruptor"><input type="checkbox" data-ruta="gaming.lol"><i></i> 🏆 Festejar mis partidas de League of Legends (leen el resultado del cliente de LoL de esta compu, sin internet)</label>
+          <p class="pista">Se cuenta el tiempo que el Modo gaming estuvo prendido. Todo se queda en esta compu.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-album" class="tab">
+      <h1>Álbum de fotos</h1>
+      <div class="fila">
+        <button id="btn-foto2" class="primario">📸 Tomar foto ahora</button>
+        <button id="btn-album" class="suave">📂 Abrir carpeta</button>
+        <button id="btn-stickers" class="suave">✨ Crear stickers de mis compañeros</button>
+      </div>
+      <div id="fotos" class="fotos"></div>
+    </section>
+
+    <section id="tab-diario" class="tab">
+      <h1>Nuestro diario</h1>
+      <p class="sub" id="diario-compartido">Notas y fotos que aparecen solitas en las dos compus.</p>
+      <div class="caja ancha diario-nueva">
+        <textarea id="diario-texto" rows="3" maxlength="2000" placeholder="¿Qué pasó hoy? Algo bonito, algo chistoso, algo para acordarnos…"></textarea>
+        <div id="diario-previa" class="diario-previa" hidden><img alt=""><button class="suave" id="diario-quitar-foto">Quitar foto</button></div>
+        <div class="fila">
+          <label class="boton suave" for="diario-foto">🖼️ Agregar foto</label>
+          <input type="file" id="diario-foto" accept="image/*" hidden>
+          <label>Firmo como <input type="text" data-ruta="diario.firma" id="diario-firma" maxlength="40" placeholder="tu nombre"></label>
+          <div style="flex:1"></div>
+          <button id="btn-diario-guardar" class="primario">💞 Guardar en el diario</button>
+        </div>
+      </div>
+      <div id="diario-entradas" class="diario-entradas"></div>
+    </section>
+
+    <section id="tab-ajustes" class="tab">
+      <h1>Ajustes</h1>
+      <p class="sub">Elige cómo quieres a tus compañeros. Todo se guarda solito, no hay botón de guardar.</p>
+      <nav class="chips" id="ajustes-chips">
+        <button data-grupo="basico" class="activo">🏠 Lo básico</button>
+        <button data-grupo="pc">🖥️ Viven en tu PC</button>
+        <button data-grupo="avisos">🔔 Avisos y música</button>
+        <button data-grupo="silencio">🌙 Silencio y descanso</button>
+        <button data-grupo="dia">⛅ Su día a día</button>
+        <button data-grupo="acerca">ℹ️ Acerca de</button>
+      </nav>
+
+      <div class="grupo visible" data-grupo="basico">
+        <div class="cajas">
+          <div class="caja ancha">
+            <h3>Al prender la compu</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.iniciarConWindows"><i></i> Abrir los compañeros al prender la compu</label>
+          </div>
+          <div class="caja">
+            <h3>🔊 Sonido</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.sonidos"><i></i> Soniditos</label>
+            <label>Volumen <input type="range" min="0" max="100" data-ruta="general.volumen" data-num></label>
+          </div>
+          <div class="caja">
+            <h3>📏 Tamaño y movimiento</h3>
+            <label>Tamaño de todos <input type="range" min="0.7" max="1.5" step="0.05" data-ruta="general.tamGeneral" data-num></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="sistema.fluida"><i></i> Caminar súper fluido <small class="pista">(se ve más suave, gasta un poquito más)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="sistema.tostadora"><i></i> 🍞 Modo tostadora <small class="pista">(para compus lentitas: menos cuadros por segundo, 3D más ligero, menos efectos y menos cosas vigilando. Se ven igual de lindos)</small></label>
+          </div>
+          <div class="caja ancha">
+            <h3>🐾 Cómo se portan</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.necesidades"><i></i> Les da hambre y sueño <small class="pista">(suavecito, nunca se enferman)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.convivencia"><i></i> Conviven entre ellos <small class="pista">(si chocan se piden perdón y a veces se brincan por encima)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.dejanPasar"><i></i> Se quitan de tu camino <small class="pista">(cuando quieres hacer clic atrás de ellos, y a veces se asoman a ver qué haces)</small></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo" data-grupo="pc">
+        <div class="cajas">
+          <div class="caja ancha">
+            <h3>🖥️ Los compañeros viven en tu compu</h3>
+            <p class="pista">Se enteran de lo que pasa en la compu y reaccionan. Todo pasa aquí mismo, en tu compu: no se manda nada a internet. Prende o apaga lo que quieras, y toca <b>Ver cómo se ve</b> para ver cada cosa sin esperar.</p>
+            <label class="interruptor"><input type="checkbox" data-ruta="habitat.activo"><i></i> <b>Que vivan en mi compu</b></label>
+            <div class="fila">
+              <span>¿Qué tan platicadores?</span>
+              <div class="segmentado" data-seg="habitat.charla">
+                <button data-valor="poca">🤫 Calladitos</button>
+                <button data-valor="normal">😊 Normal</button>
+                <button data-valor="mucha">🗣️ Parlanchines</button>
+              </div>
+            </div>
+          </div>
+          <div class="caja ancha" id="hab-vivo">
+            <h3>👀 Lo que ven ahorita</h3>
+            <p class="pista">Así te das cuenta de que sí están mirando. Se actualiza solito.</p>
+            <ul id="hab-vivo-lista" class="hab-vivo-lista"><li>Mirando…</li></ul>
+          </div>
+          <div class="caja ancha hab-lista" id="hab-lista">
+            <div class="hab">
+              <label class="interruptor"><input type="checkbox" data-ruta="habitat.cuerpo"><i></i> <span class="texto"><b>🌡️ Sienten tu compu</b><small>Sudan y se abanican si la compu trabaja muy duro, se aprietan si la memoria se llena, se ponen panzones si el disco está casi lleno y se echan a descansar cuando todo está tranquilo.</small></span></label>
+              <button class="suave chico" data-probar="cuerpo">Ver cómo se ve</button>
+            </div>
+            <div class="hab">
+              <label class="interruptor"><input type="checkbox" data-ruta="habitat.bateriaRed"><i></i> <span class="texto"><b>🔋 Batería e internet</b><small>Tiemblan y buscan el cargador cuando la batería está bajita, y se asustan con una lamparita si se va el internet (¡y festejan cuando vuelve!).</small></span></label>
+              <button class="suave chico" data-probar="bateriaRed">Ver cómo se ve</button>
+            </div>
+            <div class="hab">
+              <label class="interruptor"><input type="checkbox" data-ruta="habitat.hora"><i></i> <span class="texto"><b>🕗 La hora y cuánto llevas</b><small>Te saludan cuando prendes la compu, te dicen "¡volviste!" si te fuiste un rato y de madrugada te avisan que ya es hora de dormir (y se duermen contigo).</small></span></label>
+              <button class="suave chico" data-probar="hora">Ver cómo se ve</button>
+              <div class="sub-opciones">
+                <label class="interruptor"><input type="checkbox" data-ruta="habitat.descansos"><i></i> Avisarme que descanse cuando llevo mucho rato sin parar</label>
+                <label>Cada <select data-ruta="habitat.descansoCada" data-num><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1 hora y media</option><option value="120">2 horas</option></select> <small class="pista">Si te vas más de 5 minutos, la cuenta empieza de cero.</small></label>
+              </div>
+            </div>
+            <div class="hab">
+              <label class="interruptor"><input type="checkbox" data-ruta="habitat.ventanas"><i></i> <span class="texto"><b>🪟 Se suben a tus ventanas</b><small>Brincan al borde de arriba de las ventanas que tengas abiertas, pasean ahí y se van con ellas si las mueves. (Funciona con ventanas que no estén maximizadas.)</small></span></label>
+              <button class="suave chico" data-probar="ventanas">Ver cómo se ve</button>
+            </div>
+            <div class="hab">
+              <label class="interruptor"><input type="checkbox" data-ruta="habitat.apps"><i></i> <span class="texto"><b>💬 Comentan lo que abres</b><small>Dicen algo cuando abres el navegador, Word, Excel, un chat, un juego… Solo ven el <i>nombre</i> del programa, nunca lo que hay dentro ni los títulos de tus ventanas.</small></span></label>
+              <button class="suave chico" data-probar="apps">Ver cómo se ve</button>
+              <div class="sub-opciones">
+                <label class="interruptor"><input type="checkbox" data-ruta="habitat.callarReuniones"><i></i> Quedarse calladitos en videollamadas (Zoom, Teams…)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo" data-grupo="avisos">
+        <div class="cajas">
+          <div class="caja ancha">
+            <h3>🎵 Música y videos</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.reaccionarMedios"><i></i> Bailan con la música y ven videos contigo</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.ritmoReal"><i></i> Bailar al ritmo de verdad <small class="pista">(escuchan el sonido de la compu solo para seguir el beat)</small></label>
+          </div>
+          <div class="caja ancha">
+            <h3>🔔 Te avisan de…</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="avisos.mensajes"><i></i> Mensajes nuevos en WhatsApp, Discord o Telegram <small class="pista">(solo dicen dónde, nunca quién ni qué)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="sistema.descargas"><i></i> Tus descargas terminadas <small class="pista">(te las traen)</small></label>
+            <p class="pista">¿Agua, estirarse, citas o pomodoro? Esos están en <a href="#" data-ir="recordatorios">Recordatorios</a>. Los avisos de "la compu anda mal" están en <a href="#" data-ir="compu">Mi compu</a>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo" data-grupo="silencio">
+        <div class="cajas">
+          <div class="caja ancha">
+            <h3>🌙 No molestar</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="noMolestar.manual"><i></i> Activado ahora</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="noMolestar.pantallaCompleta"><i></i> Esconderse solos cuando juego o veo algo en pantalla completa</label>
+            <div class="fila">
+              <label class="interruptor"><input type="checkbox" data-ruta="noMolestar.horario.activo"><i></i> Todos los días</label>
+              de <input type="time" data-ruta="noMolestar.horario.desde"> a <input type="time" data-ruta="noMolestar.horario.hasta">
+            </div>
+          </div>
+          <div class="caja ancha">
+            <h3>💤 Protector de pantalla</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="protector.activo"><i></i> Pijamada cuando no uso la compu</label>
+            <label>Después de <select data-ruta="protector.minutos" data-num><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option></select></label>
+            <button id="btn-protector" class="suave">Ver cómo se ve</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo" data-grupo="dia">
+        <div class="cajas">
+          <div class="caja ancha">
+            <h3>👋 Saludos</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.saludos"><i></i> Saludos según la hora <small class="pista">(buenos días, buenas noches…)</small></label>
+          </div>
+          <div class="caja ancha">
+            <h3>🕗 Rutinas del día</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="rutinas.activo"><i></i> Desayunan, toman siesta y se ponen la piyama a su hora</label>
+            <div class="fila">
+              <label>☕ Desayuno <input type="time" data-ruta="rutinas.desayuno"></label>
+              <label>😴 Siesta <input type="time" data-ruta="rutinas.siesta"></label>
+              <label>🌙 Piyama <input type="time" data-ruta="rutinas.piyama"></label>
+            </div>
+          </div>
+          <div class="caja ancha">
+            <h3>⛅ Clima</h3>
+            <label class="interruptor"><input type="checkbox" data-ruta="clima.activo"><i></i> Se visten según el clima <small class="pista">(paraguas, lentes de sol, bufanda)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="clima.atuendos"><i></i> Atuendos por temperatura <small class="pista">(gorro de lana, bufandas gruesa y fina, gorro de lluvia, sombrero de paja…; apagado = solo lo básico)</small></label>
+            <div class="fila"><input type="text" id="ciudad" placeholder="Tu ciudad (ej. Guadalajara)"><button id="btn-ciudad" class="suave">Buscar</button></div>
+            <ul id="ciudades" class="lista"></ul>
+            <p class="pista" id="clima-actual"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo" data-grupo="acerca">
+        <div class="cajas">
+          <div class="caja ancha">
+            <h3>Acerca de</h3>
+            <p>Compañeros virtuales <b id="version"></b></p>
+            <p class="pista" id="firma"></p>
+            <div class="fila">
+              <button id="btn-actualizar" class="suave">Buscar actualizaciones</button>
+              <button id="btn-bitacora" class="suave">Abrir bitácora</button>
+              <button id="btn-salir" class="peligro">Cerrar la app</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ventanitas -->
+  <div id="modal" class="modal oculto"><div class="ventana" id="modal-contenido"></div></div>
+  <div id="avisos"></div>
+
+  <script src="../renderer/species.js"></script>
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

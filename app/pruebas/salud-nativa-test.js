@@ -1,0 +1,45 @@
+// node pruebas/salud-nativa-test.js — salud con el servicio nativo falso y con PowerShell falso (sin Windows)
+const salud = require('../src/salud');
+let fallas = 0; const ok = (c, m) => { console.log(c ? 'OK  ' : 'FALLA', m); if (!c) fallas++; };
+const PS_ESTADO = { tempZona: 51.2, apps: [{ nombre: 'chrome', mb: 900 }], papelera: { bytes: 2048, archivos: 4 } };
+const NAT_ESTADO = { apps: [{ nombre: 'Code', mb: 700 }], papelera: { bytes: 1024, archivos: 2 } };
+const armar = (nat) => {
+  const llamadas = { nat: [], ps: [] };
+  const pedir = async (pide) => { llamadas.nat.push(pide); if (nat instanceof Error) throw nat; return typeof nat === 'function' ? nat(pide) : nat; };
+  const ps = async (n) => { llamadas.ps.push(n); return n === 'salud.ps1' ? PS_ESTADO : n === 'liberar-memoria.ps1' ? { procesos: 3 } : { ok: true }; };
+  return { llamadas, pedir, ps };
+};
+(async () => {
+  let f = armar((p) => NAT_ESTADO), des = salud._inyectar(f);
+  let e = await salud.estado(true);
+  ok(e.apps[0].nombre === 'Code' && e.papelera.bytes === 1024 && e.tempZona === null, 'estado: usa los datos del nativo');
+  ok(!f.llamadas.ps.includes('salud.ps1'), 'estado: con nativo no abre PowerShell');
+  ok(JSON.stringify(Object.keys(e.papelera)) === '["bytes","archivos"]' && Object.keys(e.apps[0]).join() === 'nombre,mb', 'estado: misma forma que el PowerShell');
+  des();
+  f = armar(new Error('sin servicio nativo')); des = salud._inyectar(f);
+  e = await salud.estado(true);
+  ok(e.apps[0].nombre === 'chrome' && e.tempZona === 51.2 && e.papelera.archivos === 4, 'estado: nativo rechaza → datos de PowerShell');
+  des();
+  f = armar({ cosa: 'rara' }); des = salud._inyectar(f);
+  e = await salud.estado(true);
+  ok(e.apps[0].nombre === 'chrome', 'estado: nativo contesta raro → PowerShell');
+  des();
+  f = armar((p) => p === 'salud.liberar_memoria' ? { procesos: 12 } : NAT_ESTADO); des = salud._inyectar(f);
+  let r = await salud.liberarMemoria();
+  ok(r.ok === true && typeof r.liberado === 'number' && !f.llamadas.ps.length, 'liberar: nativo ok, sin PowerShell');
+  des();
+  f = armar(new Error('tiempo')); des = salud._inyectar(f);
+  r = await salud.liberarMemoria();
+  ok(f.llamadas.ps.includes('liberar-memoria.ps1') && typeof r.liberado === 'number' && 'ok' in r, 'liberar: nativo rechaza → liberar-memoria.ps1, misma forma {ok,liberado}');
+  des();
+  f = armar((p) => p === 'salud.vaciar_papelera' ? { ok: true } : NAT_ESTADO); des = salud._inyectar(f);
+  r = await salud.vaciarPapelera();
+  ok(r.ok === true && r.liberado === 1024 && !f.llamadas.ps.length, 'vaciar: nativo ok, liberado = bytes de la papelera');
+  des();
+  f = armar(new Error('sin servicio')); des = salud._inyectar(f);
+  r = await salud.vaciarPapelera();
+  ok(f.llamadas.ps.join() === 'salud.ps1,vaciar-papelera.ps1' && r.liberado === 2048 && 'ok' in r, 'vaciar: nativo rechaza → PowerShell (mide y vacía), misma forma');
+  des();
+  console.log('RESUMEN', fallas ? fallas + ' FALLAS' : 'TODO BIEN');
+  process.exit(fallas ? 1 : 0);
+})();

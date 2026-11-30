@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-5LOK/Iq7XoWaYyYi5WvBfnq51fmeYCyjC6Qt9zVaNIs='; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>Compañeros virtuales</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+    canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    #sombras, #capi { pointer-events: none; }
+  </style>
+  <script type="importmap">
+  { "imports": {
+      "three": "../node_modules/three/build/three.module.js",
+      "three/addons/": "../renderer/vendor/three-addons/"
+  } }
+  </script>
+</head>
+<body>
+  <canvas id="sombras"></canvas>
+  <canvas id="capi"></canvas>
+  <canvas id="escena"></canvas>
+  <script src="species.js"></script>
+  <script src="pet.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

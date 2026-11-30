@@ -3,6 +3,10 @@
 //   node herramientas/cv.js <comando> [opciones]      (node herramientas/cv.js ayuda)
 const L = require('./lib');
 const comandos = {
+  'importar-fuente': 'Copia el código de /mnt/project-files al repo (app/) mientras otros hilos aún escriban allá',
+  chequeo: 'Revisión rápida (~10 s) de olvidos de registro: sintaxis, CSP, ajustes, IPC, accesorios',
+  lab: 'Levanta la app en modo prueba con perfil sembrado; foto / js / compas',
+  estado: 'Resumen al empezar un hilo: versión, Release, PR abiertos, última suite',
   subir: 'Sube la versión en package.json (+lock) y deja el borrador de notas',
   pruebas: 'Corre las pruebas (solo repite las que fallaron; marca las intermitentes conocidas)',
   armar: 'Arma el instalador firmado en carpeta limpia y verifica el paquete final',
