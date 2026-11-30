@@ -1,0 +1,8 @@
+version: 3.10.3
+files:
+  - url: CompanerosVirtuales-Setup-3.10.3.exe
+    sha512: l2/MkdPIQTPk9XvkbEHWyl1V4tf4ORi2gMiREncEr1bzgpUb5+GxMiKL+X8/jkmdv8w5Q8+P/BVHY4Se5PLzCQ==
+    size: 117301464
+path: CompanerosVirtuales-Setup-3.10.3.exe
+sha512: l2/MkdPIQTPk9XvkbEHWyl1V4tf4ORi2gMiREncEr1bzgpUb5+GxMiKL+X8/jkmdv8w5Q8+P/BVHY4Se5PLzCQ==
+releaseDate: '2026-11-30T17:44:44.797Z'
