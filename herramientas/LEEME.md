@@ -7,11 +7,19 @@ Cada tarea que se repetía en cada versión es ahora un comando:
 node herramientas/cv.js ayuda
 ```
 
-Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El código fuente **no** está en este repo
-(aquí solo viven `publicar/X.Y.Z/`): se lee de `CV_FUENTE` (por defecto `/mnt/project-files/companeros-virtuales`).
+Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El código fuente vive en **`app/`** de este repo
+(`CV_FUENTE` lo cambia). Mientras otros hilos sigan escribiendo en `/mnt/project-files/companeros-virtuales`, `cv importar-fuente` lo trae a `app/`.
 
 | Comando | Qué hace |
 |---|---|
+| `cv chequeo` | Revisión de ~3 s antes de la suite: sintaxis de los ~107 `.js`, CSP (hash del importmap) en cada HTML, archivos que cargan, controles del panel sin valor por defecto, canales IPC sin manejador, prendas sin fábrica 3D. |
+| `cv lab iniciar --perfil nombre` | La app real en modo prueba con un perfil sembrado (`cv lab perfiles`). Después: `cv lab foto [nombre]`, `cv lab js "…"` (`--panel`), `cv lab compas`, `cv lab perfil <n>`, `cv lab detener`. Fotos en `CV_TRABAJO/lab/fotos`. |
+| `cv estado` | Versión del código, último Release, PR abiertos, última suite, armado, laboratorio y git. |
+| `cv importar-fuente` | Copia el código de /mnt/project-files a `app/` (transición). |
+| `cv nuevo accesorio <id> [--forma sombrero\|bolita\|aro] [--elegible]` | Crea la fábrica 3D desde una plantilla y la registra en `accesorios.js`, `pet.js`, panel/ajustes y `pasos-accesorios.js`; corre `chequeo` y saca las fotos en los 9 compas. |
+| `cv nuevo ajuste grupo.clave --etiqueta "…"` | Valor por defecto en `src/ajustes.js` (los guardados se mezclan solos), interruptor en `panel.html` y una prueba `pasos-ajuste-*.js`. |
+| `cv nuevo mueble <id> --nombre "…"` | Pieza en `cuarto/catalogo.json` + fábrica 3D en `muebles.js`. |
+| `cv nuevo juego <id> --titulo "🎯 …"` | Minijuego de puzles jugable: lo registra en `puzles.js`, `app.js`, `main.js`, `panel.js`, `panel.html` y genera `pasos-juego-<id>.js`. |
 | `cv subir X.Y.Z --titulo "…"` | Sube la versión en `package.json` y `package-lock.json` y deja el borrador de notas (`notas-X.Y.Z.md`, hay que quitarle el TODO). |
 | `cv pruebas [--solo texto] [--lista]` | Corre todas las pruebas (`*-test.js` con node, `pasos-*.js` con Electron + `prueba.js`) en una copia limpia. Repite **solo** las que fallaron y avisa cuáles son intermitentes conocidas (`pruebas.config.json`). |
 | `cv armar` | Copia el código a una carpeta **nueva y vacía** (logs afuera), `npm ci`, parche sin wine, firma con la llave casera (`CV_FIRMA`) y arma el `.exe`. Al final corre `verificar-paquete`. |
@@ -27,3 +35,6 @@ Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El 
 
 Por qué existen (lecciones): la 3.10.1 salió **sin abrir** porque se armó en una carpeta donde crecía un log y las pruebas
 usaron el código fuente en vez del paquete. Ahora siempre se arma en carpeta limpia y se prueba el `app.asar` real.
+
+## Pruebas: `app/pruebas/lib.js`
+Pasos comunes para los `pasos-*.js` nuevos: `t.listo()`, `t.mascotas([...])`, `t.reloj(h)`, `t.clima({...})`, `t.enFila(ropa, desde)`, `t.ok()/t.resumen()`, `t.hasta()`. Ejemplo: `pasos-accesorios.js`. El laboratorio usa la misma librería.

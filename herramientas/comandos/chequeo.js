@@ -59,7 +59,7 @@ module.exports = async (o) => {
   // 3. Ajustes: cada interruptor del panel debe existir en los valores por defecto
   L.paso('Ajustes ↔ panel');
   let defaults = null;
-  try { defaults = require(path.join(raiz, 'src/ajustes.js')).ajustesIniciales(); } catch (e) { err('ajustes', 'No pude leer ajustesIniciales(): ' + e.message); }
+  try { const ra = path.join(raiz, 'src/ajustes.js'); delete require.cache[require.resolve(ra)]; defaults = require(ra).ajustesIniciales(); } catch (e) { err('ajustes', 'No pude leer ajustesIniciales(): ' + e.message); }
   if (defaults) {
     const panel = lee('panel/panel.html'), rutas = new Set();
     for (const m of panel.matchAll(/data-ruta="([^"]+)"/g)) rutas.add(m[1]);
@@ -90,8 +90,32 @@ module.exports = async (o) => {
   for (const c of ['QUITA_CASCO', 'DE_CABEZA']) for (const p of conjunto(c)) if (!fabricas.has(p)) err('accesorios', `${c} nombra '${p}' pero no hay fábrica en FABRICAS`);
   const pet = lee('renderer/pet.js'), somb = (pet.match(/const SOMBREROS = \[([^\]]*)\]/) || [, ''])[1];
   for (const m of somb.matchAll(/'([^']+)'/g)) if (!fabricas.has(m[1])) err('accesorios', `pet.js SOMBREROS nombra '${m[1]}' sin fábrica`);
-  const ajus = require(path.join(raiz, 'src/ajustes.js')); for (const p of ajus.ACCESORIOS || []) if (p !== 'ninguno' && !fabricas.has(p)) err('accesorios', `src/ajustes.js ACCESORIOS nombra '${p}' sin fábrica`);
+  const ajus = require(path.join(raiz, 'src/ajustes.js'));  // (ya fresco por el paso 3) for (const p of ajus.ACCESORIOS || []) if (p !== 'ninguno' && !fabricas.has(p)) err('accesorios', `src/ajustes.js ACCESORIOS nombra '${p}' sin fábrica`);
   L.bien(fabricas.size + ' fábricas');
+
+
+  // 5b. Muebles: toda pieza del catálogo necesita su fábrica 3D
+  L.paso('Muebles');
+  const catalogo = JSON.parse(lee('cuarto/catalogo.json'));
+  const fabM = new Set();
+  for (const f of ['cuarto/muebles.js', 'cuarto/muebles-jardin-spa.js', 'cuarto/muebles-temporada.js']) { const tx = lee(f); for (const m of tx.matchAll(/^  ['"]?([\p{L}\w-]+)['"]?\(g[,)]/gmu)) fabM.add(m[1]); for (const m of tx.matchAll(/^function ([\p{L}\w]+)\(g[,)]/gmu)) fabM.add(m[1]); for (const m of tx.matchAll(/^\s*(?:FABRICAS_T|FABRICAS|F)\.([\p{L}\w]+)\s*=/gmu)) fabM.add(m[1]); for (const m of tx.matchAll(/^  ([\p{L}\w]+): \(?g\)? =>/gmu)) fabM.add(m[1]); for (const m of tx.matchAll(/^  ([\p{L}\w]+): [\p{L}\w]+,?$/gmu)) fabM.add(m[1]); }
+  const sinFab = Object.keys(catalogo.piezas).filter((k) => !fabM.has(k));
+  if (sinFab.length) avi('muebles', `${sinFab.length} piezas del catálogo sin fábrica detectable (puede ser falso aviso): ${sinFab.slice(0, 8).join(', ')}`);
+  L.bien(Object.keys(catalogo.piezas).length + ' piezas, ' + fabM.size + ' fábricas');
+
+  // 5c. Minijuegos de puzles: registrados en todos los lugares
+  L.paso('Minijuegos de puzles');
+  const pz = lee('renderer/puzles.js'), ini = pz.indexOf('const JUEGOS = {'), fin = pz.indexOf('// ---------- control');
+  const juegos = [...pz.slice(ini, fin).matchAll(/^    ([\p{L}\w]+): \{$/gmu)].map((m) => m[1]);
+  const retorno = pz.slice(pz.lastIndexOf('return {')), appjs = lee('renderer/app.js'), mainjs = lee('main.js'), paneljs = lee('panel/panel.js'), panelhtml = lee('panel/panel.html');
+  for (const j of juegos) {
+    if (!new RegExp(`\\b${j}: \\(\\) => empezar`).test(retorno)) err('juegos', `puzles.js: ${j} no está en el return (no se puede lanzar)`);
+    if (!new RegExp(`case '${j}'`).test(appjs)) err('juegos', `renderer/app.js: falta case '${j}'`);
+    if (!new RegExp(`case '${j}'`).test(mainjs)) err('juegos', `main.js: falta case '${j}' (el panel no se esconde al jugar)`);
+    if (!new RegExp(`'${j}'`).test(paneljs)) err('juegos', `panel/panel.js: ${j} no está en la lista de botones`);
+    if (!panelhtml.includes(`id="btn-${j}"`)) err('juegos', `panel.html: no hay botón btn-${j}`);
+  }
+  L.bien(juegos.length + ' juegos: ' + juegos.join(', '));
 
   // 6. package.json
   L.paso('package.json');

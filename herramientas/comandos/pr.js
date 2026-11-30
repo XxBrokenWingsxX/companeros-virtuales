@@ -1,4 +1,4 @@
-// cv pr [--version X.Y.Z] [--titulo "..."] [--rama nombre] [--cuerpo f.md] [--hilo cmsg_...] [--borrador]
+// cv pr [--base rama] [--version X.Y.Z] [--titulo "..."] [--rama nombre] [--cuerpo f.md] [--hilo cmsg_...] [--borrador]
 // Rama + commit + push + PR con la atribución obligatoria, asigna a David y le pide review (mejor esfuerzo).
 // Con --version publica publicar/X.Y.Z; sin --version sube lo que haya cambiado (p. ej. herramientas/).
 const L = require('../lib');
@@ -28,7 +28,7 @@ module.exports = async (o) => {
   let cuerpo = cuerpoRuta ? fs.readFileSync(cuerpoRuta, 'utf8') : (v ? fs.readFileSync(path.join(L.cfg.repo, 'publicar', v, 'notas.md'), 'utf8') + `\nInstalador firmado con la llave casera, verificado sobre el paquete final. Huella SHA-256: \`${fs.readFileSync(path.join(L.cfg.repo, 'publicar', v, 'sha256.txt'), 'utf8').split(/\s+/)[0]}\`\n\nAl hacer merge, el flujo "Publicar versión" crea el Release v${v}.` : 'Herramientas del proyecto.');
   if (process.env.CV_PR_PIE) cuerpo += '\n\n' + process.env.CV_PR_PIE;
   const titulo = o.titulo || (v ? `Publicar versión ${v}` : 'Herramientas');
-  const args = ['-X', 'POST', `repos/${L.cfg.ghRepo}/pulls`, '-f', 'title=' + titulo, '-f', 'head=' + rama, '-f', 'base=main', '-f', 'body=' + cab + cuerpo];
+  const args = ['-X', 'POST', `repos/${L.cfg.ghRepo}/pulls`, '-f', 'title=' + titulo, '-f', 'head=' + rama, '-f', 'base=' + (o.base || 'main'), '-f', 'body=' + cab + cuerpo];
   if (o.borrador) args.push('-F', 'draft=true');
   const pr = JSON.parse(gh(args).stdout);
   L.bien('PR #' + pr.number + ' ' + pr.html_url);

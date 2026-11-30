@@ -4,6 +4,7 @@
 const L = require('./lib');
 const comandos = {
   'importar-fuente': 'Copia el código de /mnt/project-files al repo (app/) mientras otros hilos aún escriban allá',
+  nuevo: 'Genera y registra: accesorio | ajuste | mueble | juego (con prueba y chequeo)',
   chequeo: 'Revisión rápida (~10 s) de olvidos de registro: sintaxis, CSP, ajustes, IPC, accesorios',
   lab: 'Levanta la app en modo prueba con perfil sembrado; foto / js / compas',
   estado: 'Resumen al empezar un hilo: versión, Release, PR abiertos, última suite',
