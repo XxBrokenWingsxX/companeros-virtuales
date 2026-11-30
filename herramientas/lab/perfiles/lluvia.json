@@ -1,0 +1,1 @@
+{ "_": "Tres compas con clima de lluvia fría (8°).", "mascotas": ["capi", "tibu", "flan"], "hora": 12, "ajustes": { "clima.atuendos": true }, "clima": { "temp": 8, "sens": 6, "viento": 25, "code": 61, "dia": true, "tipo": "lluvia" } }

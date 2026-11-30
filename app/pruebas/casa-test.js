@@ -1,0 +1,166 @@
+// Lógica de la casita sin Electron: migración, compras, mover/apilar, economía, chamba y horno.
+const { crearCasa, CAT } = require('../src/casa');
+let fallas = 0; const ok = (n, c, x = '') => { if (!c) fallas++; console.log(c ? 'OK   ' : 'FALLA', n, x); };
+let t = new Date('2026-11-29T10:00:00');
+const vida = { galletas: 12, cuarto: { muebles: [{ id: 'a1', tipo: 'cama', x: -2, z: -1, rot: 0 }, { id: 'a2', tipo: 'sillon', x: 2, z: 1, rot: 0, guardado: true }] } };
+const avisos = [];
+let guardados = 0;
+const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () => t, avisar: (x) => avisos.push(x) });
+
+let c = C.casa();
+ok('migra los muebles de antes', c.piezas.length === 2 && c.piezas[0].cuarto === 'dormitorio' && c.piezas[1].cuarto === null);
+ok('regalo de mudanza de 60', vida.galletas === 72, vida.galletas);
+ok('solo el dormitorio está abierto', c.cuartos.dormitorio.abierto && !c.cuartos.sala.abierto);
+ok('no se repite el regalo', (C.casa(), vida.galletas === 72));
+
+// comprar / cuartos cerrados
+vida.galletas = 100;
+let r = C.comprar('refri', 'dormitorio'); ok('compra refri (55)', r.nuevo && vida.galletas === 45);
+r = C.comprar('arcade', 'dormitorio'); ok('sin galletas no compra', /faltan/.test(r.error));
+r = C.desbloquear('cocina'); ok('cocina cuesta 120', /faltan/.test(r.error));
+vida.galletas = 400;
+ok('desbloquea la cocina', C.desbloquear('cocina').ok && C.casa().cuartos.cocina.abierto && vida.galletas === 280);
+ok('papel de paga cuesta y queda', C.estilo('cocina', 'papel', 'rayas').ok && vida.galletas === 250 && C.casa().estilos.includes('papel:rayas'));
+ok('cambiar a uno ya comprado es gratis', C.estilo('dormitorio', 'papel', 'rayas').ok && vida.galletas === 250);
+ok('estilo inexistente falla', !!C.estilo('cocina', 'papel', 'zzz').error);
+
+// mover, límites, apilar, guardar, vender
+const mesa = C.comprar('mesa', 'cocina').nuevo; const taza = C.comprar('taza', 'cocina').nuevo;
+C.mover(mesa, { x: 99, z: -99 }); let m = C.casa().piezas.find((p) => p.id === mesa);
+ok('límites por tamaño', m.x < 5 && m.x > 3.5 && m.z > -3.5, `${m.x},${m.z}`);
+C.mover(mesa, { x: 1, z: 0 });
+C.mover(taza, { x: 1.2, z: 0.1, y: 0.82, sobre: mesa });
+let tz = C.casa().piezas.find((p) => p.id === taza);
+ok('apila la taza en la mesa', tz.sobre === mesa && tz.y === 0.82);
+C.mover(mesa, { x: -1, z: 1 });
+tz = C.casa().piezas.find((p) => p.id === taza);
+ok('la taza viaja con la mesa', Math.abs(tz.x - -0.8) < 0.01 && Math.abs(tz.z - 1.1) < 0.01, `${tz.x},${tz.z}`);
+ok('lo que no es apilable no se apila', (C.mover(mesa, { sobre: taza }), C.casa().piezas.find((p) => p.id === mesa).sobre === null));
+C.mover(mesa, { cuarto: 'dormitorio' }); tz = C.casa().piezas.find((p) => p.id === taza);
+ok('cambiar de cuarto lleva lo apilado', tz.cuarto === 'dormitorio');
+ok('no se muda a un cuarto cerrado', !!C.mover(mesa, { cuarto: 'juegos' }).error);
+C.guardarEnBaul(mesa, true); tz = C.casa().piezas.find((p) => p.id === taza);
+ok('al guardar la mesa la taza baja al piso', tz.sobre === null && tz.y === 0 && tz.cuarto === 'dormitorio');
+ok('poner desde el baúl', C.ponerDesdeBaul(mesa, 'cocina').ok);
+const antes = vida.galletas; ok('vender da el 50%', C.vender(mesa).ganado === 17 && vida.galletas === antes + 17);
+ok('rotar y escalar con tope', (C.mover(taza, { esc: 5, rot: Math.PI / 4 }), C.casa().piezas.find((p) => p.id === taza).esc === 1.4));
+const cuadro = C.comprar('cuadro', 'dormitorio').nuevo; C.mover(cuadro, { x: 1, y: 99 });
+ok('lo de pared sube y se limita', C.casa().piezas.find((p) => p.id === cuadro).y === 3.7);
+for (let i = 0; i < 70; i++) { vida.galletas = 999; C.comprar('cojin', 'dormitorio'); }
+ok('tope de 60 por cuarto', C.casa().piezas.filter((p) => p.cuarto === 'dormitorio').length === 60);
+
+// economía
+vida.galletas = 0;
+let d = C.nuevoDia(); ok('regalo diario día 1 = 10', d.galletas === 10 && d.racha === 1 && vida.galletas === 10);
+ok('no se repite el mismo día', C.nuevoDia() === null);
+ok('3 misiones del día', C.casa().eco.misiones.length === 3);
+t = new Date('2026-11-30T10:00:00'); d = C.nuevoDia(); ok('racha sube y regalo 12', d.racha === 2 && d.galletas === 12);
+t = new Date('2026-12-02T10:00:00'); d = C.nuevoDia(); ok('si falla un día, la racha reinicia', d.racha === 1);
+for (let k = 3; k <= 7; k++) { t = new Date(`2026-12-0${k}T10:00:00`); d = C.nuevoDia(); }
+ok('día 7 de racha da extra', d.racha === 6 || d.racha === 7, JSON.stringify(d));
+t = new Date('2026-12-08T10:00:00'); d = C.nuevoDia(); ok('racha de 7 = +20', d.racha === 7 && d.galletas === 36, JSON.stringify(d));
+vida.galletas = 0;
+let g = C.evento('pomodoro').galletas; ok('pomodoro +6', g === 6);
+C.evento('pomodoro'); C.evento('pomodoro'); const g4 = C.evento('pomodoro').galletas; ok('4º pomodoro con bonus', g4 === 16, g4);
+vida.galletas = 0; const pagos = []; for (let k = 0; k < 7; k++) pagos.push(C.evento('minijuego', { base: 4 }).galletas);
+ok('minijuegos: 5 completos y luego la mitad', pagos.slice(0, 5).every((x) => x === 8) && pagos[5] === 4 && pagos[6] === 4, pagos.join());
+vida.galletas = 0; const pzs = []; for (let k = 0; k < 8; k++) pzs.push(C.evento('puzle', { base: 4 }).galletas);
+ok('puzles: 6 completos y luego 2 🍪 por partida', pzs.slice(0, 6).every((x) => x === 8) && pzs[6] === 2 && pzs[7] === 2, pzs.join());
+ok('puzle con base absurda se recorta a 8', (() => { C.nuevoDia(); const r = C.evento('puzle', { base: 999 }); return r.galletas <= 8; })());
+vida.galletas = 0; for (let k = 0; k < 5; k++) C.evento('victoria'); ok('victorias con tope de 3 al día', vida.galletas === 18, vida.galletas);
+// misiones se pagan
+const mis = C.casa().eco.misiones[0]; vida.galletas = 0; let textos = [];
+for (let k = 0; k < mis.meta; k++) textos.push(...C.evento(mis.clave).textos);
+ok('misión cumplida paga y avisa', vida.galletas >= mis.premio && textos.some((x) => /Misión cumplida/.test(x)), textos.join('|'));
+
+// chamba
+ok('chamba inválida', !!C.chambear('capi', 45).error);
+ok('manda a chambear', C.chambear('capi', 60).ok);
+ok('solo uno a la vez', !!C.chambear('tibu', 30).error);
+vida.galletas = 0; t = new Date(t.getTime() + 30 * 60000); C.tick(); ok('aún no regresa', vida.galletas === 0 && !avisos.length);
+t = new Date(t.getTime() + 31 * 60000); C.tick(); ok('regresa y paga 14', vida.galletas === 14 && avisos.length === 1, vida.galletas);
+C.chambear('capi', 120); t = new Date(t.getTime() + 121 * 60000); vida.galletas = 0; C.tick(); ok('tope de chamba diario 50', vida.galletas === 32 && (C.chambear('capi', 120), t = new Date(t.getTime() + 121 * 60000), C.tick(), vida.galletas === 36), vida.galletas);
+
+// horno
+vida.galletas = 100; ok('sin horno no hornea', /horno/.test(C.hornear('galletas').error));
+const horno = C.comprar('horno', 'cocina'); ok('compra horno', !!horno.nuevo);
+vida.galletas = 100; ok('hornea galletas (cuesta 1)', C.hornear('galletas').ok && vida.galletas === 99);
+ok('horno ocupado', !!C.hornear('tarta').error);
+ok('aún no se puede sacar', /Todavía/.test(C.cobrarHorno().error));
+t = new Date(t.getTime() + 6 * 60000); C.tick(); ok('avisa que está listo', avisos.some((x) => /listo/.test(x)));
+ok('cobra 8', C.cobrarHorno().ganado === 8 && vida.galletas === 107);
+ok('catálogo coherente', Object.keys(CAT.piezas).length >= 38 && Object.values(CAT.cuartos).every((q) => !q.puertas));
+const hoy = C.vista().eco.hoy; ok('registro de dónde vienen las galletas', Object.keys(hoy.fuentes).length >= 3 && hoy.total > 0, JSON.stringify(hoy));
+
+// ---------- 3.1: jardín, huerto, spa, temporadas ----------
+const { enTemporada, etapaCultivo } = require('../src/casa');
+ok('el catálogo trae jardín y spa', CAT.cuartos.jardin && CAT.cuartos.spa);
+const T = (m, d) => new Date(2026, m - 1, d, 12);
+ok('Navidad cruza el año', enTemporada('navidad', T(12, 25)) && enTemporada('navidad', T(1, 3)) && !enTemporada('navidad', T(1, 8)) && !enTemporada('navidad', T(11, 29)));
+ok('Día de muertos y Halloween se traslapan', enTemporada('muertos', T(11, 1)) && enTemporada('halloween', T(11, 1)) && !enTemporada('halloween', T(11, 3)));
+t = T(11, 29); vida.galletas = 1000; vida.casa.cuartos.jardin.abierto = true; vida.casa.cuartos.spa.abierto = true;
+let r2 = C.comprar('arbol-navidad', 'dormitorio'); ok('fuera de temporada no se vende', /solo se vende en Navidad/.test(r2.error), r2.error);
+const vt = C.vista().temporadas; ok('la vista dice cuál viene', vt.find((x) => x.id === 'navidad').faltan === 2 && !vt.find((x) => x.id === 'navidad').activa, JSON.stringify(vt.find((x) => x.id === 'navidad')));
+t = T(12, 2); r2 = C.comprar('arbol-navidad', 'jardin'); ok('en temporada sí', !!r2.nuevo, JSON.stringify(r2));
+t = T(2, 20); ok('lo comprado se queda aunque pase la temporada', C.casa().piezas.some((p) => p.tipo === 'arbol-navidad'));
+
+t = new Date('2026-12-03T09:00:00'); C.nuevoDia();
+const par = [1, 2, 3, 4, 5, 6].map(() => C.comprar('parcela', 'jardin'));
+ok('máx 6 parcelas', par.filter((x) => x.nuevo).length === 6 && /caben/.test(C.comprar('parcela', 'jardin').error));
+const p1 = par[0].nuevo, p2 = par[1].nuevo;
+vida.galletas = 50; r2 = C.sembrar(p1, 'zanahoria'); ok('siembra (cuesta 1)', r2.ok && vida.galletas === 49);
+ok('no se siembra encima', /ya hay/.test(C.sembrar(p1, 'fresa').error));
+ok('semilla inventada falla', !!C.sembrar(p2, 'bitcoin').error);
+const pz = () => C.casa().piezas.find((p) => p.id === p1);
+ok('empieza en etapa 0', etapaCultivo(pz().cultivo, t.getTime()) === 0);
+ok('no se cosecha cruda', /falta/.test(C.cosechar(p1).error));
+ok('no se vende ni guarda con cultivo', /cosecha/.test(C.vender(p1).error) && /cosecha/.test(C.guardarEnBaul(p1, true).error));
+const fin0 = pz().cultivo.fin; ok('regar adelanta 25%', C.regar(p1).ok && pz().cultivo.fin < fin0 && Math.abs((fin0 - t.getTime()) * 0.75 - (pz().cultivo.fin - t.getTime())) < 2);
+ok('solo se riega una vez', /Ya la regaste/.test(C.regar(p1).error));
+t = new Date(t.getTime() + 12 * 60000); ok('a los 12 min es brote', etapaCultivo(pz().cultivo, t.getTime()) === 1);
+t = new Date(t.getTime() + 20 * 60000); C.tick(); ok('avisa que está lista', avisos.some((x) => /lista para cosechar/.test(x)) && etapaCultivo(pz().cultivo, t.getTime()) === 2);
+vida.galletas = 0; r2 = C.cosechar(p1); ok('cosecha 6 y libera la parcela', r2.ganado === 6 && vida.galletas === 6 && !pz().cultivo);
+// tope blando: después de 32 galletas "completas" rinde la mitad
+vida.galletas = 100; let sumas = [];
+for (let i = 0; i < 6; i++) { const q = par[i % 6].nuevo; C.sembrar(q, 'calabaza'); t = new Date(t.getTime() + 181 * 60000); const g = C.cosechar(q); sumas.push(g.ganado); }
+ok('calabaza completa y luego a la mitad (tope blando)', sumas[0] === 26 && sumas[1] === 13 && sumas[2] === 13, sumas.join());
+// misiones con parcela/spa disponibles
+const tipos = new Set(); for (let d = 5; d < 60; d++) { t = new Date(2026, 11, d, 9); C.nuevoDia(); C.casa().eco.misiones.forEach((m) => tipos.add(m.clave)); }
+ok('salen misiones del huerto y del spa cuando se puede', tipos.has('huerto') || tipos.has('regar'), [...tipos].join());
+
+// spa
+t = new Date('2027-03-01T09:00:00'); C.nuevoDia(); vida.galletas = 500;
+ok('sin tina no hay baño', /necesitas/.test(C.banar().error));
+C.comprar('tina', 'spa'); vida.galletas = 10; const sp = C.banar(); ok('baño da +4 el primero del día', sp.ok && sp.ganado === 4 && vida.galletas === 14);
+ok('no se encima el baño', /Ya se están/.test(C.banar().error));
+t = new Date(t.getTime() + 50000); C.tick(); ok('avisa que salieron del spa', avisos.some((x) => /spa/.test(x)) && !C.vista().eco.spa);
+C.banar(); ok('el segundo baño del día no da galletas', vida.galletas === 14);
+// visitas
+vida.galletas = 0; t = new Date('2027-03-02T09:00:00'); C.nuevoDia(); vida.galletas = 0;
+ok('visita hecha da 2 (una vez al día)', C.evento('visita-hecha').galletas === 2 && C.evento('visita-hecha').galletas === 0);
+ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas === 2 && C.evento('visita-recibida').galletas === 2 && C.evento('visita-recibida').galletas === 0);
+// ---------- 3.10: una puerta por cuarto y la pared lateral ----------
+{
+  const cs = C.casa().cuartos;
+  ok('cada cuarto tiene una sola puerta, en la pared del fondo', Object.values(cs).every((q) => q.puerta && q.puerta.lado === 'fondo' && Math.abs(q.puerta.x) <= 4.15), JSON.stringify(cs.sala.puerta));
+  ok('al estrenar la puerta (casa de la versión anterior) no tapa los cuadros', (() => { const v2 = { galletas: 0, cuarto: { muebles: [] } }, C2 = crearCasa({ vida: () => v2, guardar: () => {}, ahora: () => t }); const c2 = C2.casa(); c2.piezas.push({ id: 'q1', tipo: 'cuadro', cuarto: 'dormitorio', x: 3.3, y: 2.9, z: 0, rot: 0, esc: 1, sobre: null }); for (const q of Object.values(c2.cuartos)) delete q.puerta; const x = C2.casa().cuartos.dormitorio.puerta.x, y = C2.casa().cuartos.sala.puerta.x; return Math.abs(x - 3.3) >= 1.45 && y === 3.3; })());
+  ok('abre la puerta de un cuarto cerrado no se mueve', /cerrado/.test(C.moverPuerta('juegos', { x: 1 }).error));
+  ok('mueve la puerta del dormitorio', C.moverPuerta('dormitorio', { lado: 'fondo', x: -2 }).ok && C.casa().cuartos.dormitorio.puerta.x === -2);
+  C.moverPuerta('dormitorio', { lado: 'fondo', x: 99 }); ok('la puerta no se sale de la pared', C.casa().cuartos.dormitorio.puerta.x === 4.15, C.casa().cuartos.dormitorio.puerta.x);
+  C.moverPuerta('dormitorio', { lado: 'izq', z: -99 }); let pq = C.casa().cuartos.dormitorio.puerta;
+  ok('también va en la pared lateral', pq.lado === 'izq' && pq.z === -2.65 && pq.x === undefined, JSON.stringify(pq));
+  ok('la puerta basura se sanea', (() => { vida.casa.cuartos.cocina.puerta = { lado: 'techo', x: 'hola' }; const q = C.casa().cuartos.cocina.puerta; return q.lado === 'fondo' && Number.isFinite(q.x); })());
+  // la pared lateral
+  vida.galletas = 500; const v3 = { galletas: 500, cuarto: { muebles: [] } }, K = crearCasa({ vida: () => v3, guardar: () => {}, ahora: () => t });
+  const cd = K.comprar('cuadro', 'dormitorio').nuevo, rp = K.comprar('repisa', 'dormitorio').nuevo;
+  const pz = (i) => K.casa().piezas.find((p) => p.id === i);
+  ok('los cuadros nuevos nacen en la pared del fondo', pz(cd).lado === 'fondo' && pz(cd).z === 0);
+  ok('un cuadro pasa a la pared lateral', K.mover(cd, { lado: 'izq', z: 1.2, y: 2.5 }).ok && pz(cd).lado === 'izq' && pz(cd).z === 1.2 && pz(cd).x === 0 && pz(cd).y === 2.5, JSON.stringify(pz(cd)));
+  K.mover(cd, { z: 99 }); ok('en la lateral se limita por su ancho (3.5)', pz(cd).z > 2.5 && pz(cd).z < 2.8, pz(cd).z);
+  K.mover(rp, { lado: 'izq', z: -1 }); K.mover(rp, { lado: 'fondo', x: 2 });
+  ok('y regresa a la del fondo', pz(rp).lado === 'fondo' && pz(rp).x === 2 && pz(rp).z === 0, JSON.stringify(pz(rp)));
+  ok('lado inválido se ignora', (K.mover(rp, { lado: 'techo' }), pz(rp).lado === 'fondo'));
+  K.guardarEnBaul(cd, true); const pb = K.ponerDesdeBaul(cd, 'dormitorio');
+  ok('al sacar del baúl vuelve a la pared del fondo', pb.ok && pz(cd).lado === 'fondo' && pz(cd).z === 0, JSON.stringify([pb, pz(cd)]));
+}
+console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);

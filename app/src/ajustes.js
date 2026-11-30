@@ -1,0 +1,96 @@
+// Archivos de guardado en %APPDATA%/companeros-virtuales:
+//   ajustes.json  qué mascotas hay, cómo son y todas las opciones
+//   vida.json     hambre, sueño, amistades y galletas
+// Se escriben de forma segura (archivo temporal + renombrar) y con copia .bak,
+// así un apagón a medio guardar no borra nada.
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { log } = require('./registro');
+
+const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda'];
+const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', capiScan: 'Capi original', capiScan2: 'Capi nuevo' };
+
+let siguiente = Date.now() % 100000;
+const nuevoId = () => 'm' + (siguiente++).toString(36);
+
+function nuevaMascota(kind, extra = {}) {
+  return { id: nuevoId(), kind, nombre: NOMBRES[kind] || kind, activo: true, tam: 'mediano', accesorio: 'ninguno', premio: 'ninguno', zona: 'todo', personalidad: 'normal', volumen: 70, ...extra };
+}
+
+function ajustesIniciales() {
+  return {
+    version: 1,
+    primeraVez: true,
+    mascotas: ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc']
+      .map((k) => nuevaMascota(k, { activo: ['capi', 'tibu', 'flan'].includes(k) })),
+    general: { iniciarConWindows: true, reaccionarMedios: true, ritmoReal: true, volumen: 60, sonidos: true, tamGeneral: 1, saludos: true, necesidades: true, convivencia: true, dejanPasar: true },
+    noMolestar: { manual: false, pantallaCompleta: true, horario: { activo: false, desde: '22:00', hasta: '07:00' } },
+    recordatorios: { agua: { activo: true, cada: 60 }, estirar: { activo: true, cada: 90 }, citas: [] },
+    fechas: { disfraces: true, cumple: { dia: 0, mes: 0, nombre: '' }, especiales: [] },
+    pomodoro: { trabajo: 25, descanso: 5 },
+    // 3.4.0: los compas viven en la PC (cada cosa se puede apagar; 'charla' = poca | normal | mucha)
+    habitat: { migrado: false, activo: true, charla: 'normal', cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60, ventanas: true, apps: true, callarReuniones: true },
+    sistema: { bateria: true, cpu: true, descargas: true, avisosCompu: true, fluida: false, tostadora: false, ofrecerOrdenar: true, ultimaOferta: 0 },
+    avisos: { mensajes: true, calendario: { activo: false, url: '' } },
+    gaming: { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [] },
+    clima: { activo: false, atuendos: true, ciudad: '', lat: null, lon: null, nombreLugar: '' },
+    red: { activo: true, nombreEquipo: os.hostname(), portapapeles: false, emparejados: [] },
+    protector: { activo: true, minutos: 10 },
+    diario: { firma: '' },
+    rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00' },
+    juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
+    notas: [],
+  };
+}
+
+function vidaInicial() {
+  return { galletas: 12, pets: {}, amistad: {}, juegos: { carrerasGanadas: 0, escondidas: 0 } };
+}
+
+// mezcla lo guardado con los valores por defecto (por si una versión nueva trae opciones nuevas)
+function mezclar(base, guardado) {
+  if (Array.isArray(base)) return Array.isArray(guardado) ? guardado : base;
+  if (base && typeof base === 'object') {
+    const out = { ...base };
+    if (guardado && typeof guardado === 'object') for (const k of Object.keys(guardado)) out[k] = k in base ? mezclar(base[k], guardado[k]) : guardado[k];
+    return out;
+  }
+  return guardado === undefined ? base : guardado;
+}
+
+class Almacen {
+  constructor(archivo, inicial) {
+    this.archivo = archivo;
+    this.inicial = inicial;
+    this.nuevo = false;
+    this.datos = this.leer();
+    this.timer = null;
+  }
+
+  leer() {
+    for (const f of [this.archivo, this.archivo + '.bak']) {
+      try { return mezclar(this.inicial(), JSON.parse(fs.readFileSync(f, 'utf8'))); }
+      catch (e) { if (e.code !== 'ENOENT') log('No pude leer', f, e.message); }
+    }
+    this.nuevo = true;
+    return this.inicial();
+  }
+
+  // guarda un ratito después (agrupa muchos cambios seguidos en una sola escritura)
+  guardar(ya = false) {
+    clearTimeout(this.timer);
+    const escribir = () => {
+      try {
+        fs.mkdirSync(path.dirname(this.archivo), { recursive: true });
+        const tmp = this.archivo + '.tmp';
+        fs.writeFileSync(tmp, JSON.stringify(this.datos, null, 2));
+        try { fs.copyFileSync(this.archivo, this.archivo + '.bak'); } catch {}
+        fs.renameSync(tmp, this.archivo);
+      } catch (e) { log('No pude guardar', this.archivo, e); }
+    };
+    if (ya) escribir(); else this.timer = setTimeout(escribir, 400);
+  }
+}
+
+module.exports = { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, NOMBRES };

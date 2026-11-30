@@ -3,7 +3,9 @@ const fs = require('fs'), path = require('path'), cp = require('child_process'),
 
 const RAIZ_REPO = path.resolve(__dirname, '..');
 const cfg = {
-  fuente: process.env.CV_FUENTE || '/mnt/project-files/companeros-virtuales',
+  // El código fuente vive en <repo>/app (desde la tanda A). Si no existe aún, se usa la copia vieja de los archivos del proyecto.
+  fuente: process.env.CV_FUENTE || (fs.existsSync(path.join(RAIZ_REPO, 'app', 'package.json')) ? path.join(RAIZ_REPO, 'app') : '/mnt/project-files/companeros-virtuales'),
+  fuenteVieja: '/mnt/project-files/companeros-virtuales',
   firma: process.env.CV_FIRMA || '/mnt/project-files/firma',
   trabajo: process.env.CV_TRABAJO || '/tmp/cv-trabajo',
   repo: process.env.CV_REPO_DIR || RAIZ_REPO,
@@ -59,4 +61,16 @@ function asegurarElectron(dir, logArchivo) {
   return bin;
 }
 
-module.exports = { asegurarElectron, cfg, log, paso, bien, mal, falla, correr, tiene, sha256, sha512b64, leerJson, versionFuente, esVersion, opciones, carpetaLimpia, carpetaLogs, ultimoArmado, fs, path, cp };
+// Copia de trabajo del código (sin instalador/dist/node_modules) con node_modules guardados entre corridas.
+function prepararCopia(nombre = 'pruebas-src') {
+  const base = path.join(cfg.trabajo, nombre); fs.mkdirSync(base, { recursive: true });
+  const fuente = cfg.fuente;
+  fs.cpSync(fuente, base, { recursive: true, filter: (s) => { const r = path.relative(fuente, s); return !(r === 'instalador' || r === 'dist' || r === 'node_modules' || r === '.git' || r === 'vigilante/target'); } });
+  const lockHash = sha256(path.join(base, 'package-lock.json')), marca = path.join(base, 'node_modules', '.cv-lock');
+  const log = path.join(carpetaLogs(), nombre + '-npm.log');
+  if (!fs.existsSync(marca) || fs.readFileSync(marca, 'utf8') !== lockHash) { console.log('  npm ci…'); correr('npm', ['ci', '--no-audit', '--no-fund'], { cwd: base, logArchivo: log }); fs.writeFileSync(marca, lockHash); }
+  const electron = asegurarElectron(base, log);
+  return { base, electron };
+}
+
+module.exports = { prepararCopia, asegurarElectron, cfg, log, paso, bien, mal, falla, correr, tiene, sha256, sha512b64, leerJson, versionFuente, esVersion, opciones, carpetaLimpia, carpetaLogs, ultimoArmado, fs, path, cp };
