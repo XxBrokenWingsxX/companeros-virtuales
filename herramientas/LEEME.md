@@ -20,6 +20,8 @@ Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El 
 | `cv nuevo ajuste grupo.clave --etiqueta "…"` | Valor por defecto en `src/ajustes.js` (los guardados se mezclan solos), interruptor en `panel.html` y una prueba `pasos-ajuste-*.js`. |
 | `cv nuevo mueble <id> --nombre "…"` | Pieza en `cuarto/catalogo.json` + fábrica 3D en `muebles.js`. |
 | `cv nuevo juego <id> --titulo "🎯 …"` | Minijuego de puzles jugable: lo registra en `puzles.js`, `app.js`, `main.js`, `panel.js`, `panel.html` y genera `pasos-juego-<id>.js`. |
+| `cv mapa` | Genera `MAPA.md`: carpetas y tamaños, archivos grandes, diagrama Mermaid entre carpetas, ciclos, módulos sin importar, canales IPC (preload → manejador) y quién lee cada ajuste. |
+| `cv diagnostico app.log [app.old.log]` | Resume un log: arranques y duración (detecta bucles), errores agrupados, categorías, señales conocidas (gancho del ratón, recuperación de ventana) y huecos. |
 | `cv subir X.Y.Z --titulo "…"` | Sube la versión en `package.json` y `package-lock.json` y deja el borrador de notas (`notas-X.Y.Z.md`, hay que quitarle el TODO). |
 | `cv pruebas [--solo texto] [--lista]` | Corre todas las pruebas (`*-test.js` con node, `pasos-*.js` con Electron + `prueba.js`) en una copia limpia. Repite **solo** las que fallaron y avisa cuáles son intermitentes conocidas (`pruebas.config.json`). |
 | `cv armar` | Copia el código a una carpeta **nueva y vacía** (logs afuera), `npm ci`, parche sin wine, firma con la llave casera (`CV_FIRMA`) y arma el `.exe`. Al final corre `verificar-paquete`. |
