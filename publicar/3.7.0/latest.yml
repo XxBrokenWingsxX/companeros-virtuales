@@ -1,0 +1,8 @@
+version: 3.7.0
+files:
+  - url: CompanerosVirtuales-Setup-3.7.0.exe
+    sha512: 4q21iGhQPAt7zeTm3Cbc2Y19u0V8B7G7NpoyXI+zB6xT0b9UXPI2dPlC8KWhg0eZQwlOfpdUiYgdqah5U1jRDg==
+    size: 116134896
+path: CompanerosVirtuales-Setup-3.7.0.exe
+sha512: 4q21iGhQPAt7zeTm3Cbc2Y19u0V8B7G7NpoyXI+zB6xT0b9UXPI2dPlC8KWhg0eZQwlOfpdUiYgdqah5U1jRDg==
+releaseDate: '2026-11-30T02:37:16.908Z'
