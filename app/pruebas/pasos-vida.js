@@ -4,6 +4,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   const { overlay, panel } = ventanas(); const P = (c) => js(panel, c), O = (c) => js(overlay, c);
   const res = []; const ok = (n, c, x = '') => { res.push(!!c); console.log(c ? 'OK   ' : 'FALLA', n, x); };
   for (let i = 0; i < 4; i++) { await P(`document.querySelector('.bienvenida .primario')?.click()`); await espera(150); }
+  await P(`app.poner('fechas.disfraces', false).then(() => 0)`); await O(`(__mascotas.disfraz = null, 0)`);  // sin disfraz de temporada (en diciembre tapa premios/ropa)
   // 5 mascotas, sin juguetes que estorben
   await P(`(async () => { const d = await app.inicio(); await app.poner('mascotas', d.ajustes.mascotas.map((m, i) => ({ ...m, activo: i < 5 }))); await app.poner('juguetes', { pelota: false, camita: false, comedero: false, pos: {} }); })(); 0`);
   await espera(4000);

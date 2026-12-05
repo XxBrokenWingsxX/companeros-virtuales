@@ -4,6 +4,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await espera(1500);
   const { overlay, panel } = ventanas(); const P = (c) => js(panel, c), O = (c) => js(overlay, c);
   for (let i = 0; i < 4; i++) { await P(`document.querySelector('.bienvenida .primario')?.click()`); await espera(150); }
+  await P(`app.poner('fechas.disfraces', false).then(() => 0)`); await O(`(__mascotas.disfraz = null, 0)`);  // sin disfraz de temporada (en diciembre tapa premios/ropa)
   panel?.hide(); await espera(500);
   const res = []; const ok = (n, c, x = '') => { res.push(!!c); console.log(c ? 'OK   ' : 'FALLA', n, x); };
   const FOTOS = !!process.env.FOTOS;
