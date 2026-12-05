@@ -12,7 +12,8 @@
     "pasos-barra.js": "'agarrar tras esconder' es intermitente en el contenedor",
     "pasos-ui.js": "unas ~6 fallas de entorno (temporales/tamaño) sin relación",
     "pasos-gaming.js": "desactualizada: 'ventana de mascotas escondida' (falla conocida, no pone rojo)",
-    "pasos-gaming2.js": "'horas por juego con nombre bonito' (falla conocida, no pone rojo)"
+    "pasos-gaming2.js": "'horas por juego con nombre bonito' (falla conocida, no pone rojo)",
+    "pasos-vida.js": "en diciembre el disfraz de Santa tapa premio/gorrito (corona); arreglar la prueba para fijar fecha o desactivar disfraces"
   },
   "env": {
     "pasos-ui.js": {
