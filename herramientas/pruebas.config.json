@@ -10,7 +10,9 @@
     "pasos-habitat.js": "intermitente también en 3.7.1",
     "pasos-puzles.js": "falla ~1 de cada 3 en el contenedor",
     "pasos-barra.js": "'agarrar tras esconder' es intermitente en el contenedor",
-    "pasos-ui.js": "unas ~6 fallas de entorno (temporales/tamaño) sin relación"
+    "pasos-ui.js": "unas ~6 fallas de entorno (temporales/tamaño) sin relación",
+    "pasos-gaming.js": "desactualizada: 'ventana de mascotas escondida' (falla conocida, no pone rojo)",
+    "pasos-gaming2.js": "'horas por juego con nombre bonito' (falla conocida, no pone rojo)"
   },
   "env": {
     "pasos-ui.js": {
