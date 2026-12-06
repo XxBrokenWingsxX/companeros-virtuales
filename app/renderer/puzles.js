@@ -335,7 +335,7 @@ export function crearPuzles(world) {
       world.desk.eco('puzle', { base }).then((r) => {
         if (g === yo) g.premio = r?.galletas ?? base;
         for (const t of r?.textos || []) setTimeout(() => world.decir(t), 2600);
-      }).catch(() => { if (g === yo) g.premio = base; });
+      }).catch(() => { if (g === yo) g.premio = base * 2; });
       if (l.length) world.ganar?.(pick(l), 3, 'juego');
     } else g.premio = 0;
   }

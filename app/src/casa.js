@@ -8,8 +8,9 @@ const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECET
 const MAX_POR_CUARTO = 60, MAX_TOTAL = 150;
 // 3.3: todo lo que se GANA vale el doble (los precios no cambian); los topes en galletas también se duplican
 const CHAMBAS = { 30: 6, 60: 14, 120: 32 };            // minutos -> galletas
-const TOPE_CHAMBA = 50, TOPE_HORNEADAS = 10, MINIJUEGOS_COMPLETOS = 5, TOPE_VICTORIAS = 3, PUZLES_COMPLETOS = 6;   // puzles (3.2): 6 partidas al día pagan completo, luego 1 🍪 por partida
-const TOPE_HUERTO = 32;          // galletas "completas" del huerto por día; pasado el tope se cosecha a la mitad (tope blando)
+// 3.12: ya NO hay límite diario de galletas (minijuegos, puzles, victorias, chamba, huerto, horno): lo anunciado es lo que se paga.
+// Solo quedan los bonus de "una vez al día" que se anuncian así (diario, visitas, primer baño del spa, regalo diario).
+const TOPE_HUERTO = 0, TOPE_CHAMBA = 0;   // se conservan en la vista (0 = sin límite) para no romper la ventana
 const SEG_SPA = 45;              // lo que dura un baño de burbujas
 const RIEGO = 0.25;              // regar adelanta el 25 % del tiempo que falta (una vez por planta)
 
@@ -271,13 +272,13 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       g += 6; ganado(c, 'pomodoro', 6); e.pomodoros++;
       if (e.pomodoros === 4) { g += 10; ganado(c, 'pomodoro', 10); textos.push('¡4 pomodoros seguidos! +10 🍪 de bonus'); }
     } else if (tipo === 'minijuego') {
-      const base = clamp(dato.base, 1, 10) * 2, n = tope('minijuego', MINIJUEGOS_COMPLETOS) ? base : Math.ceil(base / 2);
+      const n = clamp(dato.base, 1, 10) * 2;
       g += n; ganado(c, 'minijuegos', n);
     } else if (tipo === 'puzle') {
-      const base = clamp(dato.base, 1, 4) * 2, n = tope('puzle', PUZLES_COMPLETOS) ? base : 2;
+      const n = clamp(dato.base, 1, 4) * 2;
       g += n; ganado(c, 'minijuegos', n);
     } else if (tipo === 'victoria') {
-      if (tope('victoria', TOPE_VICTORIAS)) { g += 6; ganado(c, 'victorias', 6); }
+      g += 6; ganado(c, 'victorias', 6);
     } else if (tipo === 'diario') {
       if (tope('diario', 1)) { g += 4; ganado(c, 'diario', 4); }
     } else if (tipo === 'visita-hecha') {
@@ -307,7 +308,6 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     if (!r) return { error: 'No conozco esa receta.' };
     if (!c.piezas.some((p) => p.tipo === 'horno' && p.cuarto)) return { error: 'Primero necesitas un horno en tu cocina 🥧' };
     if (e.horno) return { error: 'El horno ya está ocupado.' };
-    if ((e.topes.horno || 0) >= TOPE_HORNEADAS) return { error: 'El horno ya trabajó mucho hoy, que descanse 😴' };
     if (!pagar(r.costo)) return faltan(r.costo);
     e.topes.horno = (e.topes.horno || 0) + 1;
     e.horno = { receta, inicio: ahora().getTime(), fin: ahora().getTime() + r.minutos * 60000, premio: r.premio };
@@ -323,10 +323,10 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function tick() {
     const c = casa(), e = c.eco, t = ahora().getTime(); let cambio = false;
     if (e.chamba && t >= e.chamba.fin) {
-      const queda = Math.max(0, TOPE_CHAMBA - (e.topes.chambaPagado || 0)), n = Math.min(e.chamba.premio, queda);
+      const n = e.chamba.premio;
       e.topes.chambaPagado = (e.topes.chambaPagado || 0) + n;
       if (n) ganado(c, 'chamba', n);
-      avisar(n ? `¡volvimos de chambear! trajimos ${n} 🍪` : '¡volvimos de chambear! (hoy ya cobramos el máximo)', e.chamba.pet);
+      avisar(`¡volvimos de chambear! trajimos ${n} 🍪`, e.chamba.pet);
       e.chamba = null; cambio = true;
     }
     for (const p of c.piezas) if (p.cultivo && p.cuarto && !p.cultivo.avisado && t >= p.cultivo.fin) { p.cultivo.avisado = true; avisar(`¡${CULTIVOS[p.cultivo.tipo].emoji} ${CULTIVOS[p.cultivo.tipo].nombre} lista para cosechar en tu huerto!`); cambio = true; }
@@ -365,9 +365,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     if (!p?.cultivo) return { error: 'No hay nada que cosechar ahí.' };
     const k = p.cultivo, d = CULTIVOS[k.tipo];
     if (ahora().getTime() < k.fin) return { error: `Todavía le falta un poco ${d.emoji}` };
-    const llevo = e.topes.huertoBruto || 0;
-    const n = llevo < TOPE_HUERTO ? d.premio : Math.ceil(d.premio / 2);     // tope blando: pasado el tope rinde la mitad
-    e.topes.huertoBruto = llevo + d.premio;
+    const n = d.premio;
+    e.topes.huertoBruto = (e.topes.huertoBruto || 0) + d.premio;   // solo estadística del día
     ganado(c, 'huerto', n); p.cultivo = null;
     const textos = progreso(c, 'huerto'); guardar();
     return { ok: true, ganado: n, textos };

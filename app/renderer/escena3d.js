@@ -9,6 +9,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeCapi, animateCapi, makePeluche } from './personajes.js';
 import { crearAccesorio, referencias, DE_CABEZA, QUITA_CASCO, vaEnCabeza } from './accesorios.js';
 
+// 3.12: los escaneos traen huecos en las mallas (cola, panza, orillas) y el material de una sola cara los deja ver transparentes:
+// se pintan por las dos caras y sin alpha. (cv huecos usa esta misma función para revisar.)
+export function prepararEscaneo(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.computeVertexNormals();
+    for (const m of [].concat(o.material)) { m.flatShading = false; m.roughness = 1; m.side = THREE.DoubleSide; m.transparent = false; m.opacity = 1; m.alphaTest = 0; m.needsUpdate = true; }
+  });
+}
+
 const TILT_X = 0.22;   // lo vemos un poquito desde arriba
 
 export class Escena3D {
@@ -36,9 +46,7 @@ export class Escena3D {
   async loadScan(arrayBuffer, cual = 'viejo') {
     const gltf = await new GLTFLoader().parseAsync(arrayBuffer, '');
     const root = gltf.scene;
-    root.traverse((o) => {
-      if (o.isMesh) { o.geometry.computeVertexNormals(); o.material.flatShading = false; o.material.roughness = 1; o.material.needsUpdate = true; }
-    });
+    prepararEscaneo(root);
     if (this.baja) await achicarTexturas(root, 1024);
     const box = new THREE.Box3().setFromObject(root);
     root.position.y = -box.min.y;

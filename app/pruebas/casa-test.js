@@ -63,11 +63,13 @@ vida.galletas = 0;
 let g = C.evento('pomodoro').galletas; ok('pomodoro +6', g === 6);
 C.evento('pomodoro'); C.evento('pomodoro'); const g4 = C.evento('pomodoro').galletas; ok('4º pomodoro con bonus', g4 === 16, g4);
 vida.galletas = 0; const pagos = []; for (let k = 0; k < 7; k++) pagos.push(C.evento('minijuego', { base: 4 }).galletas);
-ok('minijuegos: 5 completos y luego la mitad', pagos.slice(0, 5).every((x) => x === 8) && pagos[5] === 4 && pagos[6] === 4, pagos.join());
+ok('minijuegos: siempre pagan completo (sin límite diario)', pagos.every((x) => x === 8), pagos.join());
+vida.galletas = 0; const muchos = []; for (let k = 0; k < 40; k++) muchos.push(C.evento('minijuego', { base: 5 }).galletas); ok('40 carreras acertadas: 10 🍪 cada una', muchos.every((x) => x === 10));
 vida.galletas = 0; const pzs = []; for (let k = 0; k < 8; k++) pzs.push(C.evento('puzle', { base: 4 }).galletas);
-ok('puzles: 6 completos y luego 2 🍪 por partida', pzs.slice(0, 6).every((x) => x === 8) && pzs[6] === 2 && pzs[7] === 2, pzs.join());
+ok('puzles: siempre completos (sin límite diario)', pzs.every((x) => x === 8), pzs.join());
+vida.galletas = 0; ok('escondidas paga 6', C.evento('minijuego', { base: 3 }).galletas === 6);
 ok('puzle con base absurda se recorta a 8', (() => { C.nuevoDia(); const r = C.evento('puzle', { base: 999 }); return r.galletas <= 8; })());
-vida.galletas = 0; for (let k = 0; k < 5; k++) C.evento('victoria'); ok('victorias con tope de 3 al día', vida.galletas === 18, vida.galletas);
+vida.galletas = 0; for (let k = 0; k < 5; k++) C.evento('victoria'); ok('victorias: +6 cada una, sin tope', vida.galletas === 30, vida.galletas);
 // misiones se pagan
 const mis = C.casa().eco.misiones[0]; vida.galletas = 0; let textos = [];
 for (let k = 0; k < mis.meta; k++) textos.push(...C.evento(mis.clave).textos);
@@ -79,7 +81,9 @@ ok('manda a chambear', C.chambear('capi', 60).ok);
 ok('solo uno a la vez', !!C.chambear('tibu', 30).error);
 vida.galletas = 0; t = new Date(t.getTime() + 30 * 60000); C.tick(); ok('aún no regresa', vida.galletas === 0 && !avisos.length);
 t = new Date(t.getTime() + 31 * 60000); C.tick(); ok('regresa y paga 14', vida.galletas === 14 && avisos.length === 1, vida.galletas);
-C.chambear('capi', 120); t = new Date(t.getTime() + 121 * 60000); vida.galletas = 0; C.tick(); ok('tope de chamba diario 50', vida.galletas === 32 && (C.chambear('capi', 120), t = new Date(t.getTime() + 121 * 60000), C.tick(), vida.galletas === 36), vida.galletas);
+C.chambear('capi', 120); t = new Date(t.getTime() + 121 * 60000); vida.galletas = 0; C.tick(); ok('chamba de 2 h paga 32', vida.galletas === 32, vida.galletas);
+for (let k = 0; k < 4; k++) { C.chambear('capi', 120); t = new Date(t.getTime() + 121 * 60000); C.tick(); } ok('chamba sin tope diario: 5 de 2 h = 160', vida.galletas === 160, vida.galletas);
+vida.galletas = 0; C.chambear('capi', 30); t = new Date(t.getTime() + 31 * 60000); C.tick(); ok('chamba de 30 min paga 6', vida.galletas === 6, vida.galletas);
 
 // horno
 vida.galletas = 100; ok('sin horno no hornea', /horno/.test(C.hornear('galletas').error));
@@ -120,10 +124,10 @@ ok('solo se riega una vez', /Ya la regaste/.test(C.regar(p1).error));
 t = new Date(t.getTime() + 12 * 60000); ok('a los 12 min es brote', etapaCultivo(pz().cultivo, t.getTime()) === 1);
 t = new Date(t.getTime() + 20 * 60000); C.tick(); ok('avisa que está lista', avisos.some((x) => /lista para cosechar/.test(x)) && etapaCultivo(pz().cultivo, t.getTime()) === 2);
 vida.galletas = 0; r2 = C.cosechar(p1); ok('cosecha 6 y libera la parcela', r2.ganado === 6 && vida.galletas === 6 && !pz().cultivo);
-// tope blando: después de 32 galletas "completas" rinde la mitad
+// sin tope: la calabaza siempre rinde completo
 vida.galletas = 100; let sumas = [];
 for (let i = 0; i < 6; i++) { const q = par[i % 6].nuevo; C.sembrar(q, 'calabaza'); t = new Date(t.getTime() + 181 * 60000); const g = C.cosechar(q); sumas.push(g.ganado); }
-ok('calabaza completa y luego a la mitad (tope blando)', sumas[0] === 26 && sumas[1] === 13 && sumas[2] === 13, sumas.join());
+ok('calabaza siempre paga lo anunciado (sin tope)', sumas.every((x) => x === 26), sumas.join());
 // misiones con parcela/spa disponibles
 const tipos = new Set(); for (let d = 5; d < 60; d++) { t = new Date(2026, 11, d, 9); C.nuevoDia(); C.casa().eco.misiones.forEach((m) => tipos.add(m.clave)); }
 ok('salen misiones del huerto y del spa cuando se puede', tipos.has('huerto') || tipos.has('regar'), [...tipos].join());
