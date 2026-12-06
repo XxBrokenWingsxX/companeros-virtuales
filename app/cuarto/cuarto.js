@@ -30,6 +30,7 @@ Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near:
 scene.add(sol);
 
 const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍' };
+const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
 let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
 try { actual = sessionStorage.getItem('casa-cuarto') || actual; } catch {}
@@ -187,7 +188,7 @@ function ponerMuebles() {
     vistos.add(m.id);
     let g = muebles.get(m.id);
     if (!g) {
-      const luz = m.tipo === 'lampara' && luces < MAX_LUCES; if (luz) luces++;
+      const luz = LUCES.has(m.tipo) && luces < MAX_LUCES; if (luz) luces++;
       g = crearMueble(m.tipo, { luz }); g.userData.id = m.id; g.userData.tipo = m.tipo; g.userData.luz = luz; scene.add(g); muebles.set(m.id, g);
     }
     if (arrastre?.g !== g) colocar(g, m);

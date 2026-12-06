@@ -19,7 +19,7 @@ const PERSONALIDADES = {
   jugueton: { vel: 1.25, salto: 2, charla: 1.4, cansancio: 0.9 },
   dormilon: { vel: 0.85, salto: 0.7, charla: 0.8, cansancio: 2.6 },
 };
-const SOMBREROS = ['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero'];
+const SOMBREROS = ['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera'];
 
 class Pet {
   constructor(kind, x, world, cfg = null) {
@@ -115,15 +115,24 @@ class Pet {
       if (bufanda && !out.includes('bufanda')) out.push(bufanda);
       if (gorro && !sombrero && despierto) out.push(gorro);
       if (llueve && despierto && !this.air) out.push('paraguas');
-      if (sol && t >= 24 && !out.includes('lentes') && despierto) out.push('lentesSol');
+      if (sol && t >= 24 && !out.includes('lentes') && despierto) out.push(this.accSol(w, sombrero));
       if (sol && cl.code !== 2 && t >= 31 && !sombrero && !out.some((x) => SOMBREROS.includes(x)) && despierto) out.push('sombreroPaja');
       return out;
     }
     const c = cl?.tipo;
     if (c === 'lluvia' && this.state !== 'sleep' && !this.air) out.push('paraguas');
-    if ((c === 'calor' || c === 'sol') && cl.dia && !out.includes('lentes') && this.state !== 'sleep') out.push('lentesSol');
+    if ((c === 'calor' || c === 'sol') && cl.dia && !out.includes('lentes') && this.state !== 'sleep') out.push(this.accSol(w, sombrero));
     if ((c === 'frio' || c === 'nieve') && !out.includes('bufanda')) out.push('bufanda');
     return out;
+  }
+
+  // contra el sol: gorra, visera o sombrilla según el compa (clima.sinLentes apagado = lentes de sol de siempre)
+  accSol(w, sombrero) {
+    if (w.ajustes?.clima?.sinLentes === false) return 'lentesSol';
+    let h = 0; for (const ch of String(this.kind)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const o = ['gorra', 'visera', 'sombrilla'][h % 3];
+    if (o !== 'sombrilla' && sombrero) return this.air ? 'lentesSol' : 'sombrilla';   // ya trae sombrero
+    return o === 'sombrilla' && this.air ? 'gorra' : o;
   }
 
   // caminar hasta x y luego hacer algo (puede salir de la pantalla para irse a otra compu)
