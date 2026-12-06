@@ -46,6 +46,8 @@ process.on('unhandledRejection', (e) => log('ERROR promesa', e));
 const ajustes = new Almacen(path.join(CARPETA, 'ajustes.json'), ajustesIniciales);
 const vida = new Almacen(path.join(CARPETA, 'vida.json'), vidaInicial);
 const A = () => ajustes.datos;
+const { Modelos } = require('./src/modelos');
+const modelos = new Modelos(CARPETA, log);   // .glb propios: viven solo en esta compu
 const estadisticas = crearEstadisticas(path.join(CARPETA, 'juegos.json'));
 // ajustes nuevos de versiones posteriores
 A().gaming = { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [], ...(A().gaming || {}) };
@@ -73,6 +75,7 @@ const pendientesRecordatorio = [];
 // ---------- utilidades ----------
 function send(cmd, arg) { if (win && !win.isDestroyed()) win.webContents.send('command', cmd, arg); }
 function aPanel(canal, arg) { if (panel && !panel.isDestroyed()) panel.webContents.send(canal, arg); }
+function avisarModelos() { send('modelos', modelos.lista); aPanel('modelos', modelos.lista); }
 function avisarAjustes() {
   send('ajustes', A());
   aPanel('ajustes', A());
@@ -848,12 +851,36 @@ function aplicarInicioConWindows() {
 
 // ---------- IPC ----------
 function registrarIPC() {
-  ipcMain.handle('load-model', (_e, cual) => fs.readFileSync(path.join(__dirname, 'assets', cual === 'nuevo' ? 'capi-nuevo.glb' : 'capi.glb')));
+  ipcMain.handle('load-model', (_e, cual) => {
+    if (typeof cual === 'string' && cual.startsWith('ext:')) return modelos.bytes(cual.slice(4));   // modelo propio de la dueña
+    return fs.readFileSync(path.join(__dirname, 'assets', cual === 'nuevo' ? 'capi-nuevo.glb' : 'capi.glb'));
+  });
+  // lo que trae puesto cada compa ahora mismo (lo manda la ventana de los compas; el panel lo pide para dejar quitar prendas)
+  let ropaActual = {};
+  ipcMain.on('ropa:actual', (_e, r) => { if (r && typeof r === 'object') ropaActual = r; });
+  ipcMain.handle('ropa:actual', () => ropaActual);
+  ipcMain.handle('modelos:lista', () => modelos.lista);
+  ipcMain.handle('modelos:importar', async () => {
+    const r = await dialog.showOpenDialog(panel || undefined, { title: 'Elige modelos (.glb), imágenes de cuerpo entero (.png) o un .zip con todos', filters: [{ name: 'Modelos, imágenes o .zip', extensions: ['glb', 'png', 'zip'] }], properties: ['openFile', 'multiSelections'] });
+    if (r.canceled || !r.filePaths.length) return { nuevos: [], errores: [] };
+    const res = modelos.importar(r.filePaths);
+    if (res.nuevos.length) avisarModelos();
+    return res;
+  });
+  ipcMain.handle('modelos:editar', (_e, id, cambios) => { const m = modelos.editar(id, cambios); if (m) avisarModelos(); return m; });
+  ipcMain.handle('modelos:quitar', (_e, id) => {
+    if (!modelos.quitar(id)) return false;
+    const antes = A().mascotas.length;
+    A().mascotas = A().mascotas.filter((m) => m.kind !== 'ext_' + id);   // los compas de ese modelo se van con él
+    if (A().mascotas.length !== antes) ajustes.guardar();
+    avisarModelos(); avisarAjustes();
+    return true;
+  });
   ipcMain.on('raton-pulso', () => { ultimoPulsoRaton = Date.now(); });
   ipcMain.on('set-ignore-mouse', (_e, ignore) => { if (win && !win.isDestroyed() && !protector) { if (ignore) win.setIgnoreMouseEvents(true, { forward: true }); else capturarRaton(); ignorando = !!ignore; } });
   ipcMain.on('raton-nota', (_e, t) => log('ratón (ventana): ' + t + ' | ignorando=' + ignorando));
   ipcMain.on('zonas-raton', (_e, z) => { if (z && Array.isArray(z.rects)) zonasRaton = { rects: z.rects.slice(0, 80), arrastre: !!z.arrastre, t: Date.now() }; });
-  ipcMain.handle('inicio', () => { casa.casa(); return { ajustes: A(), vida: vida.datos, estado: estadoApp(), debug: DEBUG }; });
+  ipcMain.handle('inicio', () => { casa.casa(); return { ajustes: A(), vida: vida.datos, estado: estadoApp(), modelos: modelos.lista, debug: DEBUG }; });
   ipcMain.on('vida', (_e, v) => { vida.datos = { ...v, cuarto: vida.datos.cuarto ?? v.cuarto, casa: vida.datos.casa ?? v.casa }; vida.guardar(); if (cuartoWin) { clearTimeout(cuartoWin._t); cuartoWin._t = setTimeout(avisarCuarto, 500); } });
   // la versión de prueba guardaba la lista en el navegador: la pasamos al archivo una sola vez
   ipcMain.on('migrar', (_e, lista) => {

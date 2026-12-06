@@ -82,8 +82,15 @@ class Pet {
     return [Math.max(m, W * z[0] + m), Math.min(W - m, W * z[1] - m)];
   }
 
-  // ropa que lleva puesta ahora: la que eligió la dueña, disfraces de temporada y cosas del clima
+  // lo que lleva puesto ahora, menos lo que la dueña le quitó a mano desde el panel (cfg.quitar)
   ropa() {
+    const todo = this.ropaCompleta(), q = this.cfg.quitar;
+    return Array.isArray(q) && q.length ? todo.filter((x) => !q.includes(x)) : todo;
+  }
+
+  // ropa que lleva puesta ahora: la que eligió la dueña, disfraces de temporada y cosas del clima
+  ropaCompleta() {
+    if (this.sp.sprite) return [];   // un sprite 2D ya trae su ropa dibujada
     const w = this.world, out = [];
     const noche = (w.horaNoche && this.state === 'sleep') || w.piyama;
     let sombrero = null;
@@ -150,6 +157,7 @@ class Pet {
   say(text, dur = 2.2, forzar = false) {
     if (!text || (this.world.dnd && !forzar)) return;
     this.bubble = { text, t: dur };
+    this.world.sonar?.habla?.(this, text);   // balbuceo (apagable en Ajustes)
   }
   kick(a) { this.squashV += a * 9; this.bellyV += a * 14; }
   face(nx) { if (Math.abs(nx - this.x) > 2) this.dir = nx > this.x ? 1 : -1; }

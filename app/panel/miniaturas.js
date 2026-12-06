@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeCapi, makePeluche } from '../renderer/personajes.js';
+import { prepararExterno } from '../renderer/escena3d.js';
 import { crearAccesorio, referencias, DE_CABEZA, vaEnCabeza } from '../renderer/accesorios.js';
 
 let renderer = null, scene = null, camara = null, escaneo = {};
@@ -23,7 +24,28 @@ function preparar() {
   camara = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
 }
 
+// un modelo propio cambió (o se quitó): se olvidan su foto y su copia en memoria
+export function olvidarExterno(kind) {
+  delete escaneo['ext:' + String(kind).slice(4)];
+  for (const k of [...cache.keys()]) if (k.startsWith(kind + '|')) cache.delete(k);
+}
+
 export async function modelo(kind) {
+  // el cuartito no carga species.js: ahí un modelo propio se ve como una bolita (de todos modos no sabe de sus giros)
+  if (String(kind).startsWith('ext_') && typeof SPECIES === 'undefined') return makePeluche('bolita');
+  if (typeof SPECIES !== 'undefined' && SPECIES[kind]?.ext) {
+    const cual = SPECIES[kind].scan;
+    if (!escaneo[cual]) {
+      const buf = await window.app.loadModel(cual);
+      const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+      const raiz = gltf.scene; prepararExterno(raiz);
+      const b = new THREE.Box3().setFromObject(raiz);
+      raiz.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+      const g = new THREE.Group(); g.add(raiz); g.rotation.y = THREE.MathUtils.degToRad(SPECIES[kind].giro || 0);
+      escaneo[cual] = g;
+    }
+    const g = new THREE.Group(); g.add(escaneo[cual].clone()); g.userData.cabezaFrac = SPECIES[kind].cabezaFrac; return g;
+  }
   if (kind === 'capi') return makeCapi();
   if (kind === 'capiScan' || kind === 'capiScan2') {
     const cual = kind === 'capiScan2' ? 'nuevo' : 'viejo';
@@ -42,9 +64,21 @@ export async function modelo(kind) {
 export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   const clave = `${kind}|${accesorio}|${tam}`;
   if (cache.has(clave)) return cache.get(clave);
+  if (typeof SPECIES !== 'undefined' && SPECIES[kind]?.sprite) {   // compa 2D: su foto es la imagen misma
+    const buf = await window.app.loadModel(SPECIES[kind].scan);
+    const url = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(new Blob([buf], { type: 'image/png' })); });
+    const hj = SPECIES[kind].hoja;
+    if (hj) {   // hoja de cuadros: la foto es el primer cuadro
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const cv = document.createElement('canvas'); cv.width = hj.cw; cv.height = hj.ch;
+      cv.getContext('2d').drawImage(img, 0, 0, hj.cw, hj.ch, 0, 0, hj.cw, hj.ch);
+      const u2 = cv.toDataURL('image/png'); cache.set(clave, u2); return u2;
+    }
+    cache.set(clave, url); return url;
+  }
   preparar();
   const m = await modelo(kind);
-  const largo = !!SPECIES[kind]?.largo;
+  const largo = typeof SPECIES !== 'undefined' && !!SPECIES[kind]?.largo;
   const ref = referencias(m, largo, kind);
   // puede venir más de uno: 'bufanda+capita'
   for (const acc of String(accesorio || '').split('+')) {
@@ -57,7 +91,7 @@ export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   }
   const pivote = new THREE.Group();
   pivote.add(m);
-  m.rotation.y = largo ? 1.0 : (SPECIES[kind]?.yawQuieto ?? 0.45);
+  m.rotation.y = largo ? 1.0 : ((typeof SPECIES !== 'undefined' && SPECIES[kind]?.yawQuieto) ?? 0.45);
   pivote.rotation.x = 0.12;
   scene.add(pivote);
   const caja = new THREE.Box3().setFromObject(pivote);

@@ -93,3 +93,24 @@ const FRASES = {
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Modelos propios (.glb que la dueña cargó desde Ajustes): cada uno es una especie 'ext_<id>' que se dibuja como un escaneo.
+// Se llama al arrancar y cada vez que cambia la lista; con la lista vacía se quitan todas.
+function registrarModelosExternos(lista) {
+  const ids = new Set((lista || []).map((m) => 'ext_' + m.id));
+  for (const k of Object.keys(SPECIES)) if (k.startsWith('ext_') && !ids.has(k)) delete SPECIES[k];
+  for (const m of lista || []) {
+    const c = m.colores || {};
+    SPECIES['ext_' + m.id] = {
+      ...(SPECIES['ext_' + m.id] || {}),
+      nombre: m.nombre, is3d: true, ext: true, sprite: m.tipo === 'sprite', hoja: m.hoja || null, scan: 'ext:' + m.id, giro: m.giro || 0, cabezaFrac: m.cabezaFrac || 0.5,
+      w: Math.round((m.alto || 170) * (m.tipo === 'sprite' ? (m.aspecto || 0.7) : 0.7)), h: m.alto || 170, speed: 55, andar: 'camina',
+      body: c.body || '#C9A27A', belly: c.belly || '#F1D8BD', dark: c.dark || '#6B4B34', inner: '#F1D8BD', ears: null, tail: null, mouth: 'smile', low: {},
+      frases: m.frases || ['¡hola!', 'aquí andamos', '¿qué hacemos hoy?', '*saluda con la mano*'],
+      caricia: '¡jiji! ♥',
+    };
+  }
+}
+
+// "const" no cuelga de globalThis: lo exponemos para los módulos (escena3d lee giro y sprite de aquí)
+globalThis.SPECIES = SPECIES;

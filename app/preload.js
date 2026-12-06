@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('desk', {
   migrar: (lista) => ipcRenderer.send('migrar', lista),
   poner: (ruta, valor) => ipcRenderer.invoke('ajustes:poner', ruta, valor),
   accion: (tipo, valor) => ipcRenderer.send('accion', { tipo, valor }),
+  ropaActual: (r) => ipcRenderer.send('ropa:actual', r),
   guardarFoto: (dataURL) => ipcRenderer.invoke('album:guardar', dataURL),
   red: {
     aceptar: (fid) => ipcRenderer.send('red:aceptar', fid),

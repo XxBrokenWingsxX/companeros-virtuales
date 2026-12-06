@@ -1,5 +1,6 @@
 // Ventana "Mis compañeros": todo lo que la dueña puede elegir, sin nada técnico.
-import { miniatura } from './miniaturas.js';
+import { miniatura, olvidarExterno } from './miniaturas.js';
+import { nombreRopa } from '../renderer/ropa-nombres.js';
 import { NIVELES, NIVEL_MAX, PREMIOS, nivelDe } from '../renderer/vida.js';
 
 const app = window.app;
@@ -24,7 +25,7 @@ const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito
 const PREMIOS_NOMBRE = { corona: '👑 Corona', capita: '🦸 Capita', alitas: '🪽 Alitas', aureola: '😇 Aureola' };
 const SOMBREROS = ['gorrito'];
 // lo que se ve en la foto: su ropa + su premio (la corona no va encima de otro sombrero)
-const ropaDe = (m) => [m.accesorio, m.premio === 'corona' && SOMBREROS.includes(m.accesorio) ? null : m.premio].filter((x) => x && x !== 'ninguno').join('+') || 'ninguno';
+const ropaDe = (m) => [m.accesorio, m.premio === 'corona' && SOMBREROS.includes(m.accesorio) ? null : m.premio].filter((x) => x && x !== 'ninguno' && !(m.quitar || []).includes(x)).join('+') || 'ninguno';
 const xpDe = (id) => vida?.pets?.[id]?.xp || 0;
 function barraNivel(xp) {
   const n = nivelDe(xp), desde = NIVELES[n], hasta = NIVELES[n + 1];
@@ -139,7 +140,7 @@ $('#btn-cuarto').onclick = () => app.accion('cuarto');
 // ---------- Mis compañeros ----------
 async function pintarMascotas() {
   const cont = $('#tarjetas');
-  const lista = A.mascotas;
+  const lista = A.mascotas.filter((m) => SPECIES[m.kind]);
   // reusamos tarjetas para que no parpadeen
   const vistas = new Set();
   for (const m of lista) {
@@ -161,7 +162,7 @@ async function pintarMascotas() {
     t.classList.toggle('activa', m.activo);
     $('input', t).checked = m.activo;
     $('.nombre', t).textContent = m.nombre;
-    const desc = DESCRIPCION[m.kind] || '';
+    const desc = DESCRIPCION[m.kind] || (SPECIES[m.kind]?.ext ? 'compa con modelo propio' : '');
     $('.especie', t).textContent = desc.charAt(0).toUpperCase() + desc.slice(1);
     $('.llamar', t).disabled = !m.activo;
     const b = barraNivel(xpDe(m.id));
@@ -174,8 +175,10 @@ async function pintarMascotas() {
   for (const t of $$('.tarjeta', cont)) if (!vistas.has(t.dataset.id)) t.remove();
   // catálogo para adoptar
   const cat = $('#catalogo');
-  if (!cat.children.length) {
-    for (const k of ESPECIES) {
+  const todas = [...ESPECIES, ...Object.keys(SPECIES).filter((k) => SPECIES[k].ext)];
+  if (cat.dataset.clave !== todas.join()) {
+    cat.dataset.clave = todas.join(); cat.replaceChildren();
+    for (const k of todas) {
       const img = h('img', { alt: '' });
       miniatura(k).then((u) => { img.src = u; });
       cat.append(h('button', { onclick: async () => { await app.nuevaMascota(k); aviso(`¡Llegó ${SPECIES[k].nombre}! 🎉`); } }, img, SPECIES[k].nombre));
@@ -213,8 +216,31 @@ function opciones(lista, actual, alElegir) {
   return cont;
 }
 
-function personalizar(id) {
+// lista de prendas que trae puesta ahora (disfraces, clima, premios…), cada una con su interruptor para quitarla
+function cajaRopaPuesta(m, puestas, alCambiar) {
+  m.quitar = [...(m.quitar || [])];
+  const claves = [...new Set([...puestas, ...m.quitar])];
+  const caja = h('div', { class: 'ropa-puesta' });
+  const pintar = () => {
+    caja.replaceChildren();
+    if (!claves.length) caja.append(h('div', { class: 'pista' }, 'Ahorita no trae nada puesto.'));
+    for (const k of claves) {
+      const quitada = m.quitar.includes(k), fuera = !puestas.includes(k);
+      caja.append(h('label', { class: 'interruptor' },
+        h('input', { type: 'checkbox', 'data-ropa': k, checked: !quitada, onchange: (e) => { m.quitar = e.target.checked ? m.quitar.filter((x) => x !== k) : [...m.quitar, k]; alCambiar(); } }),
+        h('i'), ` ${nombreRopa(k)}`, fuera ? h('small', { class: 'pista' }, ' (ahorita no la trae, pero está quitada)') : null));
+    }
+    if (claves.length) caja.append(h('div', { class: 'fila' },
+      h('button', { class: 'suave chico', 'data-ropa-todo': 'quitar', onclick: () => { m.quitar = [...claves]; alCambiar(); pintar(); } }, 'Quitarle todo'),
+      h('button', { class: 'suave chico', 'data-ropa-todo': 'poner', onclick: () => { m.quitar = []; alCambiar(); pintar(); } }, 'Dejar que se vista sola')));
+  };
+  pintar();
+  return caja;
+}
+
+async function personalizar(id) {
   const m = { ...A.mascotas.find((x) => x.id === id) };
+  const puestas = (await app.ropaActual().catch(() => ({})))?.[id] || [];
   const previa = h('img', { alt: '' });
   const actualizarPrevia = () => miniatura(m.kind, ropaDe(m)).then((u) => { previa.src = u; });
   const xp = xpDe(id), nv = nivelDe(xp);
@@ -229,10 +255,13 @@ function personalizar(id) {
     h('h2', {}, `✏️ ${m.nombre}`),
     h('div', { class: 'vista' },
       h('div', { class: 'previa' }, previa),
-      h('div', {}, h('label', {}, 'Nombre ', nombre), h('div', { class: 'pista' }, `Es un${m.kind === 'zana' || m.kind === 'cala' || m.kind === 'bolita' || m.kind === 'serpi' ? 'a' : ''} ${DESCRIPCION[m.kind]}.`))),
+      h('div', {}, h('label', {}, 'Nombre ', nombre), h('div', { class: 'pista' }, `Es un${m.kind === 'zana' || m.kind === 'cala' || m.kind === 'bolita' || m.kind === 'serpi' ? 'a' : ''} ${DESCRIPCION[m.kind] || 'compa con modelo propio'}.`))),
     h('div', { class: 'nivel grande' }, h('span', { class: 'num' }, `⭐ Nivel ${b.n}`), h('div', { class: 'barra' }, h('i', { style: `width:${b.pct}%` })),
       h('span', { class: 'pista' }, b.falta ? `Le faltan ${b.falta} puntos. Gana puntos jugando, comiendo y con cariño.` : '¡Llegó al nivel máximo! 🏆')),
     h('h3', {}, 'Ropa'), opciones(ACCESORIOS, m.accesorio, (v) => { m.accesorio = v; actualizarPrevia(); }),
+    h('h3', {}, 'Lo que trae puesto ahora'),
+    h('div', { class: 'pista' }, 'Apaga la prenda que no quieras ver (disfraz de Navidad, ropa del clima, premios…). Se queda quitada hasta que la vuelvas a prender.'),
+    cajaRopaPuesta(m, puestas, actualizarPrevia),
     h('h3', {}, 'Premios por nivel'), cajaPremios,
     h('h3', {}, 'Tamaño'), opciones(TAMANOS, m.tam, (v) => { m.tam = v; }),
     h('h3', {}, '¿Dónde vive?'), opciones(ZONAS, m.zona, (v) => { m.zona = v; }),
@@ -248,6 +277,36 @@ function personalizar(id) {
       h('button', { class: 'primario', onclick: async () => { m.nombre = m.nombre.trim() || SPECIES[m.kind].nombre; await cambiarMascota(id, m); cerrarModal(); aviso('¡Guardado! ✨'); } }, 'Guardar')));
   nombre.focus();
 }
+
+// ---------- modelos propios (.glb) ----------
+let modelosExt = [];
+const GIROS = [[0, 'De frente'], [90, 'Mira a la derecha'], [180, 'De espaldas'], [270, 'Mira a la izquierda']];
+function ponerModelos(lista) {
+  const cambiados = modelosExt.filter((v) => { const n = lista.find((x) => x.id === v.id); return !n || JSON.stringify(n) !== JSON.stringify(v); });
+  for (const v of cambiados) olvidarExterno('ext_' + v.id);
+  modelosExt = lista || [];
+  registrarModelosExternos(modelosExt);
+  pintarModelos(); if (A) pintarMascotas();
+}
+function pintarModelos() {
+  const cont = $('#modelos-lista'); if (!cont) return;
+  cont.replaceChildren();
+  if (!modelosExt.length) cont.append(h('div', { class: 'pista' }, 'Todavía no has cargado ninguno.'));
+  for (const m of modelosExt) {
+    const img = h('img', { alt: '' }); miniatura('ext_' + m.id).then((u) => { img.src = u; }).catch(() => {});
+    const nombre = h('input', { type: 'text', maxlength: 24, value: m.nombre, 'data-modelo-nombre': m.id, onchange: (e) => app.modelos.editar(m.id, { nombre: e.target.value }) });
+    const giro = h('select', { 'data-modelo-giro': m.id, onchange: (e) => app.modelos.editar(m.id, { giro: Number(e.target.value) }) }, GIROS.map(([v, t]) => h('option', { value: v, selected: v === m.giro }, t)));
+    cont.append(h('div', { class: 'modelo-fila', 'data-modelo': m.id }, img,
+      h('label', {}, 'Nombre ', nombre), m.tipo === 'sprite' ? h('span', { class: 'pista' }, '🖼️ Imagen 2D') : h('label', {}, '¿Hacia dónde mira? ', giro),
+      h('button', { class: 'primario chico', onclick: async () => { await app.nuevaMascota('ext_' + m.id, { nombre: m.nombre }); aviso(`¡Llegó ${m.nombre}! 🎉`); } }, '➕ Adoptar'),
+      h('button', { class: 'peligro chico', onclick: async () => { if (confirm(`¿Quitar el modelo "${m.nombre}" de esta compu? También se despiden los compas que lo usan.`)) await app.modelos.quitar(m.id); } }, 'Quitar')));
+  }
+}
+$('#modelos-agregar')?.addEventListener('click', async () => {
+  const r = await app.modelos.importar();
+  if (r.nuevos.length) aviso(`¡Listo! Cargué ${r.nuevos.length} modelo${r.nuevos.length > 1 ? 's' : ''} 🧸`);
+  if (r.errores.length) aviso(`No pude cargar ${r.errores.map((e) => e.archivo).join(', ')}: ${r.errores[0].error}`);
+});
 
 // ---------- recordatorios ----------
 function llenarFechas(dia, mes) {
@@ -701,6 +760,7 @@ function pintarTodo() {
 (async () => {
   const ini = await app.inicio();
   A = ini.ajustes; estado = ini.estado; vida = ini.vida;
+  ponerModelos(ini.modelos || []);
   $('#galletas b').textContent = vida.galletas;
   pintarTodo();
   if (location.hash.length > 1) irA(location.hash.slice(1));
@@ -708,6 +768,7 @@ function pintarTodo() {
   setInterval(async () => { vida = await app.vida(); $('#galletas b').textContent = vida.galletas; if (!document.hidden && $('#tab-mascotas')?.classList.contains('visible')) pintarMascotas(); }, 5000);
 })();
 app.on.ajustes((a) => { A = a; pintarTodo(); });
+app.on.modelos((l) => ponerModelos(l));
 app.on.estado((e) => { estado = e; pintarRapidas(); });
 app.on.aviso((t) => aviso(t));
 app.on.irA((t) => irA(t));

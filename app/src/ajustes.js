@@ -24,7 +24,7 @@ function ajustesIniciales() {
     primeraVez: true,
     mascotas: ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc']
       .map((k) => nuevaMascota(k, { activo: ['capi', 'tibu', 'flan'].includes(k) })),
-    general: { iniciarConWindows: true, reaccionarMedios: true, ritmoReal: true, volumen: 60, sonidos: true, tamGeneral: 1, saludos: true, necesidades: true, convivencia: true, dejanPasar: true },
+    general: { iniciarConWindows: true, reaccionarMedios: true, ritmoReal: true, volumen: 60, sonidos: true, tamGeneral: 1, saludos: true, necesidades: true, convivencia: true, dejanPasar: true, modelosExternos: true, balbuceo: true, balbuceoVol: 60 },
     noMolestar: { manual: false, pantallaCompleta: true, horario: { activo: false, desde: '22:00', hasta: '07:00' } },
     recordatorios: { agua: { activo: true, cada: 60 }, estirar: { activo: true, cada: 90 }, citas: [] },
     fechas: { disfraces: true, cumple: { dia: 0, mes: 0, nombre: '' }, especiales: [] },

@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('app', {
   vida: () => ipcRenderer.invoke('vida:obtener'),
   ponerVida: (ruta, valor) => ipcRenderer.invoke('vida:poner', ruta, valor),
   loadModel: (cual) => ipcRenderer.invoke('load-model', cual),
+  modelos: { lista: () => ipcRenderer.invoke('modelos:lista'), importar: () => ipcRenderer.invoke('modelos:importar'), editar: (id, c) => ipcRenderer.invoke('modelos:editar', id, c), quitar: (id) => ipcRenderer.invoke('modelos:quitar', id) },
+  ropaActual: () => ipcRenderer.invoke('ropa:actual'),
   album: { lista: () => ipcRenderer.invoke('album:lista'), borrar: (n) => ipcRenderer.invoke('album:borrar', n), abrir: () => ipcRenderer.send('album:abrir') },
   stickers: (lista) => ipcRenderer.invoke('stickers:guardar', lista),
   clima: { buscar: (n) => ipcRenderer.invoke('clima:buscar', n), ahora: () => ipcRenderer.send('clima:ahora') },
@@ -36,7 +38,7 @@ contextBridge.exposeInMainWorld('app', {
   bitacora: () => ipcRenderer.send('app:bitacora'),
   salir: () => ipcRenderer.send('app:salir'),
   on: {
-    ajustes: escuchar('ajustes'), estado: escuchar('estado'), aviso: escuchar('aviso'), irA: escuchar('ir-a'),
+    ajustes: escuchar('ajustes'), modelos: escuchar('modelos'), estado: escuchar('estado'), aviso: escuchar('aviso'), irA: escuchar('ir-a'),
     equipos: escuchar('red:equipos'), emparejar: escuchar('red:emparejar'), emparejado: escuchar('red:emparejado'),
     progreso: escuchar('red:progreso'), album: escuchar('album'), clima: escuchar('clima'), calendario: escuchar('calendario'), diario: escuchar('diario'), gaming: escuchar('gaming'), estadisticas: escuchar('estadisticas'),
   },

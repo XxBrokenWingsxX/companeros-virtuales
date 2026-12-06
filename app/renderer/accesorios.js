@@ -181,7 +181,8 @@ const FABRICAS = {
     const alto = ALTURA_BUFANDA[kind];
     const y = alto != null ? cuerpo.min.y + ch * alto : cab === cuerpo || largo ? cuerpo.min.y + ch * .42 : cab.min.y + (cab.max.y - cab.min.y) * .12;
     let cx2 = cx, cz2 = cz;
-    if (kind === 'capiScan2') { const c = centroEn(model, y, ch * .04); if (c) { cx2 = c.x; cz2 = c.z; } }
+    if (model.userData.cabezaFrac) cab = cajaDeArriba(model, cuerpo, model.userData.cabezaFrac);   // modelo propio: la cabeza es la parte de arriba
+  if (kind === 'capiScan2') { const c = centroEn(model, y, ch * .04); if (c) { cx2 = c.x; cz2 = c.z; } }
     const { rx, rz } = radioEn(model, y, cx2, cz2, ch * .06);
     const r = Math.max(rx, rz) * 1.06;
     const lana = mat(PB.lana, { roughness: 1 }), raya = mat(PB.raya, { roughness: 1 });

@@ -19,6 +19,15 @@ export function prepararEscaneo(root) {
   });
 }
 
+// modelos propios (.glb de la dueña): se pintan por las dos caras, pero se respetan sus materiales y su sombreado
+export function prepararExterno(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+    for (const m of [].concat(o.material)) { m.side = THREE.DoubleSide; if (m.opacity >= 1) m.transparent = false; m.needsUpdate = true; }
+  });
+}
+
 const TILT_X = 0.22;   // lo vemos un poquito desde arriba
 
 export class Escena3D {
@@ -43,12 +52,35 @@ export class Escena3D {
     this.objs = new Map();
   }
 
+  // compa 2D (sprite PNG de cuerpo entero): un cartelito de pie que mira siempre a la cámara y se anima con la misma pose que los demás
+  async loadSprite(arrayBuffer, cual) {
+    const bmp = await createImageBitmap(new Blob([arrayBuffer], { type: 'image/png' }), { imageOrientation: 'flipY' });
+    const tex = new THREE.Texture(bmp);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+    const hj = globalThis.SPECIES?.['ext_' + cual.slice(4)]?.hoja;   // hoja de cuadros: cada compa muestra su cuadro con repeat/offset
+    if (hj) { tex.repeat.set(1 / hj.n, 1); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; }
+    const h = 2, w = h * (hj ? hj.cw / hj.ch : bmp.width / bmp.height);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide }));
+    mesh.position.y = h / 2;
+    const g = new THREE.Group(); g.add(mesh);
+    this.scans[cual] = g;
+  }
+
   async loadScan(arrayBuffer, cual = 'viejo') {
+    if (cual.startsWith('ext:') && globalThis.SPECIES?.['ext_' + cual.slice(4)]?.sprite) return this.loadSprite(arrayBuffer, cual);
     const gltf = await new GLTFLoader().parseAsync(arrayBuffer, '');
     const root = gltf.scene;
-    prepararEscaneo(root);
+    const ext = cual.startsWith('ext:');
+    if (ext) prepararExterno(root); else prepararEscaneo(root);
     if (this.baja) await achicarTexturas(root, 1024);
+    // el modelo se mete en un grupo: se centra, se apoya en el suelo y se gira hacia donde mira (la cara de Capi mira a +X; un modelo propio, a +Z)
     const box = new THREE.Box3().setFromObject(root);
+    if (ext) {
+      const g = new THREE.Group(); g.add(root);
+      root.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+      g.rotation.y = THREE.MathUtils.degToRad(globalThis.SPECIES?.['ext_' + cual.slice(4)]?.giro || 0);
+      this.scans[cual] = g; return;
+    }
     root.position.y = -box.min.y;
     root.rotation.y = -Math.PI / 2;   // en el escaneo la cara mira a +X
     this.scans[cual] = root;
@@ -95,16 +127,20 @@ export class Escena3D {
     const outer = new THREE.Group();     // posición, balanceo y escala (aplastar/estirar)
     const tilt = new THREE.Group();      // inclinación hacia la cámara
     const yaw = new THREE.Group();       // hacia dónde mira
-    tilt.rotation.x = TILT_X;
+    tilt.rotation.x = p.sp.sprite ? 0 : TILT_X;
     let model;
-    if (p.sp.scan) { model = new THREE.Group(); model.add(this.scans[p.sp.scan].clone()); }
+    if (p.sp.scan) {
+      model = new THREE.Group(); model.add(this.scans[p.sp.scan].clone());
+      if (p.sp.sprite && p.sp.hoja) model.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.map = m.material.map.clone(); m.material.map.needsUpdate = true; } });
+      if (p.sp.ext) model.userData.cabezaFrac = p.sp.cabezaFrac;   // cada compa con su propio cuadro
+    }
     else if (p.kind === 'capi') model = makeCapi();
     else model = makePeluche(p.kind);
     // medidas en coordenadas del propio modelo (antes de colgarlo de nada)
     const ref = referencias(model, !!p.sp.largo, p.kind);
     const size = ref.cuerpo.getSize(new THREE.Vector3());
-    const audifonos = crearAudifonos(ref.cab, p); model.add(audifonos);
-    const palomitas = crearPalomitas(ref.cuerpo); model.add(palomitas);
+    const audifonos = p.sp.sprite ? new THREE.Group() : crearAudifonos(ref.cab, p); model.add(audifonos);
+    const palomitas = p.sp.sprite ? new THREE.Group() : crearPalomitas(ref.cuerpo); model.add(palomitas);
     yaw.add(model); tilt.add(yaw); outer.add(tilt);
     this.scene.add(outer);
     // el ancho real del modelo define la "caja" para el ratón y los choques
@@ -160,19 +196,28 @@ export class Escena3D {
       const moving = p.state === 'walk' || p.state === 'approach' || p.state === 'carrera' || (p.air && Math.abs(p.vx) > 60);
       const target = p.dir * (moving ? (p.sp.largo ? 1.45 : 1.05) : (p.sp.yawQuieto ?? 0.35));
       o.yawNow += (target - o.yawNow) * Math.min(1, dt * 7);
-      o.yaw.rotation.y = o.yawNow + p.spin * p.dir;
+      if (p.sp.sprite) { o.yaw.rotation.y = p.spin * p.dir; o.yaw.scale.x = p.dir >= 0 ? 1 : -1; }   // el sprite no gira: se voltea
+      else o.yaw.rotation.y = o.yawNow + p.spin * p.dir;
 
       let roll = -rot;
       if (p.state === 'drag') roll += clamp(-(p.dragVx || 0) * 0.0009, -0.6, 0.6);
       if (p.state === 'sleep') roll += p.dir * 0.18;
       if (p.air && p.state !== 'happy') roll += clamp(-p.vx * 0.0005, -0.4, 0.4);
       o.rollNow += (roll - o.rollNow) * Math.min(1, dt * 10);
-      o.outer.rotation.z = o.rollNow;
-      o.outer.position.set(p.x, -(p.y - lift), 0);
-      o.outer.scale.set(k * sx, k * sy, k * sx);
+      if (p.sp.sprite) {   // 2D: sin ladear, sin aplastar y a pixeles enteros (así no tiembla); lo que se mueve son los cuadros
+        o.outer.rotation.z = 0;
+        o.outer.position.set(Math.round(p.x), -Math.round(p.y), 0);
+        o.outer.scale.set(k, k, k);
+        if (p.sp.hoja) this.ponerCuadro(p, o);
+      } else {
+        o.outer.rotation.z = o.rollNow;
+        o.outer.position.set(p.x, -(p.y - lift), 0);
+        o.outer.scale.set(k * sx, k * sy, k * sx);
+      }
 
       if (o.rig) this.animateRig(p, o.rig);
       // accesorios: audífonos mientras suena música, palomitas cuando ven un video
+      if (p.sp.sprite) continue;
       const m = p.world.media;
       o.audifonos.visible = !!(m?.activo && m.tipo === 'musica' && p.state !== 'sleep');
       o.palomitas.visible = p.state === 'watch';
@@ -182,6 +227,21 @@ export class Escena3D {
     for (const [id, o] of this.objs) {
       if (!alive.has(id)) { this.scene.remove(o.outer); this.objs.delete(id); this.liberar(o); }
     }
+  }
+
+  // elige el cuadro de la hoja según lo que hace el compa: caminar (por distancia), salto, agachado y quieto con respiro
+  ponerCuadro(p, o) {
+    const hj = p.sp.hoja, an = hj.anim;
+    const mesh = []; o.model.traverse((m) => { if (m.isMesh) mesh.push(m); });
+    let cuadro;
+    const caminando = p.state === 'walk' || p.state === 'approach' || p.state === 'carrera' || p.state === 'comer' || p.state === 'barrer';
+    if (p.state === 'drag' || p.air) cuadro = (an.salto || an.quieto)[0];
+    else if (p.state === 'sleep') cuadro = (an.agachado || an.quieto)[0];
+    else if (caminando && an.caminar) cuadro = an.caminar[Math.floor(p.walkPhase / (2 * Math.PI) * an.caminar.length) % an.caminar.length];
+    else cuadro = an.respira && Math.floor(p.t / 0.9) % 2 ? an.respira[0] : an.quieto[0];
+    if (o.cuadro === cuadro) return;
+    o.cuadro = cuadro;
+    for (const m of mesh) m.material.map.offset.x = cuadro / hj.n;
   }
 
   animateRig(p, r) {
