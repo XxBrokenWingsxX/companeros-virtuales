@@ -31,7 +31,9 @@ export function olvidarExterno(kind) {
 }
 
 export async function modelo(kind) {
-  if (SPECIES[kind]?.ext) {
+  // el cuartito no carga species.js: ahí un modelo propio se ve como una bolita (de todos modos no sabe de sus giros)
+  if (String(kind).startsWith('ext_') && typeof SPECIES === 'undefined') return makePeluche('bolita');
+  if (typeof SPECIES !== 'undefined' && SPECIES[kind]?.ext) {
     const cual = SPECIES[kind].scan;
     if (!escaneo[cual]) {
       const buf = await window.app.loadModel(cual);
@@ -64,7 +66,7 @@ export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   if (cache.has(clave)) return cache.get(clave);
   preparar();
   const m = await modelo(kind);
-  const largo = !!SPECIES[kind]?.largo;
+  const largo = typeof SPECIES !== 'undefined' && !!SPECIES[kind]?.largo;
   const ref = referencias(m, largo, kind);
   // puede venir más de uno: 'bufanda+capita'
   for (const acc of String(accesorio || '').split('+')) {
@@ -77,7 +79,7 @@ export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   }
   const pivote = new THREE.Group();
   pivote.add(m);
-  m.rotation.y = largo ? 1.0 : (SPECIES[kind]?.yawQuieto ?? 0.45);
+  m.rotation.y = largo ? 1.0 : ((typeof SPECIES !== 'undefined' && SPECIES[kind]?.yawQuieto) ?? 0.45);
   pivote.rotation.x = 0.12;
   scene.add(pivote);
   const caja = new THREE.Box3().setFromObject(pivote);
