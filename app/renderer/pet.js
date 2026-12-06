@@ -90,6 +90,7 @@ class Pet {
 
   // ropa que lleva puesta ahora: la que eligió la dueña, disfraces de temporada y cosas del clima
   ropaCompleta() {
+    if (this.sp.sprite) return [];   // un sprite 2D ya trae su ropa dibujada
     const w = this.world, out = [];
     const noche = (w.horaNoche && this.state === 'sleep') || w.piyama;
     let sombrero = null;

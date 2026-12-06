@@ -861,7 +861,7 @@ function registrarIPC() {
   ipcMain.handle('ropa:actual', () => ropaActual);
   ipcMain.handle('modelos:lista', () => modelos.lista);
   ipcMain.handle('modelos:importar', async () => {
-    const r = await dialog.showOpenDialog(panel || undefined, { title: 'Elige uno o varios modelos .glb', filters: [{ name: 'Modelos 3D', extensions: ['glb'] }], properties: ['openFile', 'multiSelections'] });
+    const r = await dialog.showOpenDialog(panel || undefined, { title: 'Elige uno o varios modelos (.glb) o imágenes de cuerpo entero (.png)', filters: [{ name: 'Modelos 3D o imágenes', extensions: ['glb', 'png'] }], properties: ['openFile', 'multiSelections'] });
     if (r.canceled || !r.filePaths.length) return { nuevos: [], errores: [] };
     const res = modelos.importar(r.filePaths);
     if (res.nuevos.length) avisarModelos();

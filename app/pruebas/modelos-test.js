@@ -23,6 +23,18 @@ ok(new Modelos(datos).lista.length === 1, 'se acuerda de los modelos al reabrir'
 ok(m.editar(n.id, { giro: 180, nombre: 'Lupe' }).giro === 180 && m.lista[0].nombre === 'Lupe', 'editar cambia giro y nombre');
 ok(m.editar(n.id, { giro: 45 }).giro === 180, 'un giro raro se ignora');
 ok(m.quitar(n.id) && !fs.existsSync(path.join(datos, 'modelos', n.id + '.glb')) && m.lista.length === 0, 'quitar borra el archivo y el registro');
+// sprites 2D (.png)
+const png = (w, h) => { const b = Buffer.alloc(40, 0); b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(0x0d0a1a0a, 4); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
+fs.writeFileSync(path.join(origen, 'sprite.png'), png(300, 600));
+fs.writeFileSync(path.join(origen, 'sprite.json'), JSON.stringify({ nombre: 'Peque', alto: 200 }));
+fs.writeFileSync(path.join(origen, 'falso.png'), Buffer.from('no soy png de verdad, nada que ver'));
+const r2 = m.importar([path.join(origen, 'sprite.png'), path.join(origen, 'falso.png')]);
+ok(r2.nuevos.length === 1 && r2.errores.length === 1, 'importa un .png y rechaza uno falso', JSON.stringify(r2.errores));
+const sp = r2.nuevos[0];
+ok(sp.tipo === 'sprite' && Math.abs(sp.aspecto - 0.5) < 1e-6 && sp.nombre === 'Peque' && sp.alto === 200, 'el sprite guarda su tipo y proporción', JSON.stringify(sp));
+ok(fs.existsSync(path.join(datos, 'modelos', sp.id + '.png')) && m.bytes(sp.id).readUInt32BE(0) === 0x89504e47, 'se copia como .png y se lee de vuelta');
+ok(new Modelos(datos).lista.find((x) => x.id === sp.id)?.tipo === 'sprite', 'el tipo sobrevive al reabrir');
+ok(m.quitar(sp.id) && !fs.existsSync(path.join(datos, 'modelos', sp.id + '.png')), 'quitar borra el .png');
 // nada de esto debe viajar al repo ni al instalador: el código solo escribe en la carpeta de datos
 const src = fs.readFileSync(path.join(__dirname, '../src/modelos.js'), 'utf8');
 ok(!/https?:\/\//.test(src), 'el módulo no habla con internet');

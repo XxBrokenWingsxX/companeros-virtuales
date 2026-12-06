@@ -297,7 +297,7 @@ function pintarModelos() {
     const nombre = h('input', { type: 'text', maxlength: 24, value: m.nombre, 'data-modelo-nombre': m.id, onchange: (e) => app.modelos.editar(m.id, { nombre: e.target.value }) });
     const giro = h('select', { 'data-modelo-giro': m.id, onchange: (e) => app.modelos.editar(m.id, { giro: Number(e.target.value) }) }, GIROS.map(([v, t]) => h('option', { value: v, selected: v === m.giro }, t)));
     cont.append(h('div', { class: 'modelo-fila', 'data-modelo': m.id }, img,
-      h('label', {}, 'Nombre ', nombre), h('label', {}, '¿Hacia dónde mira? ', giro),
+      h('label', {}, 'Nombre ', nombre), m.tipo === 'sprite' ? h('span', { class: 'pista' }, '🖼️ Imagen 2D') : h('label', {}, '¿Hacia dónde mira? ', giro),
       h('button', { class: 'primario chico', onclick: async () => { await app.nuevaMascota('ext_' + m.id, { nombre: m.nombre }); aviso(`¡Llegó ${m.nombre}! 🎉`); } }, '➕ Adoptar'),
       h('button', { class: 'peligro chico', onclick: async () => { if (confirm(`¿Quitar el modelo "${m.nombre}" de esta compu? También se despiden los compas que lo usan.`)) await app.modelos.quitar(m.id); } }, 'Quitar')));
   }

@@ -64,6 +64,11 @@ export async function modelo(kind) {
 export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   const clave = `${kind}|${accesorio}|${tam}`;
   if (cache.has(clave)) return cache.get(clave);
+  if (typeof SPECIES !== 'undefined' && SPECIES[kind]?.sprite) {   // compa 2D: su foto es la imagen misma
+    const buf = await window.app.loadModel(SPECIES[kind].scan);
+    const url = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(new Blob([buf], { type: 'image/png' })); });
+    cache.set(clave, url); return url;
+  }
   preparar();
   const m = await modelo(kind);
   const largo = typeof SPECIES !== 'undefined' && !!SPECIES[kind]?.largo;

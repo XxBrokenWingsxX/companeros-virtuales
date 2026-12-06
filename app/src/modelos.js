@@ -1,7 +1,7 @@
-// Modelos 3D propios (.glb) que la dueña carga a voluntad como compañeros nuevos.
+// Modelos propios que la dueña carga a voluntad como compañeros nuevos: 3D (.glb) o imágenes 2D (.png, "sprites" de cuerpo entero con fondo transparente).
 // Se COPIAN a la carpeta de datos de la compu (%APPDATA%/…/modelos): nunca viajan en el instalador, ni al repo, ni a internet.
 //   modelos/indice.json   [{ id, nombre, giro, cabezaFrac, alto, colores, frases }]
-//   modelos/<id>.glb      el archivo tal cual
+//   modelos/<id>.glb|png  el archivo tal cual
 // Junto al .glb se puede poner un <nombre>.json con { nombre, giro, cabezaFrac, alto, frases, colores } para no tener que ajustarlo a mano.
 const fs = require('fs');
 const path = require('path');
@@ -19,7 +19,7 @@ function normalizar(m, base = {}) {
   const alto = Number.isFinite(+m.alto) && +m.alto >= 60 && +m.alto <= 400 ? Math.round(+m.alto) : (base.alto ?? 170);
   const frases = Array.isArray(m.frases) ? m.frases.map((f) => String(f).slice(0, 80)).filter(Boolean).slice(0, 12) : base.frases;
   const c = m.colores || base.colores || {};
-  return { nombre: limpiarNombre(m.nombre, base.nombre), giro, cabezaFrac, alto, frases: frases?.length ? frases : undefined,
+  return { nombre: limpiarNombre(m.nombre, base.nombre), tipo: m.tipo === 'sprite' || base.tipo === 'sprite' ? 'sprite' : 'glb', aspecto: Number(m.aspecto) > 0.1 && Number(m.aspecto) < 4 ? +Number(m.aspecto).toFixed(4) : (base.aspecto ?? 0.7), giro, cabezaFrac, alto, frases: frases?.length ? frases : undefined,
     colores: { body: color(c.body, '#C9A27A'), belly: color(c.belly, '#F1D8BD'), dark: color(c.dark, '#6B4B34') } };
 }
 
@@ -34,7 +34,7 @@ class Modelos {
   leer() {
     try {
       const l = JSON.parse(fs.readFileSync(this.archivoIndice, 'utf8'));
-      return (Array.isArray(l) ? l : []).filter((m) => ID_OK.test(m?.id) && fs.existsSync(this.ruta(m.id)));
+      return (Array.isArray(l) ? l : []).filter((m) => ID_OK.test(m?.id) && fs.existsSync(this.ruta(m.id, m.tipo)));
     } catch { return []; }
   }
 
@@ -45,12 +45,12 @@ class Modelos {
     fs.renameSync(tmp, this.archivoIndice);
   }
 
-  ruta(id) { return path.join(this.dir, id + '.glb'); }
+  ruta(id, tipo) { return path.join(this.dir, id + (tipo === 'sprite' ? '.png' : '.glb')); }
 
   // lee el .glb de un modelo (el id se valida: no se puede salir de la carpeta)
   bytes(id) {
     if (!ID_OK.test(String(id)) || !this.lista.some((m) => m.id === id)) throw new Error('modelo desconocido');
-    return fs.readFileSync(this.ruta(id));
+    return fs.readFileSync(this.ruta(id, this.lista.find((m) => m.id === id).tipo));
   }
 
   // copia uno o varios .glb; devuelve { nuevos, errores }
@@ -59,17 +59,24 @@ class Modelos {
     for (const origen of [].concat(rutas || [])) {
       const nombre = path.basename(String(origen));
       try {
-        if (!/\.glb$/i.test(origen)) throw new Error('no es un archivo .glb');
+        const esPng = /\.png$/i.test(origen);
+        if (!esPng && !/\.glb$/i.test(origen)) throw new Error('no es un archivo .glb ni .png');
         const st = fs.statSync(origen);
         if (!st.isFile() || st.size > MAX_BYTES) throw new Error('el archivo es muy pesado (máximo 80 MB)');
         const buf = fs.readFileSync(origen);
-        if (buf.length < 20 || buf.toString('latin1', 0, 4) !== 'glTF') throw new Error('no parece un modelo .glb válido');
+        let aspecto;
+        if (esPng) {
+          if (buf.length < 33 || buf.readUInt32BE(0) !== 0x89504e47) throw new Error('no parece una imagen .png válida');
+          const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+          if (!w || !h || w > 4096 || h > 4096) throw new Error('la imagen es muy grande (máximo 4096 px)');
+          aspecto = w / h;
+        } else if (buf.length < 20 || buf.toString('latin1', 0, 4) !== 'glTF') throw new Error('no parece un modelo .glb válido');
         let lado = {};
-        try { lado = JSON.parse(fs.readFileSync(String(origen).replace(/\.glb$/i, '.json'), 'utf8')); } catch {}
+        try { lado = JSON.parse(fs.readFileSync(String(origen).replace(/\.(glb|png)$/i, '.json'), 'utf8')); } catch {}
         let id; do { id = Math.random().toString(36).slice(2, 10); } while (!ID_OK.test(id) || this.lista.some((m) => m.id === id));
         fs.mkdirSync(this.dir, { recursive: true });
-        fs.writeFileSync(this.ruta(id), buf);
-        const m = { id, ...normalizar({ nombre: path.basename(nombre, path.extname(nombre)), ...lado }) };
+        fs.writeFileSync(this.ruta(id, esPng ? 'sprite' : 'glb'), buf);
+        const m = { id, ...normalizar({ nombre: path.basename(nombre, path.extname(nombre)), ...lado, ...(esPng ? { tipo: 'sprite', aspecto } : { tipo: 'glb' }) }) };
         this.lista.push(m); nuevos.push(m);
       } catch (e) { errores.push({ archivo: nombre, error: e.message }); this.log('modelo no importado', nombre, e.message); }
     }
@@ -88,8 +95,8 @@ class Modelos {
   quitar(id) {
     const i = this.lista.findIndex((x) => x.id === id);
     if (i < 0) return false;
+    try { fs.unlinkSync(this.ruta(id, this.lista[i].tipo)); } catch {}
     this.lista.splice(i, 1);
-    try { fs.unlinkSync(this.ruta(id)); } catch {}
     this.guardar();
     return true;
   }

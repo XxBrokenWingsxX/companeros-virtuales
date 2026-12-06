@@ -52,7 +52,20 @@ export class Escena3D {
     this.objs = new Map();
   }
 
+  // compa 2D (sprite PNG de cuerpo entero): un cartelito de pie que mira siempre a la cámara y se anima con la misma pose que los demás
+  async loadSprite(arrayBuffer, cual) {
+    const bmp = await createImageBitmap(new Blob([arrayBuffer], { type: 'image/png' }), { imageOrientation: 'flipY' });
+    const tex = new THREE.Texture(bmp);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+    const h = 2, w = h * bmp.width / bmp.height;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide }));
+    mesh.position.y = h / 2;
+    const g = new THREE.Group(); g.add(mesh);
+    this.scans[cual] = g;
+  }
+
   async loadScan(arrayBuffer, cual = 'viejo') {
+    if (cual.startsWith('ext:') && globalThis.SPECIES?.['ext_' + cual.slice(4)]?.sprite) return this.loadSprite(arrayBuffer, cual);
     const gltf = await new GLTFLoader().parseAsync(arrayBuffer, '');
     const root = gltf.scene;
     const ext = cual.startsWith('ext:');
@@ -112,7 +125,7 @@ export class Escena3D {
     const outer = new THREE.Group();     // posición, balanceo y escala (aplastar/estirar)
     const tilt = new THREE.Group();      // inclinación hacia la cámara
     const yaw = new THREE.Group();       // hacia dónde mira
-    tilt.rotation.x = TILT_X;
+    tilt.rotation.x = p.sp.sprite ? 0 : TILT_X;
     let model;
     if (p.sp.scan) { model = new THREE.Group(); model.add(this.scans[p.sp.scan].clone()); if (p.sp.ext) model.userData.cabezaFrac = p.sp.cabezaFrac; }
     else if (p.kind === 'capi') model = makeCapi();
@@ -120,8 +133,8 @@ export class Escena3D {
     // medidas en coordenadas del propio modelo (antes de colgarlo de nada)
     const ref = referencias(model, !!p.sp.largo, p.kind);
     const size = ref.cuerpo.getSize(new THREE.Vector3());
-    const audifonos = crearAudifonos(ref.cab, p); model.add(audifonos);
-    const palomitas = crearPalomitas(ref.cuerpo); model.add(palomitas);
+    const audifonos = p.sp.sprite ? new THREE.Group() : crearAudifonos(ref.cab, p); model.add(audifonos);
+    const palomitas = p.sp.sprite ? new THREE.Group() : crearPalomitas(ref.cuerpo); model.add(palomitas);
     yaw.add(model); tilt.add(yaw); outer.add(tilt);
     this.scene.add(outer);
     // el ancho real del modelo define la "caja" para el ratón y los choques
@@ -177,7 +190,8 @@ export class Escena3D {
       const moving = p.state === 'walk' || p.state === 'approach' || p.state === 'carrera' || (p.air && Math.abs(p.vx) > 60);
       const target = p.dir * (moving ? (p.sp.largo ? 1.45 : 1.05) : (p.sp.yawQuieto ?? 0.35));
       o.yawNow += (target - o.yawNow) * Math.min(1, dt * 7);
-      o.yaw.rotation.y = o.yawNow + p.spin * p.dir;
+      if (p.sp.sprite) { o.yaw.rotation.y = p.spin * p.dir; o.yaw.scale.x = p.dir >= 0 ? 1 : -1; }   // el sprite no gira: se voltea
+      else o.yaw.rotation.y = o.yawNow + p.spin * p.dir;
 
       let roll = -rot;
       if (p.state === 'drag') roll += clamp(-(p.dragVx || 0) * 0.0009, -0.6, 0.6);
@@ -186,10 +200,12 @@ export class Escena3D {
       o.rollNow += (roll - o.rollNow) * Math.min(1, dt * 10);
       o.outer.rotation.z = o.rollNow;
       o.outer.position.set(p.x, -(p.y - lift), 0);
-      o.outer.scale.set(k * sx, k * sy, k * sx);
+      const resp = p.sp.sprite ? 1 + Math.sin(p.t * 2.2) * (p.state === 'sleep' ? .02 : .012) : 1;   // respirar
+      o.outer.scale.set(k * sx, k * sy * resp, k * sx);
 
       if (o.rig) this.animateRig(p, o.rig);
       // accesorios: audífonos mientras suena música, palomitas cuando ven un video
+      if (p.sp.sprite) continue;
       const m = p.world.media;
       o.audifonos.visible = !!(m?.activo && m.tipo === 'musica' && p.state !== 'sleep');
       o.palomitas.visible = p.state === 'watch';
