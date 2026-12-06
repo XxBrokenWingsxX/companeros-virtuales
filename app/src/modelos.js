@@ -66,10 +66,21 @@ class Modelos {
     return fs.readFileSync(this.ruta(id, this.lista.find((m) => m.id === id).tipo));
   }
 
-  // copia uno o varios .glb; devuelve { nuevos, errores }
+  // copia uno o varios .glb/.png; un .zip se abre solo y se importan los modelos que traiga (con su .json al lado)
   importar(rutas) {
     const nuevos = [], errores = [];
-    for (const origen of [].concat(rutas || [])) {
+    let lista = [].concat(rutas || []); const temporales = [];
+    for (const z of lista.filter((r) => /\.zip$/i.test(r))) {
+      try {
+        const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'cv-zip-')); temporales.push(tmp);
+        const r = require('./zip-seguro').descomprimir(z, tmp);
+        const modelos = r.archivos.filter((a) => /\.(png|glb)$/i.test(a));
+        if (!modelos.length) throw new Error('el .zip no trae modelos (.glb ni .png)');
+        lista = lista.concat(modelos);
+      } catch (e) { errores.push({ archivo: path.basename(String(z)), error: e.message }); }
+    }
+    lista = lista.filter((r) => !/\.zip$/i.test(r));
+    for (const origen of lista) {
       const nombre = path.basename(String(origen));
       try {
         const esPng = /\.png$/i.test(origen);
@@ -93,6 +104,7 @@ class Modelos {
         this.lista.push(m); nuevos.push(m);
       } catch (e) { errores.push({ archivo: nombre, error: e.message }); this.log('modelo no importado', nombre, e.message); }
     }
+    for (const t of temporales) { try { fs.rmSync(t, { recursive: true, force: true }); } catch {} }
     if (nuevos.length) this.guardar();
     return { nuevos, errores };
   }

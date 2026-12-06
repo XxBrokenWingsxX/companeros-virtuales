@@ -35,6 +35,20 @@ ok(sp.tipo === 'sprite' && Math.abs(sp.aspecto - 0.5) < 1e-6 && sp.nombre === 'P
 ok(fs.existsSync(path.join(datos, 'modelos', sp.id + '.png')) && m.bytes(sp.id).readUInt32BE(0) === 0x89504e47, 'se copia como .png y se lee de vuelta');
 ok(new Modelos(datos).lista.find((x) => x.id === sp.id)?.tipo === 'sprite', 'el tipo sobrevive al reabrir');
 ok(m.quitar(sp.id) && !fs.existsSync(path.join(datos, 'modelos', sp.id + '.png')), 'quitar borra el .png');
+// .zip: se abre solo, ignora rutas raras y archivos que no son modelos, y empareja el .json
+const { execFileSync } = require('child_process');
+const zdir = path.join(origen, 'z'); fs.mkdirSync(path.join(zdir, 'carpeta'), { recursive: true });
+fs.writeFileSync(path.join(zdir, 'carpeta', 'ana.png'), png(100, 200)); fs.writeFileSync(path.join(zdir, 'carpeta', 'ana.json'), JSON.stringify({ nombre: 'Ana', alto: 150 }));
+fs.writeFileSync(path.join(zdir, 'virus.exe'), 'x'); fs.writeFileSync(path.join(zdir, 'falso.png'), 'no es png de verdad, nada que ver aqui');
+const zip = path.join(origen, 'paquete.zip');
+try { execFileSync('zip', ['-qr', zip, '.'], { cwd: zdir }); } catch { console.log('(sin zip en este sistema, se omite la prueba del .zip)'); }
+if (fs.existsSync(zip)) {
+  const r3 = m.importar([zip]);
+  ok(r3.nuevos.length === 1 && r3.nuevos[0].nombre === 'Ana' && r3.nuevos[0].alto === 150 && r3.errores.length === 1, 'un .zip trae sus modelos con su .json y rechaza el falso', JSON.stringify(r3));
+  fs.writeFileSync(path.join(origen, 'vacio.txt'), 'x'); const zv = path.join(origen, 'vacio.zip'); execFileSync('zip', ['-q', zv, 'vacio.txt'], { cwd: origen });
+  ok(m.importar([zv]).errores.length === 1, 'un .zip sin modelos avisa');
+  fs.writeFileSync(path.join(origen, 'roto.zip'), 'esto no es un zip'); ok(m.importar([path.join(origen, 'roto.zip')]).errores.length === 1, 'un .zip roto avisa sin tronar');
+}
 // nada de esto debe viajar al repo ni al instalador: el código solo escribe en la carpeta de datos
 const src = fs.readFileSync(path.join(__dirname, '../src/modelos.js'), 'utf8');
 ok(!/https?:\/\//.test(src), 'el módulo no habla con internet');
