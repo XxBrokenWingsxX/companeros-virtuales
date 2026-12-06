@@ -95,10 +95,10 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   g = await G(); ok('"Otra vez" empieza una partida nueva', g?.fase === 'jugando' && g.tipo === 'estrellitas', g && g.fase);
   await salir();
 
-  // ---- tope diario: tras 6 partidas pagan 2 ----
-  const pagos = await O(`(async () => { const o = []; for (let i = 0; i < 4; i++) o.push((await desk.eco('puzle', { base: 4 })).galletas); return o; })()`);
+  // ---- sin tope diario (3.12): todas pagan 2×base ----
+  const pagos = await O(`(async () => { const o = []; for (let i = 0; i < 8; i++) o.push((await desk.eco('puzle', { base: 4 })).galletas); return o; })()`);
   console.log('  pagos seguidos', pagos.join());
-  ok('el tope diario funciona en la app', pagos[pagos.length - 1] === 2, pagos.join());
+  ok('sin tope diario: todas las partidas pagan 8', pagos.every((x) => x === 8), pagos.join());
   ok('al terminar todo el overlay sigue vivo', await O(`!__mascotas.juego && __mascotas.pets.length > 0`));
   console.log(res.every(Boolean) ? 'TODO BIEN' : 'HAY FALLAS ' + res.filter((x) => !x).length);
 };

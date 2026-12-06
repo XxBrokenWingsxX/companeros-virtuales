@@ -4,6 +4,7 @@
 
 const ESCONDITES = ['📦', '🪴', '🧺', '🎁', '🪣'];
 const TINTA = '#3A2E39';
+import { SALIDA_CENTRO, nuevaVel, nuevoEmpujon } from './carrera-logica.js';
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function crearJuegos(world) {
@@ -123,7 +124,7 @@ export function crearJuegos(world) {
     ps.forEach((p, i) => {
       if (p.state === 'sleep') p.wake('¿una carrera? ¡voy!');
       p.ocupada = true; p.carril = i;
-      p.goTo(salida + p.w / 2, (q) => { q.dir = 1; q.setState('espera', 999); }, 2);
+      p.goTo(SALIDA_CENTRO, (q) => { q.dir = 1; q.setState('espera', 999); }, 2);
     });
     world.sonar('llega');
   }
@@ -171,17 +172,17 @@ export function crearJuegos(world) {
         p.y += Math.abs(meta - p.y) < 1 ? meta - p.y : (meta - p.y) * Math.min(1, dt * 7);
       }
       if (j.fase === 'formando' && ps.every((p) => p.state === 'espera')) { j.fase = 'apuesta'; j.t = 0; ps.forEach((p) => world.burst('star', p.x, world.ground - p.carril * j.carril, 1)); }
-      if (j.fase === 'formando' && j.t > 15) { ps.forEach((p) => { p.x = j.salida + p.w / 2; p.dir = 1; p.setState('espera', 999); }); }
+      if (j.fase === 'formando' && j.t > 15) { ps.forEach((p) => { p.x = SALIDA_CENTRO; p.dir = 1; p.setState('espera', 999); }); }
       if (j.fase === 'apuesta' && (j.t > 7 || (j.apuesta && j.t > 1.5))) { j.fase = 'cuenta'; j.t = 0; j.ultimo = 4; }
       if (j.fase === 'cuenta') {
         const n = 3 - Math.floor(j.t);
         if (n !== j.ultimo && n >= 0) { j.ultimo = n; world.sonar(n === 0 ? 'gana' : 'cuenta'); }
-        if (j.t >= 3.6) { j.fase = 'corriendo'; j.t = 0; ps.forEach((p) => { p.setState('carrera'); p.vel = 110 + Math.random() * 40; p.empujon = 0; }); }
+        if (j.t >= 3.6) { j.fase = 'corriendo'; j.t = 0; ps.forEach((p) => { p.setState('carrera'); p.vel = nuevaVel(); p.empujon = 0; }); }
       }
       if (j.fase === 'corriendo') {
         for (const p of ps) {
           p.empujon -= dt;
-          if (p.empujon <= 0) { p.empujon = 0.4 + Math.random() * 0.5; p.vel = 90 + Math.random() * 120 + (p.sp.speed - 55); }
+          if (p.empujon <= 0) { p.empujon = nuevoEmpujon(); p.vel = nuevaVel(); }
           p.x += p.vel * dt; p.walkPhase += dt * p.vel * 0.11; p.dir = 1;
           if (!j.ganador && p.x >= j.meta) {
             j.ganador = p;

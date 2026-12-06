@@ -9,11 +9,18 @@ let seed = 11;
 export const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 export const flat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: .8, metalness: 0, ...o });
 export function jitter(geo, amt) {
-  const p = geo.attributes.position, m = new Map();
+  // Las costuras y polos de una esfera repiten vértices en el mismo lugar; todos deben moverse IGUAL o se abren rendijas
+  // (3.12: antes "-0.000" y "0.000" eran llaves distintas y se veían rayitas transparentes). Se sigue gastando rnd() por
+  // cada llave vieja para que el resto de los modelos quede idéntico a como estaba.
+  const p = geo.attributes.position, m = new Map(), crudo = new Set();
+  const n = (v) => Math.round(v * 1000) / 1000 + 0;   // +0 vuelve 0 el -0
   for (let i = 0; i < p.count; i++) {
-    const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join();
-    if (!m.has(k)) m.set(k, [(rnd() - .5) * amt, (rnd() - .5) * amt, (rnd() - .5) * amt]);
-    const d = m.get(k); p.setXYZ(i, p.getX(i) + d[0], p.getY(i) + d[1], p.getZ(i) + d[2]);
+    const k0 = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join();
+    const k = [p.getX(i), p.getY(i), p.getZ(i)].map(n).join();
+    let d = null;
+    if (!crudo.has(k0)) { crudo.add(k0); d = [(rnd() - .5) * amt, (rnd() - .5) * amt, (rnd() - .5) * amt]; }
+    if (!m.has(k)) m.set(k, d || [0, 0, 0]);
+    const e = m.get(k); p.setXYZ(i, p.getX(i) + e[0], p.getY(i) + e[1], p.getZ(i) + e[2]);
   }
   geo.computeVertexNormals(); return geo;
 }

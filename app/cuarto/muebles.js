@@ -44,7 +44,7 @@ const FABRICAS = {
     g.add(en(new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, .08, 8), pie), 0, .04, 0));
     g.add(en(new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1.9, 6), pie), 0, 1, 0));
     const pantalla = new THREE.Mesh(new THREE.CylinderGeometry(.26, .45, .5, 8, 1, true), mat(0xfff1c9, { emissive: 0xffd98a, emissiveIntensity: .7, side: THREE.DoubleSide }));
-    g.add(en(pantalla, 0, 2.05, 0));
+    pantalla.userData.pantalla = true; g.add(en(pantalla, 0, 2.05, 0));
     if (op.luz !== false) { const luz = new THREE.PointLight(0xffd59a, 2.2, 6, 1.6); g.add(en(luz, 0, 1.9, 0)); }
   },
   planta(g) {
@@ -110,10 +110,30 @@ Object.assign(FABRICAS, {
     g.add(en(caja(.5, .08, .3, m), 0, .54, 0));
   },
   librero(g) {
-    const m = mat(0xb07a4a), cols = [0xff6b8b, 0x7c5cff, 0x3ecf8e, 0xffb020, 0x2bb3d9, 0xff8f6b];
-    g.add(en(caja(1.7, 2.2, .6, m), 0, 1.1, 0));
-    for (const y of [.55, 1.1, 1.65]) g.add(en(caja(1.58, .06, .56, mat(0xd9a066)), 0, y, .02));
-    let k = 0; for (const y of [.62, 1.17, 1.72]) { let x = -.7; for (let i = 0; i < 6; i++) { const w = .13 + (i % 2) * .05, h = .38 + (i % 3) * .06; g.add(en(caja(w, h, .34, mat(cols[k++ % cols.length])), x, y + h / 2, .04)); x += w + .08; } }
+    // 3.12: antes era una caja maciza y los libros quedaban metidos adentro (se veía vacío). Ahora es hueco con libros low poly.
+    const m = mat(0xb07a4a), tabla = mat(0xd9a066), cols = [0xff6b8b, 0x7c5cff, 0x3ecf8e, 0xffb020, 0x2bb3d9, 0xff8f6b, 0xe04f5f, 0x5c7cff];
+    for (const x of [-.82, .82]) g.add(en(caja(.08, 2.2, .6, m), x, 1.1, 0));          // costados
+    g.add(en(caja(1.72, .1, .6, m), 0, 2.2, 0)); g.add(en(caja(1.72, .1, .6, m), 0, .05, 0));   // techo y base
+    g.add(en(planita(1.64, 2.1, .05, mat(0x8a5a32)), 0, 1.1, -.27));                    // fondo
+    const estantes = [.05, .62, 1.17, 1.72];
+    for (const y of estantes.slice(1)) g.add(en(caja(1.64, .06, .56, tabla), 0, y, .02));
+    let k = 0, r = 7;
+    const azar = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
+    estantes.forEach((y0, fila) => {
+      const base = y0 + .03; let x = -.72; const tope = .72;
+      while (x < tope - .1) {
+        const w = .09 + azar() * .1, h = .34 + azar() * .22;
+        if (x + w > tope) break;
+        if (azar() < .12) { x += .16; continue; }                                        // huequito
+        const libro = caja(w, h, .34, mat(cols[k++ % cols.length], { roughness: .9 }));
+        libro.position.set(x + w / 2, base + h / 2, .0);
+        if (azar() < .15) libro.rotation.z = (azar() - .5) * .35;                         // uno medio recargado
+        g.add(libro);
+        g.add(en(planita(w * .6, .035, .02, mat(0xfff2c9)), x + w / 2, base + h * .62, .18)); // etiquetita del lomo
+        x += w + .015;
+      }
+      if (fila === 3) { g.add(en(caja(.2, .2, .2, mat(0x7fc8a9)), .62, base + .13, .02)); }  // adorno arriba del último
+    });
   },
   mesacentro(g) {
     const m = mat(0xd9a066);

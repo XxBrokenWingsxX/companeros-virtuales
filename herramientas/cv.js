@@ -14,6 +14,7 @@ const comandos = {
   pruebas: 'Corre las pruebas (solo repite las que fallaron; marca las intermitentes conocidas)',
   armar: 'Arma el instalador firmado en carpeta limpia y verifica el paquete final',
   'verificar-paquete': 'Revisa app.asar, firma, latest.yml y que la app abra desde el paquete',
+  huecos: 'Busca huecos/zonas transparentes en los 9 compas (dibuja caras ocultas y compara); --fotos guarda hojas',
   capturas: 'Capturas de accesorios en los 9 compas (y otras pruebas con foto)',
   preparar: 'Deja publicar/X.Y.Z/ listo (pedazos, sha256, blockmap, latest.yml, notas)',
   pr: 'Crea la rama, el PR con atribución, asigna a David y pide su review',

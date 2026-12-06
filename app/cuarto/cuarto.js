@@ -70,6 +70,7 @@ window.__cuarto = {
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
   get luces() { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; },
+  get lucesEncendidas() { let n = 0; scene.traverse((o) => { if (o.isPointLight && o.visible) n++; }); return n; },
 };
 
 function tamanio() {
@@ -193,6 +194,15 @@ function ponerMuebles() {
     if (m.tipo === 'parcela') plantarVisual(g, m);
   }
   for (const [id, g] of muebles) if (!vistos.has(id)) { scene.remove(g); liberar(g); muebles.delete(id); if (seleccion === g) elegir(null); }
+  encenderLamparas();
+}
+// 3.12: las lámparas solo alumbran de noche, según el reloj de la app (el mismo de la piyama de los compas)
+function encenderLamparas() {
+  const noche = !!estado?.noche || ((propio || estado)?.ajustesCasa || {}).lamparasSoloNoche === false;   // apagado el ajuste: prenden siempre como antes
+  for (const g of muebles.values()) g.traverse((o) => {
+    if (o.isPointLight) o.visible = noche;
+    if (o.userData.pantalla) o.material.emissiveIntensity = noche ? .7 : .08;
+  });
 }
 
 // ---------- huerto: la planta se ve según el tiempo que lleva ----------
@@ -440,7 +450,7 @@ function pintarGalletas() {
     for (const m of estado.mascotas) sel.append(new Option(`${EMOJI[m.kind] || '🐾'} ${m.nombre}`, m.id));
     const f = document.createElement('div'); f.className = 'fila';
     f.append(...[[30, 6], [60, 14], [120, 32]].map(([min, g]) => boton(`${min < 60 ? min + ' min' : min / 60 + ' h'} · +${g} 🍪`, () => app.cuarto.chamba(sel.value, min), { off: !estado.mascotas.length })));
-    ch.append(sel, f, txt(`Vuelven solitos con galletas. Hoy han traído ${e.topes.chambaPagado} de ${estado.topeChamba} 🍪 posibles.`, 'pista'));
+    ch.append(sel, f, txt(`Vuelven solitos con galletas, sin límite al día. Hoy han traído ${e.topes.chambaPagado || 0} 🍪.`, 'pista'));
   }
   s.append(ch);
   const parcelas = estado.piezas.filter((m) => m.tipo === 'parcela' && m.cuarto);
@@ -453,7 +463,7 @@ function pintarGalletas() {
     else f.append(txt(`${c.emoji} ${c.nombre} · faltan ${mmss(m.cultivo.fin - Date.now())}`), boton(m.cultivo.regada ? '💧 regada' : '💧 Regar', () => app.cuarto.regar(m.id), { off: m.cultivo.regada }));
     hu.append(f);
   }
-  if (parcelas.length) hu.append(txt(`Hoy llevas ${e.topes.huerto || 0} de ${estado.topeHuerto} 🍪 a precio completo; después se cosecha a la mitad.`, 'pista'));
+  if (parcelas.length) hu.append(txt('Cada cosecha paga lo que dice, sin límite al día.', 'pista'));
   s.append(hu);
   const hayTina = estado.piezas.some((m) => m.cuarto && PIEZAS[m.tipo].funcion === 'spa');
   const sp = tarjeta('🛁 Spa');
@@ -470,7 +480,7 @@ function pintarGalletas() {
   } else {
     const f = document.createElement('div'); f.className = 'fila';
     for (const [k, r] of Object.entries(CAT.recetas)) f.append(boton(`${r.emoji} ${r.nombre} · ${r.minutos} min · cuesta ${r.costo} → +${r.premio}`, () => app.cuarto.hornear(k), { off: !pagable(r.costo) }));
-    hr.append(f, txt(`Hoy van ${e.topes.horneadas} de 10 horneadas.`, 'pista'));
+    hr.append(f, txt('Hornea las veces que quieras: sin límite al día.', 'pista'));
   }
   s.append(hr);
   const hoy = tarjeta(`📊 De dónde vinieron hoy (${e.hoy.total} 🍪)`);
