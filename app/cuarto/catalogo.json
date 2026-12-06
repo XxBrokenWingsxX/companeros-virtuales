@@ -920,6 +920,98 @@
       "cat": "temporada",
       "temporada": "otono",
       "apilable": true
+    },
+    "foquitos": {
+      "nombre": "Foquitos",
+      "emoji": "💡",
+      "precio": 18,
+      "ancho": 2.8,
+      "fondo": 0.1,
+      "cat": "deco",
+      "pared": true,
+      "alto": 3.5
+    },
+    "farolito": {
+      "nombre": "Farolito",
+      "emoji": "🏮",
+      "precio": 16,
+      "ancho": 0.6,
+      "fondo": 0.6,
+      "cat": "deco",
+      "apilableLibre": true
+    },
+    "candelabro": {
+      "nombre": "Candelabro",
+      "emoji": "🕯️",
+      "precio": 30,
+      "ancho": 0.9,
+      "fondo": 0.9,
+      "cat": "deco",
+      "apilableLibre": true
+    },
+    "cocineta": {
+      "nombre": "Cocineta",
+      "emoji": "🍳",
+      "precio": 60,
+      "ancho": 3,
+      "fondo": 1.1,
+      "cat": "cocina",
+      "superficie": 0.92
+    },
+    "isla": {
+      "nombre": "Barra-isla",
+      "emoji": "🧁",
+      "precio": 40,
+      "ancho": 2.4,
+      "fondo": 1.1,
+      "cat": "cocina",
+      "superficie": 0.95
+    },
+    "taburete": {
+      "nombre": "Taburete",
+      "emoji": "🪑",
+      "precio": 10,
+      "ancho": 0.7,
+      "fondo": 0.7,
+      "cat": "cocina",
+      "superficieLibre": 0.8
+    },
+    "microondas": {
+      "nombre": "Microondas",
+      "emoji": "📟",
+      "precio": 22,
+      "ancho": 0.9,
+      "fondo": 0.7,
+      "cat": "cocina",
+      "apilable": true
+    },
+    "cafetera": {
+      "nombre": "Cafetera",
+      "emoji": "☕",
+      "precio": 14,
+      "ancho": 0.5,
+      "fondo": 0.5,
+      "cat": "cocina",
+      "apilable": true
+    },
+    "campana": {
+      "nombre": "Campana",
+      "emoji": "🌫️",
+      "precio": 24,
+      "ancho": 1.4,
+      "fondo": 0.8,
+      "cat": "cocina",
+      "pared": true,
+      "alto": 3.4
+    },
+    "frutero": {
+      "nombre": "Frutero",
+      "emoji": "🍎",
+      "precio": 8,
+      "ancho": 0.7,
+      "fondo": 0.7,
+      "cat": "cocina",
+      "apilable": true
     }
   },
   "cultivos": {

@@ -70,10 +70,10 @@ const SPECIES = {
     frases: ['¡soy Balli!', 'chiquita pero valiente', 'blub blub', '¡llévame contigo!'],
     caricia: '¡blub! ♥',
   },
-  // Serpi: serpiente de peluche chiquita, verde pastel con panza blanca. Repta haciendo una S.
+  // Serpi: serpiente de maíz bebé, verde menta, lisita con panza crema. Repta haciendo una S.
   serpi: {
     nombre: 'Serpi', is3d: true, w: 190, h: 58, speed: 48, andar: 'repta', largo: true, yawQuieto: 1.15,
-    body: '#B9C99B', belly: '#F3EFE4', dark: '#7E9168', inner: '#F3EFE4', ears: null, tail: null, mouth: 'smile',
+    body: '#9FE3C3', belly: '#F7F3DF', dark: '#6FB898', inner: '#F3EFE4', ears: null, tail: null, mouth: 'smile',
     frases: ['sssalu2 ♥', '¿me das un abracito? sss', 'soy larguita y apapachable', 'sssiesta time', '¡sss-sorpresa!'],
     caricia: '¡sssí, ahí! ♥',
   },

@@ -34,7 +34,7 @@ function ajustesIniciales() {
     sistema: { bateria: true, cpu: true, descargas: true, avisosCompu: true, fluida: false, tostadora: false, ofrecerOrdenar: true, ultimaOferta: 0 },
     avisos: { mensajes: true, calendario: { activo: false, url: '' } },
     gaming: { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [] },
-    clima: { activo: false, atuendos: true, ciudad: '', lat: null, lon: null, nombreLugar: '' },
+    clima: { activo: false, atuendos: true, ciudad: '', lat: null, lon: null, nombreLugar: '', sinLentes: true },
     red: { activo: true, nombreEquipo: os.hostname(), portapapeles: false, emparejados: [] },
     protector: { activo: true, minutos: 10 },
     diario: { firma: '' },

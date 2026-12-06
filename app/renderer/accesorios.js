@@ -118,8 +118,8 @@ function radioEn(model, y, cx, cz, banda) {
 }
 
 // los gorros grandes reemplazan el casco/boina propio; lo chiquito (moño, flor, corazón, corona) y los lentes se llevan con él puesto
-export const QUITA_CASCO = new Set(['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero']);
-export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola']);
+export const QUITA_CASCO = new Set(['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera']);
+export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera']);
 
 const FABRICAS = {
   // gorrito tejido con pompón
@@ -324,6 +324,35 @@ const FABRICAS = {
     const r = Math.max(cw, ch) * .5;
     const tela = mesh(new THREE.ConeGeometry(r, r * .45, 8, 1, true), mat(0xffc93c, { side: THREE.DoubleSide })); tela.position.y = ch * 1.28; g.add(tela);
     const palo = mesh(new THREE.CylinderGeometry(r * .025, r * .025, ch * .9, 5), mat(0x5a4632)); palo.position.y = ch * .84; g.add(palo);
+    g.position.set(cuerpo.max.x * .55, 0, (cuerpo.min.z + cuerpo.max.z) / 2 + cw * .15);
+    g.rotation.z = -.12;
+  },
+  // gorra con visera al frente (+Z): alternativa a los lentes de sol
+  gorra(g, { W, cx, cz, top }) {
+    const r = W * .36, alto = r * .8;
+    const m = mat(0x3f7fd1, { roughness: .9 }), visor = mat(0x2b5aa0, { roughness: .9 });
+    const copa = mesh(new THREE.SphereGeometry(r, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m); copa.scale.y = alto / r; g.add(copa);
+    g.add(at(mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, r * .1, 12), visor), 0, r * .02, 0));
+    const v = mesh(new THREE.CylinderGeometry(r * .85, r * .85, r * .08, 10, 1, false, -Math.PI / 2, Math.PI), visor); v.scale.set(1.1, 1, 1.15); v.position.set(0, r * .02, r * .55); g.add(v);
+    g.add(at(mesh(new THREE.IcosahedronGeometry(r * .13, 0), mat(0xf2c230, { roughness: .5 })), 0, alto, 0));
+    g.position.set(cx, top - r * .18, cz); g.rotation.x = -.06;
+  },
+  // visera: solo la banda y el visorcito de plástico, con la coronilla al aire
+  visera(g, { W, cx, cz, top }) {
+    const r = W * .36;
+    const banda = mat(0xff7a59, { roughness: .8, side: THREE.DoubleSide }), visor = mat(0x39c5a7, { roughness: .6 });
+    g.add(mesh(new THREE.CylinderGeometry(r, r, r * .26, 12, 1, true), banda));
+    const v = mesh(new THREE.CylinderGeometry(r * 1.0, r * 1.0, r * .05, 10, 1, false, -Math.PI / 2, Math.PI), visor); v.scale.set(1.25, 1, 1.35); v.position.set(0, r * .1, r * .45); g.add(v);
+    g.position.set(cx, top - r * .5, cz); g.rotation.x = -.05;
+  },
+  // sombrilla (parasol) rosita, sostenida a un ladito (como el paraguas)
+  sombrilla(g, { cuerpo }) {
+    const ch = cuerpo.max.y - cuerpo.min.y, cw = cuerpo.max.x - cuerpo.min.x;
+    const r = Math.max(cw, ch) * .5;
+    const tela = mesh(new THREE.ConeGeometry(r * 1.05, r * .38, 8, 1, true), mat(0xff9fc2, { side: THREE.DoubleSide })); tela.position.y = ch * 1.28; g.add(tela);
+    const centro = mesh(new THREE.ConeGeometry(r * .5, r * .39, 8, 1, true), mat(0xfff3d6, { side: THREE.DoubleSide })); centro.position.y = ch * 1.28 + r * .02; g.add(centro);
+    g.add(at(mesh(new THREE.IcosahedronGeometry(r * .06, 0), mat(0xf2c230)), 0, ch * 1.28 + r * .2, 0));
+    const palo = mesh(new THREE.CylinderGeometry(r * .025, r * .025, ch * .9, 5), mat(0x8a6a4a)); palo.position.y = ch * .84; g.add(palo);
     g.position.set(cuerpo.max.x * .55, 0, (cuerpo.min.z + cuerpo.max.z) / 2 + cw * .15);
     g.rotation.z = -.12;
   },

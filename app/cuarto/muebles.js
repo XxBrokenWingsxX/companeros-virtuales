@@ -80,6 +80,91 @@ const FABRICAS = {
     const monte = new THREE.Mesh(new THREE.ConeGeometry(.35, .4, 3), mat(0x5fb36b)); g.add(en(monte, -.15, -.18, .07));
     g.add(en(new THREE.Mesh(new THREE.CircleGeometry(.12, 8), mat(0xffd23f)), .35, .2, .07));
   },
+  // cable con foquitos de colores (colgado en la pared); de noche brillan y alumbran
+  foquitos(g, op = {}) {
+    const cols = [0xff6b8b, 0xffd23f, 0x7fe3a8, 0x7cc4ff, 0xffa24c];
+    const mats = cols.map((c) => mat(c, { emissive: c, emissiveIntensity: .7 }));
+    for (let i = 0; i < 8; i++) {
+      const x = -1.3 + i * (2.6 / 7), y = -Math.sin(i / 7 * Math.PI) * .22;
+      g.add(en(planita(.4, .025, .025, mat(0x2b2b33)), x + .18, y + .1, 0));
+      const b = new THREE.Mesh(new THREE.SphereGeometry(.085, 7, 5), mats[i % mats.length]); b.userData.pantalla = true; b.scale.y = 1.25;
+      g.add(en(b, x, y - .04, .03));
+      g.add(en(cil(.035, .035, .06, mat(0x2b2b33), 6), x, y + .06, .03));
+    }
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xffd8b0, 1.6, 5, 1.6), 0, -.2, .6));
+  },
+  // farolito de papel con vela adentro: base, cuerpo redondo que brilla y asa
+  farolito(g, op = {}) {
+    const rojo = mat(0xe8573c, { roughness: 1 }), oro = mat(0xe8c36a, { roughness: .5 });
+    g.add(en(cil(.2, .24, .08, oro, 8), 0, .04, 0));
+    const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), mat(0xffa86b, { emissive: 0xff8a3d, emissiveIntensity: .7, roughness: 1 }));
+    cuerpo.userData.pantalla = true; cuerpo.scale.set(1, 1.15, 1); g.add(en(cuerpo, 0, .46, 0));
+    g.add(en(cil(.22, .22, .06, rojo, 8), 0, .8, 0)); g.add(en(cil(.2, .2, .06, rojo, 8), 0, .12, 0));
+    for (const y of [.35, .55]) { const aro = new THREE.Mesh(new THREE.TorusGeometry(.295 - Math.abs(y - .45) * .1, .015, 4, 12), oro); aro.rotation.x = Math.PI / 2; g.add(en(aro, 0, y, 0)); }
+    const asa = new THREE.Mesh(new THREE.TorusGeometry(.12, .015, 4, 8, Math.PI), oro); g.add(en(asa, 0, .83, 0));
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xffb070, 1.6, 4.5, 1.6), 0, .5, 0));
+  },
+  // candelabro dorado con tres velas
+  candelabro(g, op = {}) {
+    const oro = mat(0xe8c36a, { roughness: .4, metalness: .3 }), cera = mat(0xfff4dc, { roughness: 1 });
+    g.add(en(cil(.3, .36, .07, oro, 8), 0, .035, 0)); g.add(en(cil(.04, .05, 1.0, oro, 6), 0, .55, 0));
+    g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(.09, 0), oro), 0, .6, 0));
+    g.add(en(planita(1.0, .045, .045, oro), 0, 1.02, 0));
+    for (const x of [-.5, 0, .5]) {
+      g.add(en(cil(.06, .06, .05, oro, 6), x, 1.07, 0));
+      g.add(en(cil(.04, .04, .32, cera, 6), x, 1.25, 0));
+      const f = new THREE.Mesh(new THREE.ConeGeometry(.05, .14, 5), mat(0xffd36b, { emissive: 0xffb43a, emissiveIntensity: .8 })); f.userData.pantalla = true;
+      g.add(en(f, x, 1.49, 0));
+    }
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xffc27a, 2.0, 5.5, 1.6), 0, 1.6, 0));
+  },
+  // cocineta: mueble largo con tarja, dos hornillas, cajones y alacenas debajo
+  cocineta(g) {
+    const frente = mat(0x8fd1c2, { roughness: 1 }), cubierta = mat(0xf4efe6), acero = mat(0xcfd6dc, { roughness: .4, metalness: .3 }), n = mat(0x2b2b33);
+    g.add(en(caja(3.0, .85, 1.0, frente), 0, .43, 0)); g.add(en(caja(3.06, .07, 1.06, cubierta), 0, .9, 0));
+    g.add(en(caja(.9, .02, .6, acero), -.8, .945, 0)); g.add(en(cil(.04, .04, .35, acero, 6), -.8, 1.1, -.35)); g.add(en(planita(.3, .05, .05, acero), -.8, 1.28, -.2));
+    for (const x of [.55, 1.05]) g.add(en(cil(.2, .2, .03, n, 10), x, .95, 0));
+    for (const x of [-1.0, -.35, .3, .95]) { g.add(en(caja(.6, .7, .04, mat(0x7bc2b2)), x, .43, .51)); g.add(en(caja(.2, .04, .05, acero), x, .65, .55)); }
+  },
+  // barra-isla con cubierta de madera y panza para los taburetes
+  isla(g) {
+    const base = mat(0xf0e0c8, { roughness: 1 }), tapa = mat(0xb8794a, { roughness: 1 });
+    g.add(en(caja(2.4, .9, .8, base), 0, .45, -.1)); g.add(en(caja(2.5, .08, 1.1, tapa), 0, .94, 0));
+    for (const x of [-.6, 0, .6]) g.add(en(caja(.45, .6, .04, mat(0xe3c9a6)), x, .45, .32));
+  },
+  // taburete alto y redondo
+  taburete(g) {
+    const patas = mat(0x5a4632), asiento = mat(0xff8fab, { roughness: 1 });
+    g.add(en(cil(.3, .3, .1, asiento, 10), 0, .75, 0));
+    for (const [x, z] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) g.add(en(cil(.035, .04, .72, patas, 5), x, .37, z));
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(.2, .018, 4, 10), patas); aro.rotation.x = Math.PI / 2; g.add(en(aro, 0, .3, 0));
+  },
+  // microondas con ventana y botoncitos
+  microondas(g) {
+    const m = mat(0xf4f1ec), n = mat(0x2b2b33);
+    g.add(en(caja(.9, .5, .65, m), 0, .25, 0));
+    g.add(en(caja(.55, .34, .03, mat(0x39455a, { emissive: 0x1a2438, emissiveIntensity: .4 })), -.12, .26, .33));
+    g.add(en(caja(.2, .34, .03, n), .3, .26, .33));
+    for (const y of [.18, .27, .36]) { const bt = cil(.025, .025, .03, mat(0xff8fab), 6); bt.rotation.x = Math.PI / 2; g.add(en(bt, .3, y, .35)); }
+  },
+  // cafetera de goteo con jarra
+  cafetera(g) {
+    const n = mat(0x2b2b33), rojo = mat(0xe8573c);
+    g.add(en(caja(.4, .06, .4, n), 0, .03, 0)); g.add(en(caja(.12, .62, .2, rojo), 0, .35, -.14)); g.add(en(caja(.4, .14, .26, rojo), 0, .62, -.06));
+    g.add(en(cil(.14, .12, .26, mat(0xcfe8f2, { transparent: true, opacity: .8 }), 8), 0, .2, .06)); g.add(en(cil(.05, .05, .04, n, 6), 0, .54, .02));
+  },
+  // campana extractora sobre la estufa (va colgada en la pared)
+  campana(g) {
+    const acero = mat(0xcfd6dc, { roughness: .4, metalness: .3 });
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.3, .7, .5, 4, 1), acero); c.rotation.y = Math.PI / 4; c.scale.z = .7; g.add(en(c, 0, -.1, .1));
+    g.add(en(caja(.34, .7, .3, acero), 0, .45, -.05)); g.add(en(planita(.8, .03, .45, mat(0x2b2b33)), 0, -.35, .12));
+  },
+  // frutero con manzanas, plátano y naranja
+  frutero(g) {
+    g.add(en(cil(.34, .2, .16, mat(0xe3c597), 9), 0, .08, 0));
+    for (const [c, x, z, r] of [[0xe8333a, -.1, .02, .12], [0x8bd24a, .12, -.04, .11], [0xff9a2e, .02, .12, .11]]) g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(c, { roughness: .7 })), x, .2, z));
+    const pl = new THREE.Mesh(new THREE.TorusGeometry(.14, .035, 4, 8, Math.PI * .7), mat(0xffd23f)); pl.rotation.set(-1.2, 0, .6); g.add(en(pl, .02, .22, -.1));
+  },
 };
 
 

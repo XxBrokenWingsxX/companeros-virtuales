@@ -307,27 +307,29 @@ function makeMurloc() {
   g.userData.rig = rig; return g;
 }
 
-// Serpi: la serpiente de peluche chiquita de David. Verde pastel con panza blanca, ojitos negros
-// a los lados de la cabeza, cuerpo largo y gordito que termina en una colita. Mira hacia +Z.
-// El cuerpo son "anillos" (rig.segs) para que repte haciendo una S.
+// Serpi: serpiente de maíz bebé, verde menta, lisita y con panza crema. Cuerpo continuo (muchas esferas
+// chiquitas muy encimadas, sin chipotes ni segmentos de oruga), cabeza de serpiente achatada con
+// lengüita y ojitos a los lados. Mira hacia +Z. Los "anillos" (rig.segs) la hacen reptar en S.
 function makeSerpi() {
-  const [g, b, rig] = nuevoRig(); const VERDE = 0xa3c585, PANZA = 0xf6f2e8;
+  const [g, b, rig] = nuevoRig(); const MENTA = 0x9fe3c3, PANZA = 0xf7f3df, SOMBRA = 0x7fcaa8;
   rig.segs = []; rig.cabezaManda = true;
-  const N = 22;
+  const N = 44;
   for (let i = 0; i < N; i++) {
-    const u = i / (N - 1);                         // 0 = punta de la cola, 1 = cuello
-    const r = .15 + Math.min(1, u * 2.2) * .23;    // la cola se adelgaza
+    const u = i / (N - 1);                                   // 0 = punta de la cola, 1 = cuello
+    const t = Math.min(1, u / .62);
+    const r = (.045 + .255 * Math.pow(t, .85)) * (1 - .1 * Math.max(0, (u - .86) / .14));
     const seg = new THREE.Group(); seg.position.set(0, 0, -1.75 + u * 3.0); b.add(seg);
-    seg.add(at(sc(fz(r, VERDE, 10, .035), 1, .86, 1.15), 0, r * .86, 0));
-    seg.add(at(sc(fz(r * .92, PANZA, 9, .03), 1, .42, 1.15), 0, r * .42, 0));
+    seg.add(at(sc(fz(r, MENTA, 10, 0), 1, .92, 1.5), 0, r * .92, 0));
+    seg.add(at(sc(fz(r * .8, PANZA, 8, 0), .8, .4, 1.5), 0, r * .34, 0));
     seg.userData.u = u; rig.segs.push(seg);
   }
-  const head = new THREE.Group(); head.position.set(0, .05, 1.55); b.add(head); rig.head = head;
-  head.add(at(sc(fz(.46, VERDE, 15, .05), 1, .86, 1.15), 0, .42, .05));
-  head.add(at(sc(fz(.42, PANZA, 12, .04), .95, .42, 1.1), 0, .2, .08));
-  ojos(head, rig, [[-.37, .52, .32], [.37, .52, .32]], .075);
-  rubor(head, [[-.41, .34, .32, -1.1], [.41, .34, .32, 1.1]], .07);
-  sonrisa(head, 0, .3, .55, .06, 0x2a1a14, -.3);
+  const head = new THREE.Group(); head.position.set(0, .02, 1.3); b.add(head); rig.head = head;
+  head.add(at(sc(fz(.4, MENTA, 14, 0), 1, .78, 1.35), 0, .34, .12));
+  head.add(at(sc(fz(.36, PANZA, 10, 0), .9, .35, 1.3), 0, .13, .14));
+  ojos(head, rig, [[-.31, .46, .38], [.31, .46, .38]], .075);
+  rubor(head, [[-.36, .3, .46, -1.1], [.36, .3, .46, 1.1]], .07);
+  sonrisa(head, 0, .2, .62, .06, 0x2a1a14, -.3);
+  for (const x of [-.04, .04]) { const l = mesh(new THREE.BoxGeometry(.025, .015, .22), flat(0xe0475b)); l.position.set(x, .2, .72); l.rotation.y = x * 6; head.add(l); }
   rig.segs.push(head); head.userData.u = 1.12;
   g.userData.rig = rig; return g;
 }
