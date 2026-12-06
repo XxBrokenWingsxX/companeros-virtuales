@@ -67,6 +67,13 @@ export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   if (typeof SPECIES !== 'undefined' && SPECIES[kind]?.sprite) {   // compa 2D: su foto es la imagen misma
     const buf = await window.app.loadModel(SPECIES[kind].scan);
     const url = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(new Blob([buf], { type: 'image/png' })); });
+    const hj = SPECIES[kind].hoja;
+    if (hj) {   // hoja de cuadros: la foto es el primer cuadro
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const cv = document.createElement('canvas'); cv.width = hj.cw; cv.height = hj.ch;
+      cv.getContext('2d').drawImage(img, 0, 0, hj.cw, hj.ch, 0, 0, hj.cw, hj.ch);
+      const u2 = cv.toDataURL('image/png'); cache.set(clave, u2); return u2;
+    }
     cache.set(clave, url); return url;
   }
   preparar();

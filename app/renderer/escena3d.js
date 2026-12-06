@@ -57,7 +57,9 @@ export class Escena3D {
     const bmp = await createImageBitmap(new Blob([arrayBuffer], { type: 'image/png' }), { imageOrientation: 'flipY' });
     const tex = new THREE.Texture(bmp);
     tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
-    const h = 2, w = h * bmp.width / bmp.height;
+    const hj = globalThis.SPECIES?.['ext_' + cual.slice(4)]?.hoja;   // hoja de cuadros: cada compa muestra su cuadro con repeat/offset
+    if (hj) { tex.repeat.set(1 / hj.n, 1); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; }
+    const h = 2, w = h * (hj ? hj.cw / hj.ch : bmp.width / bmp.height);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide }));
     mesh.position.y = h / 2;
     const g = new THREE.Group(); g.add(mesh);
@@ -127,7 +129,11 @@ export class Escena3D {
     const yaw = new THREE.Group();       // hacia dónde mira
     tilt.rotation.x = p.sp.sprite ? 0 : TILT_X;
     let model;
-    if (p.sp.scan) { model = new THREE.Group(); model.add(this.scans[p.sp.scan].clone()); if (p.sp.ext) model.userData.cabezaFrac = p.sp.cabezaFrac; }
+    if (p.sp.scan) {
+      model = new THREE.Group(); model.add(this.scans[p.sp.scan].clone());
+      if (p.sp.sprite && p.sp.hoja) model.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.map = m.material.map.clone(); m.material.map.needsUpdate = true; } });
+      if (p.sp.ext) model.userData.cabezaFrac = p.sp.cabezaFrac;   // cada compa con su propio cuadro
+    }
     else if (p.kind === 'capi') model = makeCapi();
     else model = makePeluche(p.kind);
     // medidas en coordenadas del propio modelo (antes de colgarlo de nada)
@@ -198,10 +204,16 @@ export class Escena3D {
       if (p.state === 'sleep') roll += p.dir * 0.18;
       if (p.air && p.state !== 'happy') roll += clamp(-p.vx * 0.0005, -0.4, 0.4);
       o.rollNow += (roll - o.rollNow) * Math.min(1, dt * 10);
-      o.outer.rotation.z = o.rollNow;
-      o.outer.position.set(p.x, -(p.y - lift), 0);
-      const resp = p.sp.sprite ? 1 + Math.sin(p.t * 2.2) * (p.state === 'sleep' ? .02 : .012) : 1;   // respirar
-      o.outer.scale.set(k * sx, k * sy * resp, k * sx);
+      if (p.sp.sprite) {   // 2D: sin ladear, sin aplastar y a pixeles enteros (así no tiembla); lo que se mueve son los cuadros
+        o.outer.rotation.z = 0;
+        o.outer.position.set(Math.round(p.x), -Math.round(p.y), 0);
+        o.outer.scale.set(k, k, k);
+        if (p.sp.hoja) this.ponerCuadro(p, o);
+      } else {
+        o.outer.rotation.z = o.rollNow;
+        o.outer.position.set(p.x, -(p.y - lift), 0);
+        o.outer.scale.set(k * sx, k * sy, k * sx);
+      }
 
       if (o.rig) this.animateRig(p, o.rig);
       // accesorios: audífonos mientras suena música, palomitas cuando ven un video
@@ -215,6 +227,21 @@ export class Escena3D {
     for (const [id, o] of this.objs) {
       if (!alive.has(id)) { this.scene.remove(o.outer); this.objs.delete(id); this.liberar(o); }
     }
+  }
+
+  // elige el cuadro de la hoja según lo que hace el compa: caminar (por distancia), salto, agachado y quieto con respiro
+  ponerCuadro(p, o) {
+    const hj = p.sp.hoja, an = hj.anim;
+    const mesh = []; o.model.traverse((m) => { if (m.isMesh) mesh.push(m); });
+    let cuadro;
+    const caminando = p.state === 'walk' || p.state === 'approach' || p.state === 'carrera' || p.state === 'comer' || p.state === 'barrer';
+    if (p.state === 'drag' || p.air) cuadro = (an.salto || an.quieto)[0];
+    else if (p.state === 'sleep') cuadro = (an.agachado || an.quieto)[0];
+    else if (caminando && an.caminar) cuadro = an.caminar[Math.floor(p.walkPhase / (2 * Math.PI) * an.caminar.length) % an.caminar.length];
+    else cuadro = an.respira && Math.floor(p.t / 0.9) % 2 ? an.respira[0] : an.quieto[0];
+    if (o.cuadro === cuadro) return;
+    o.cuadro = cuadro;
+    for (const m of mesh) m.material.map.offset.x = cuadro / hj.n;
   }
 
   animateRig(p, r) {

@@ -13,13 +13,26 @@ const GIROS = [0, 90, 180, 270];
 const limpiarNombre = (s, d = 'Compa nuevo') => String(s || d).replace(/[<>]/g, '').trim().slice(0, 24) || d;
 const color = (c, d) => (/^#[0-9a-f]{6}$/i.test(c) ? c : d);
 
+// hoja de cuadros: { cw, ch, n, fps, anim: { quieto, respira, caminar, salto, agachado } } (listas de cuadros)
+function limpiarHoja(h, d) {
+  h = h || d; if (!h || !(+h.cw >= 8 && +h.ch >= 8 && +h.n >= 1 && +h.n <= 64)) return undefined;
+  const n = Math.round(+h.n), anim = {};
+  for (const k of ['quieto', 'respira', 'caminar', 'salto', 'agachado']) {
+    const l = Array.isArray(h.anim?.[k]) ? h.anim[k].map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < n).slice(0, 16) : [];
+    if (l.length) anim[k] = l;
+  }
+  if (!anim.quieto) anim.quieto = [0];
+  return { cw: Math.round(+h.cw), ch: Math.round(+h.ch), n, fps: Math.min(30, Math.max(1, +h.fps || 9)), anim };
+}
+
 function normalizar(m, base = {}) {
+  const hoja = limpiarHoja(m.hoja, base.hoja);
   const giro = GIROS.includes(Number(m.giro)) ? Number(m.giro) : (base.giro ?? 0);
   const cabezaFrac = Number.isFinite(+m.cabezaFrac) && +m.cabezaFrac >= 0.15 && +m.cabezaFrac <= 1 ? +m.cabezaFrac : (base.cabezaFrac ?? 0.5);
   const alto = Number.isFinite(+m.alto) && +m.alto >= 60 && +m.alto <= 400 ? Math.round(+m.alto) : (base.alto ?? 170);
   const frases = Array.isArray(m.frases) ? m.frases.map((f) => String(f).slice(0, 80)).filter(Boolean).slice(0, 12) : base.frases;
   const c = m.colores || base.colores || {};
-  return { nombre: limpiarNombre(m.nombre, base.nombre), tipo: m.tipo === 'sprite' || base.tipo === 'sprite' ? 'sprite' : 'glb', aspecto: Number(m.aspecto) > 0.1 && Number(m.aspecto) < 4 ? +Number(m.aspecto).toFixed(4) : (base.aspecto ?? 0.7), giro, cabezaFrac, alto, frases: frases?.length ? frases : undefined,
+  return { nombre: limpiarNombre(m.nombre, base.nombre), tipo: m.tipo === 'sprite' || base.tipo === 'sprite' ? 'sprite' : 'glb', hoja, aspecto: hoja ? +(hoja.cw / hoja.ch).toFixed(4) : Number(m.aspecto) > 0.1 && Number(m.aspecto) < 4 ? +Number(m.aspecto).toFixed(4) : (base.aspecto ?? 0.7), giro, cabezaFrac, alto, frases: frases?.length ? frases : undefined,
     colores: { body: color(c.body, '#C9A27A'), belly: color(c.belly, '#F1D8BD'), dark: color(c.dark, '#6B4B34') } };
 }
 

@@ -103,7 +103,7 @@ function registrarModelosExternos(lista) {
     const c = m.colores || {};
     SPECIES['ext_' + m.id] = {
       ...(SPECIES['ext_' + m.id] || {}),
-      nombre: m.nombre, is3d: true, ext: true, sprite: m.tipo === 'sprite', scan: 'ext:' + m.id, giro: m.giro || 0, cabezaFrac: m.cabezaFrac || 0.5,
+      nombre: m.nombre, is3d: true, ext: true, sprite: m.tipo === 'sprite', hoja: m.hoja || null, scan: 'ext:' + m.id, giro: m.giro || 0, cabezaFrac: m.cabezaFrac || 0.5,
       w: Math.round((m.alto || 170) * (m.tipo === 'sprite' ? (m.aspecto || 0.7) : 0.7)), h: m.alto || 170, speed: 55, andar: 'camina',
       body: c.body || '#C9A27A', belly: c.belly || '#F1D8BD', dark: c.dark || '#6B4B34', inner: '#F1D8BD', ears: null, tail: null, mouth: 'smile', low: {},
       frases: m.frases || ['¡hola!', 'aquí andamos', '¿qué hacemos hoy?', '*saluda con la mano*'],
