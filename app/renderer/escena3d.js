@@ -200,7 +200,7 @@ export class Escena3D {
       if (r.head) { r.head.rotation.y = Math.sin(t * .7) * .12; r.head.rotation.z = Math.sin(t * .9) * .04; }
       if (r.tail) r.tail.rotation.y = Math.sin(t * (walking ? 7 : 1.6)) * (andar === 'nada' ? .45 : .25);
       if (r.segs) {   // Serpi repta: el cuerpo hace una S que avanza; quieta, respira y se mece poquito
-        const fase = walking ? p.walkPhase * 1.1 : 1.2 + Math.sin(t * .8) * .25, amp = walking ? .3 : .16;   // quieta queda en una S suavecita
+        const fase = walking ? p.walkPhase * 1.1 : 1.2 + Math.sin(t * .8) * .25, amp = walking ? .17 : .09;   // quieta queda en una S suavecita
         for (const sg of r.segs) {
           const u = sg.userData.u, a = amp * (u > 1 ? .45 : .55 + .45 * (1 - u));
           sg.position.x = Math.sin(fase - u * 5.2) * a;
