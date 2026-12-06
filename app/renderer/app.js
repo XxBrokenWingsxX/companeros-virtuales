@@ -15,7 +15,7 @@ import { crearHabitantes } from './habitantes.js';
 
 // Fuera de Electron (pruebas en navegador) usamos un "escritorio" falso
 const desk = window.desk || {
-  setIgnoreMouse() {}, pulsoRaton() {}, onCommand() {}, guardarVida() {}, migrar() {}, accion() {},
+  setIgnoreMouse() {}, ropaActual() {}, pulsoRaton() {}, onCommand() {}, guardarVida() {}, migrar() {}, accion() {},
   loadModel: async (cual) => new Uint8Array(await (await fetch(cual === 'nuevo' ? '../assets/capi-nuevo.glb' : '../assets/capi.glb')).arrayBuffer()),
   inicio: async () => ({ ajustes: null, vida: null, estado: {} }),
   poner: async () => {}, guardarFoto: async () => {}, eco: async () => ({ galletas: 0, textos: [] }),
@@ -131,7 +131,22 @@ function sincronizarMascotas() {
 function aplicarAjustes(a) {
   world.ajustes = a;
   world.general = a.general;
+  registrarExternos();
   sincronizarMascotas();
+}
+// cambió la lista de modelos propios (uno nuevo, otro con ajustes distintos o uno quitado): se sueltan los dibujos para rehacerlos
+function refrescarExternos() {
+  if (escena3d) {
+    for (const cual of Object.keys(escena3d.scans)) if (cual.startsWith('ext:')) escena3d.soltarEscaneo(cual);
+    for (const [id, o] of [...escena3d.objs]) { if (world.pets.find((p) => p.id === id)?.sp?.ext) { escena3d.scene.remove(o.outer); escena3d.objs.delete(id); escena3d.liberar(o); } }
+  }
+  aplicarAjustes(world.ajustes);
+  for (const p of world.pets) if (SPECIES[p.kind]) p.sp = SPECIES[p.kind];
+}
+// modelos propios (.glb): se registran como especies mientras el ajuste general.modelosExternos esté prendido
+function registrarExternos() {
+  registrarModelosExternos(world.general?.modelosExternos === false ? [] : world.modelosExt || []);
+  if (!escena3d) for (const sp of Object.values(SPECIES)) if (sp.ext) sp.is3d = false;   // sin WebGL se dibujan en 2D
 }
 
 function ponerNoMolestar(v) {
@@ -150,6 +165,7 @@ window.__simularMedio = onMedia; // para probar desde las DevTools
 
 (async () => {
   const ini = await desk.inicio();
+  world.modelosExt = ini.modelos || [];
   if (ini.vida) world.vida = { ...world.vida, ...ini.vida };
   world.vida.juegos ||= {}; world.vida.pets ||= {}; world.vida.amistad ||= {};
   // la versión de prueba guardaba la lista en el navegador; se pasa al archivo una vez
@@ -169,14 +185,24 @@ window.__simularMedio = onMedia; // para probar desde las DevTools
 if (escena3d) {
   escena3d.cargador = async (cual) => { const buf = await desk.loadModel(cual); return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength); };
   escena3d.alFallar = (cual, err) => {
-    const kind = cual === 'nuevo' ? 'capiScan2' : 'capiScan';
-    console.error('No se pudo cargar el escaneo de Capi (' + cual + '), ese se dibuja en 2D:', err); SPECIES[kind].is3d = false;
+    const kind = cual.startsWith('ext:') ? 'ext_' + cual.slice(4) : cual === 'nuevo' ? 'capiScan2' : 'capiScan';
+    console.error('No se pudo cargar el modelo (' + cual + '), ese se dibuja en 2D:', err); if (SPECIES[kind]) SPECIES[kind].is3d = false;
   };
 } else { SPECIES.capiScan.is3d = false; SPECIES.capiScan2.is3d = false; }
+
+// el panel necesita saber qué trae puesto cada compa (disfraces, clima, premios…) para dejar quitar cualquier prenda
+let ropaEnviada = '';
+setInterval(() => {
+  if (!world.listo) return;
+  const r = {}; for (const p of world.pets) if (!p.visitante && p.cfg?.id) r[p.cfg.id] = p.ropaCompleta();
+  const s = JSON.stringify(r);
+  if (s !== ropaEnviada) { ropaEnviada = s; desk.ropaActual?.(r); }
+}, 1500);
 
 desk.onCommand((cmd, arg) => {
   switch (cmd) {
     case 'ajustes': aplicarAjustes(arg); break;
+    case 'modelos': world.modelosExt = arg || []; refrescarExternos(); break;
     case 'vida': world.vida = { ...world.vida, ...arg }; break;
     case 'eco-aviso': world.decir(arg); break;
     case 'media': if (!world.dnd) onMedia(arg); else world.media = { ...(world.media || {}), activo: false }; break;

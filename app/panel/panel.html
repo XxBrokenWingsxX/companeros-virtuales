@@ -344,6 +344,15 @@
             <h3>🔊 Sonido</h3>
             <label class="interruptor"><input type="checkbox" data-ruta="general.sonidos"><i></i> Soniditos</label>
             <label>Volumen <input type="range" min="0" max="100" data-ruta="general.volumen" data-num></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.balbuceo"><i></i> 🗣️ Balbuceo al hablar <small class="pista">(cada compa suena distinto cuando dice algo)</small></label>
+            <label>Volumen del balbuceo <input type="range" min="0" max="100" data-ruta="general.balbuceoVol" data-num></label>
+          </div>
+          <div class="caja ancha" id="caja-modelos">
+            <h3>🧸 Compas con modelo propio</h3>
+            <p class="pista">Carga tus propios modelos 3D (archivos <b>.glb</b>, estilo low poly) y úsalos como compas nuevos. Se copian solo a <b>esta compu</b>: no se suben a internet ni viajan con la app.</p>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.modelosExternos"><i></i> Usar modelos propios</label>
+            <div class="fila"><button class="primario chico" id="modelos-agregar">➕ Agregar modelo(s) .glb</button></div>
+            <div id="modelos-lista" class="modelos-lista"></div>
           </div>
           <div class="caja">
             <h3>📏 Tamaño y movimiento</h3>

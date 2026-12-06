@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeCapi, makePeluche } from '../renderer/personajes.js';
+import { prepararExterno } from '../renderer/escena3d.js';
 import { crearAccesorio, referencias, DE_CABEZA, vaEnCabeza } from '../renderer/accesorios.js';
 
 let renderer = null, scene = null, camara = null, escaneo = {};
@@ -23,7 +24,26 @@ function preparar() {
   camara = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
 }
 
+// un modelo propio cambió (o se quitó): se olvidan su foto y su copia en memoria
+export function olvidarExterno(kind) {
+  delete escaneo['ext:' + String(kind).slice(4)];
+  for (const k of [...cache.keys()]) if (k.startsWith(kind + '|')) cache.delete(k);
+}
+
 export async function modelo(kind) {
+  if (SPECIES[kind]?.ext) {
+    const cual = SPECIES[kind].scan;
+    if (!escaneo[cual]) {
+      const buf = await window.app.loadModel(cual);
+      const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+      const raiz = gltf.scene; prepararExterno(raiz);
+      const b = new THREE.Box3().setFromObject(raiz);
+      raiz.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+      const g = new THREE.Group(); g.add(raiz); g.rotation.y = THREE.MathUtils.degToRad(SPECIES[kind].giro || 0);
+      escaneo[cual] = g;
+    }
+    const g = new THREE.Group(); g.add(escaneo[cual].clone()); g.userData.cabezaFrac = SPECIES[kind].cabezaFrac; return g;
+  }
   if (kind === 'capi') return makeCapi();
   if (kind === 'capiScan' || kind === 'capiScan2') {
     const cual = kind === 'capiScan2' ? 'nuevo' : 'viejo';

@@ -19,6 +19,15 @@ export function prepararEscaneo(root) {
   });
 }
 
+// modelos propios (.glb de la dueña): se pintan por las dos caras, pero se respetan sus materiales y su sombreado
+export function prepararExterno(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+    for (const m of [].concat(o.material)) { m.side = THREE.DoubleSide; if (m.opacity >= 1) m.transparent = false; m.needsUpdate = true; }
+  });
+}
+
 const TILT_X = 0.22;   // lo vemos un poquito desde arriba
 
 export class Escena3D {
@@ -46,9 +55,17 @@ export class Escena3D {
   async loadScan(arrayBuffer, cual = 'viejo') {
     const gltf = await new GLTFLoader().parseAsync(arrayBuffer, '');
     const root = gltf.scene;
-    prepararEscaneo(root);
+    const ext = cual.startsWith('ext:');
+    if (ext) prepararExterno(root); else prepararEscaneo(root);
     if (this.baja) await achicarTexturas(root, 1024);
+    // el modelo se mete en un grupo: se centra, se apoya en el suelo y se gira hacia donde mira (la cara de Capi mira a +X; un modelo propio, a +Z)
     const box = new THREE.Box3().setFromObject(root);
+    if (ext) {
+      const g = new THREE.Group(); g.add(root);
+      root.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+      g.rotation.y = THREE.MathUtils.degToRad(globalThis.SPECIES?.['ext_' + cual.slice(4)]?.giro || 0);
+      this.scans[cual] = g; return;
+    }
     root.position.y = -box.min.y;
     root.rotation.y = -Math.PI / 2;   // en el escaneo la cara mira a +X
     this.scans[cual] = root;
@@ -97,7 +114,7 @@ export class Escena3D {
     const yaw = new THREE.Group();       // hacia dónde mira
     tilt.rotation.x = TILT_X;
     let model;
-    if (p.sp.scan) { model = new THREE.Group(); model.add(this.scans[p.sp.scan].clone()); }
+    if (p.sp.scan) { model = new THREE.Group(); model.add(this.scans[p.sp.scan].clone()); if (p.sp.ext) model.userData.cabezaFrac = p.sp.cabezaFrac; }
     else if (p.kind === 'capi') model = makeCapi();
     else model = makePeluche(p.kind);
     // medidas en coordenadas del propio modelo (antes de colgarlo de nada)

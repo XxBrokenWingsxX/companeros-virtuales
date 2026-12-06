@@ -1,0 +1,30 @@
+// node pruebas/modelos-test.js — modelos .glb propios: importar, validar, editar, quitar (sin Electron)
+const fs = require('fs'), os = require('os'), path = require('path');
+const { Modelos } = require('../src/modelos');
+let fallas = 0; const ok = (c, m, x = '') => { console.log(c ? 'OK  ' : 'FALLA', m, c ? '' : x); if (!c) fallas++; };
+const glb = () => { const b = Buffer.alloc(64, 1); b.write('glTF'); return b; };
+const base = fs.mkdtempSync(path.join(os.tmpdir(), 'modelos-')), datos = path.join(base, 'datos'), origen = path.join(base, 'origen');
+fs.mkdirSync(origen);
+fs.writeFileSync(path.join(origen, 'Mi Compa.glb'), glb());
+fs.writeFileSync(path.join(origen, 'Mi Compa.json'), JSON.stringify({ nombre: 'Pepe<b>', giro: 90, cabezaFrac: 0.4, alto: 999, frases: ['hola'], colores: { body: '#112233', belly: 'rojo' } }));
+fs.writeFileSync(path.join(origen, 'malo.glb'), Buffer.from('esto no es un glb nada'));
+fs.writeFileSync(path.join(origen, 'texto.txt'), 'x');
+const m = new Modelos(datos);
+const r = m.importar([path.join(origen, 'Mi Compa.glb'), path.join(origen, 'malo.glb'), path.join(origen, 'texto.txt')]);
+ok(r.nuevos.length === 1 && r.errores.length === 2, 'importa el bueno y rechaza lo que no es .glb', JSON.stringify(r.errores));
+const n = r.nuevos[0];
+ok(n.nombre === 'Pepeb' && n.giro === 90 && n.cabezaFrac === 0.4, 'lee el json de al lado y limpia el nombre', JSON.stringify(n));
+ok(n.alto === 170, 'una altura absurda vuelve al valor normal');
+ok(n.colores.body === '#112233' && n.colores.belly === '#F1D8BD', 'colores inválidos usan el valor por defecto');
+ok(fs.existsSync(path.join(datos, 'modelos', n.id + '.glb')), 'el archivo se copia a la carpeta de datos');
+ok(m.bytes(n.id).toString('latin1', 0, 4) === 'glTF', 'bytes() devuelve el archivo');
+let cayo = false; try { m.bytes('../../etc/passwd'); } catch { cayo = true; } ok(cayo, 'no se puede salir de la carpeta con un id raro');
+ok(new Modelos(datos).lista.length === 1, 'se acuerda de los modelos al reabrir');
+ok(m.editar(n.id, { giro: 180, nombre: 'Lupe' }).giro === 180 && m.lista[0].nombre === 'Lupe', 'editar cambia giro y nombre');
+ok(m.editar(n.id, { giro: 45 }).giro === 180, 'un giro raro se ignora');
+ok(m.quitar(n.id) && !fs.existsSync(path.join(datos, 'modelos', n.id + '.glb')) && m.lista.length === 0, 'quitar borra el archivo y el registro');
+// nada de esto debe viajar al repo ni al instalador: el código solo escribe en la carpeta de datos
+const src = fs.readFileSync(path.join(__dirname, '../src/modelos.js'), 'utf8');
+ok(!/https?:\/\//.test(src), 'el módulo no habla con internet');
+console.log(fallas ? 'HAY FALLAS ' + fallas : 'TODO BIEN');
+process.exit(fallas ? 1 : 0);

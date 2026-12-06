@@ -202,3 +202,10 @@ label.boton { display: inline-block; cursor: pointer; border-radius: 14px; paddi
 .hab-vivo-lista { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .hab-vivo-lista li { background: #FBF5FC; border-radius: 12px; padding: 8px 12px; font-size: 14px; }
 .hab-vivo-lista li small { color: var(--suave); display: block; font-size: 12.5px; }
+
+/* modelos propios y ropa puesta */
+.modelos-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.modelo-fila { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.modelo-fila img { width: 64px; height: 64px; object-fit: contain; }
+.modelo-fila input[type=text] { width: 150px; }
+.ropa-puesta { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
