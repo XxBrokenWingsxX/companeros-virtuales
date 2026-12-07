@@ -42,6 +42,7 @@ function ajustesIniciales() {
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
     casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true },
     escritorio: { guardian: true, iconos: true, posar: true },
+    sprites: { parpadeo: true },
     notas: [],
   };
 }
