@@ -176,3 +176,17 @@ if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
     lienzo.addEventListener('pointerup', fin); lienzo.addEventListener('pointercancel', fin);
   }
 })();
+
+// ---------- toque fantasma: el toque que abre el menú de la puerta/ventana no debe elegir la opción que queda bajo el dedo ----------
+(() => {
+  let abiertoEn = 0;
+  const enganchar = () => {
+    const m = document.getElementById('menu-puerta'); if (!m) return;
+    let visible = !m.classList.contains('oculto');
+    new MutationObserver(() => { const v = !m.classList.contains('oculto'); if (v && !visible) abiertoEn = Date.now(); visible = v; }).observe(m, { attributes: true, attributeFilter: ['class'] });
+    const bloquear = (e) => { if (Date.now() - abiertoEn < 450 && m.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } };
+    for (const t of ['click', 'pointerup', 'pointerdown', 'mouseup', 'mousedown', 'touchend']) m.addEventListener(t, bloquear, true);
+  };
+  document.addEventListener('DOMContentLoaded', enganchar);
+  if (document.readyState !== 'loading') enganchar();
+})();
