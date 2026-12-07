@@ -64,14 +64,15 @@ function plantaHuerto(grupo, cultivo, etapa, x, z) {
   grupo.add(p);
 }
 function parcela(g) {
+  // 3.15: más chica (1.1 × 1.1 en vez de 1.6 × 1.6) para dejar espacio de decorar; mismas 4 matitas
   const madera = mat(0xc98a5a), maderaC = mat(0xe0a874), tierra = mat(0x7a4f35, { roughness: 1 }), surco = mat(0x8e5d3d, { roughness: 1 });
-  g.add(en(caja(1.4, .16, 1.4, tierra), 0, .1, 0));
-  for (const z of [-.35, .35]) g.add(en(caja(1.28, .06, .3, surco), 0, .2, z));
-  for (const z of [-.72, .72]) g.add(en(caja(1.6, .24, .14, madera), 0, .12, z));
-  for (const x of [-.72, .72]) g.add(en(caja(.14, .24, 1.3, maderaC), x, .12, 0));
-  for (const [x, z] of [[-.72, -.72], [.72, -.72], [-.72, .72], [.72, .72]]) g.add(en(caja(.18, .3, .18, maderaC), x, .15, z));
-  const grupo = new THREE.Group(); g.add(grupo);
-  const SLOTS = [[-.35, -.35], [.35, -.35], [-.35, .35], [.35, .35]];
+  g.add(en(caja(.92, .16, .92, tierra), 0, .1, 0));
+  for (const z of [-.24, .24]) g.add(en(caja(.84, .06, .2, surco), 0, .2, z));
+  for (const z of [-.5, .5]) g.add(en(caja(1.1, .24, .1, madera), 0, .12, z));
+  for (const x of [-.5, .5]) g.add(en(caja(.1, .24, .9, maderaC), x, .12, 0));
+  for (const [x, z] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) g.add(en(caja(.14, .28, .14, maderaC), x, .14, z));
+  const grupo = new THREE.Group(); grupo.scale.setScalar(.7); g.add(grupo);
+  const SLOTS = [[-.34, -.34], [.34, -.34], [-.34, .34], [.34, .34]];
   g.userData.plantar = (cultivo, etapa = 0) => {
     liberar(grupo);
     g.userData.cultivo = cultivo || null; g.userData.etapa = etapa;
@@ -110,7 +111,7 @@ function estanque(g) {
 }
 function columpio(g) {
   const madera = mat(0xd9a066), maderaC = mat(0xf0c391), cuerda = mat(0xf7e9cf);
-  for (const x of [-1.15, 1.15]) for (const s of [-1, 1]) g.add(en(rot(caja(.12, 2.3, .12, madera), s * .26, 0, 0), x, 1.1, s * .3));
+  for (const x of [-1.15, 1.15]) for (const s of [-1, 1]) g.add(en(rot(caja(.12, 2.3, .12, madera), -s * .26, 0, 0), x, 1.1, s * .3));
   g.add(en(caja(2.55, .14, .16, madera), 0, 2.2, 0));
   for (const x of [-1.15, 1.15]) g.add(en(caja(.14, .14, .5, maderaC), x, 2.2, 0));
   for (const x of [-.36, .36]) g.add(en(cil(.015, .015, 1.65, cuerda, 5), x, 1.35, 0));
@@ -139,7 +140,13 @@ function arbol(g) {
   g.add(en(ico(.7, v3, 1), .55, 2.0, -.2));
   g.add(en(ico(.6, v1, 1), .1, 2.8, .1));
   const R = azar(11);
-  for (let i = 0; i < 9; i++) { const a = R() * 6.28, y = 1.8 + R() * 1.1, r = .95; g.add(en(ico(.07, mat(i % 3 ? 0xffb3d1 : 0xff6b6b)), Math.cos(a) * r * (1.1 - (y - 1.8) * .25), y, Math.sin(a) * r * .85 + .1)); }
+  // 3.15: manzanas rojas de verdad (con tallito y hojita), no puntitos rosas
+  const roja = mat(0xe8403f), roja2 = mat(0xff5a4d), tallo = mat(0x6a4328), hojita = mat(0x3f9d56);
+  for (let i = 0; i < 14; i++) {
+    const a = R() * 6.28, y = 1.65 + R() * 1.0, r = 1.15 * (1.1 - (y - 1.8) * .3), x = Math.cos(a) * r, z = Math.sin(a) * r * .85 + .1;
+    const m = new THREE.Group(); m.add(esc(ico(.11, i % 3 ? roja : roja2, 1), 1, .92, 1)); m.add(en(cil(.01, .012, .06, tallo, 4), 0, .11, 0)); m.add(en(esc(ico(.04, hojita), 1.4, .4, 1), .04, .13, 0));
+    g.add(en(m, x, y, z));
+  }
   for (const [x, z] of [[.6, .4], [-.5, .6]]) g.add(en(esc(ico(.14, mat(0xb9b2a6)), 1, .7, 1), x, .06, z));
 }
 function espantapajaros(g) {
@@ -352,7 +359,7 @@ function patito(g) {
 }
 
 export const FABRICAS_JARDIN_SPA = {
-  parcela, estanque, columpio, banca, arbol, espantapajaros, flores, regadera, fuente, casapajaros,
+  parcela, estanque, columpio, arbusto: arbustoMueble, banca, arbol, espantapajaros, flores, regadera, fuente, casapajaros,
   tina, ducha, sauna, banquito, velas, toallero, toallas, piedras, bambu, tapetito, patito,
 };
 
@@ -377,12 +384,14 @@ function arbusto(x, z, r, m1, m2) {
   b.add(en(esc(ico(r, m1, 1), 1, .85, 1), 0, r * .75, 0)); b.add(en(esc(ico(r * .7, m2, 1), 1, .85, 1), r * .7, r * .55, .1)); b.add(en(esc(ico(r * .65, m2, 1), 1, .85, 1), -r * .75, r * .5, -.05));
   b.position.set(x, 0, z); return b;
 }
+function arbustoMueble(g) { g.add(arbusto(0, 0, .45, mat(0x4caf6a), mat(0x5cc070))); }
 function textura(tam, dibujar) {
   const c = document.createElement('canvas'); c.width = c.height = tam; dibujar(c.getContext('2d'), tam);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-function cuartoJardin(g, noche, puerta) {
+function cuartoJardin(g, noche, puerta, opc = {}) {
+  const setos = opc.arbustosFijos !== false;   // 3.15: ajuste casa.arbustosFijos (apagado = sin setos fijos; hay una pieza «Arbusto» movible)
   const T = (c) => tinte(noche, c);
   // cielo: sol o luna y estrellas, nubes y colinas planas pegadas a las paredes
   if (noche) {
@@ -410,14 +419,14 @@ function cuartoJardin(g, noche, puerta) {
     const ancho = b - a, cx = (a + b) / 2;
     g.add(en(caja(ancho, .08, .08, blanco), cx, .5, -3.28)); g.add(en(caja(ancho, .08, .08, blanco), cx, .25, -3.28));
     for (let x = a + .12; x <= b - .1; x += .3) { const p = caja(.14, .72, .06, blanco); g.add(en(p, x, .36, -3.3)); g.add(en(rot(new THREE.Mesh(new THREE.ConeGeometry(.1, .1, 4), blanco), 0, Math.PI / 4, 0), x, .77, -3.3)); }
-    for (let x = a + .35; x < b - .2; x += .85) g.add(arbusto(x, -3.45, .42 + (Math.round(x * 10) % 3) * .05, seto1, seto2));
+    if (setos) for (let x = a + .35; x < b - .2; x += .85) g.add(arbusto(x, -3.45, .42 + (Math.round(x * 10) % 3) * .05, seto1, seto2));
   }
   // reja lateral baja a la izquierda
   const marcoY = [.25, .5];
   for (const [a, b] of pi === null ? [[-3.4, 3.4]] : sinHueco(-3.4, 3.4, pi - .75, pi + .75)) for (const y of [.5, .25]) g.add(en(caja(.08, .08, b - a, blanco), -4.8, y, (a + b) / 2));
   for (let z = -3.2; z <= 3.2; z += .3) {
     if (pi !== null && Math.abs(z - pi) < .8) continue; g.add(en(caja(.06, .72, .14, blanco), -4.8, .36, z)); g.add(en(rot(new THREE.Mesh(new THREE.ConeGeometry(.1, .1, 4), blanco), 0, Math.PI / 4, 0), -4.8, .77, z)); }
-  for (const z of [-2.4, -.3, 1.9, 3.1]) if (pi === null || Math.abs(z - pi) > 1.1) g.add(arbusto(-4.55, z, .4, seto1, seto2));
+  if (setos) for (const z of [-2.4, -.3, 1.9, 3.1]) if (pi === null || Math.abs(z - pi) > 1.1) g.add(arbusto(-4.55, z, .4, seto1, seto2));
   void marcoY;
   // pasto: manchones de otro verde y florecitas diminutas
   const R = azar(33), pasto = [mat(T(0x7ccf6a), { roughness: 1 }), mat(T(0x9ad98a), { roughness: 1 })];

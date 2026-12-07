@@ -7,6 +7,7 @@ const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cuarto', 'cat
 const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
 const MAX_POR_CUARTO = 60, MAX_TOTAL = 150;
 // 3.3: todo lo que se GANA vale el doble (los precios no cambian); los topes en galletas también se duplican
+const REGALO_315 = 450;
 const CHAMBAS = { 30: 6, 60: 14, 120: 32 };            // minutos -> galletas
 // 3.12: ya NO hay límite diario de galletas (minijuegos, puzles, victorias, chamba, huerto, horno): lo anunciado es lo que se paga.
 // Solo quedan los bonus de "una vez al día" que se anuncian así (diario, visitas, primer baño del spa, regalo diario).
@@ -78,7 +79,7 @@ function ventanaValida(v) {
 function casaNueva() {
   return {
     v: 3, cuartos: Object.fromEntries(Object.keys(CUARTOS).map((id) => [id, cuartoNuevo(id)])), estilos: [], piezas: [],
-    eco: { dia: '', ultimoDia: '', racha: 0, hoy: { fuentes: {}, total: 0 }, misiones: [], topes: {}, pomodoros: 0, chamba: null, horno: null, mudanza: false },
+    eco: { dia: '', ultimoDia: '', racha: 0, hoy: { fuentes: {}, total: 0 }, misiones: [], topes: {}, pomodoros: 0, chamba: null, horno: null, mudanza: false, regalo315: false },
   };
 }
 
@@ -106,6 +107,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     for (const p of c.piezas) if (PIEZAS[p.tipo]?.pared && p.lado !== 'izq') p.lado = 'fondo';
     c.eco ||= casaNueva().eco;
     if (!c.eco.mudanza) { c.eco.mudanza = true; v.galletas = (v.galletas || 0) + 60; ganado(c, 'regalo de la 3.0', 60, true); }
+    // 3.15: regalo de 450 galletas, UNA sola vez por instalación (la marca vive en vida.casa.eco, no se repite al actualizar)
+    if (!c.eco.regalo315) { c.eco.regalo315 = true; v.galletas = (v.galletas || 0) + REGALO_315; ganado(c, 'regalo de la 3.15', REGALO_315, true); }
     return c;
   }
   function ganado(c, motivo, n, soloRegistro) {

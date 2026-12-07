@@ -1,7 +1,7 @@
 {
   "name": "companeros-virtuales",
   "productName": "Compañeros virtuales",
-  "version": "3.14.0",
+  "version": "3.15.0",
   "description": "Mascotas virtuales animadas que viven sobre tu escritorio",
   "author": "David",
   "main": "main.js",
