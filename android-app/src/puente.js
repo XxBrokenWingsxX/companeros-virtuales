@@ -10,6 +10,10 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 // ajustes de la casita: los mismos valores por omisión que Windows
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
+// ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
+const MOVIL = { ahorro: 'auto', avisarActualizacion: true };
+try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
+const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
 const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
@@ -77,7 +81,11 @@ function menuAjustes() {
 #aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
   document.head.append(css);
   const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
-  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = '<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🧪 Modo de prueba</h2><label><span>Activar modo de prueba<small>Para probar todo rápido. Apagado por omisión.</small></span><input type="checkbox" id="aj-prueba"></label><div id="aj-prueba-bt" class="fila" style="display:none"><button id="aj-g1">+1,000 🍪</button><button id="aj-g2">+100,000 🍪</button><button id="aj-ti">⏩ Terminar esperas</button></div><div class="fila"><button id="aj-cerrar" class="primario">Listo</button><button id="aj-borrar">Borrar mi progreso</button></div><p class="pista">Compañeros virtuales para Android · versión de prueba A1. Todo se guarda solo en este teléfono.</p></div>';
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🔋 Batería y versión</h2>
+<label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
+<label><span>Avisarme de versiones nuevas<small>Revisa en internet al abrir (máximo cada 6 horas) y te deja bajar el APK nuevo.</small></span><input type="checkbox" id="aj-upd"></label>
+<div class="fila"><button id="aj-buscar">🔄 Buscar versión nueva</button></div><p class="pista" id="aj-ver"></p>
+<h2 style="margin-top:14px">🧪 Modo de prueba</h2><label><span>Activar modo de prueba<small>Para probar todo rápido. Apagado por omisión.</small></span><input type="checkbox" id="aj-prueba"></label><div id="aj-prueba-bt" class="fila" style="display:none"><button id="aj-g1">+1,000 🍪</button><button id="aj-g2">+100,000 🍪</button><button id="aj-ti">⏩ Terminar esperas</button></div><div class="fila"><button id="aj-cerrar" class="primario">Listo</button><button id="aj-borrar">Borrar mi progreso</button></div><p class="pista">Compañeros virtuales para Android · versión de prueba A1. Todo se guarda solo en este teléfono.</p></div>`;
   document.body.append(btn, hoja);
   const lista = hoja.querySelector('#aj-lista');
   for (const [k, titulo, ayuda] of OPCIONES) {
@@ -86,6 +94,12 @@ function menuAjustes() {
     c.onchange = () => { AJUSTES[k] = c.checked; try { localStorage.setItem(LLAVE_AJ, JSON.stringify(AJUSTES)); } catch {} avisarTodos(); };
     lista.append(l);
   }
+  const sel = hoja.querySelector('#aj-ahorro'), upd = hoja.querySelector('#aj-upd');
+  sel.value = MOVIL.ahorro; upd.checked = !!MOVIL.avisarActualizacion;
+  sel.onchange = () => { MOVIL.ahorro = sel.value; guardarMovil(); sessionStorage.removeItem('cv.ahorroListo'); location.reload(); };
+  upd.onchange = () => { MOVIL.avisarActualizacion = upd.checked; guardarMovil(); };
+  hoja.querySelector('#aj-ver').textContent = 'Versión de prueba · compilación ' + (window.CV_BUILD || 'local').slice(0, 7);
+  hoja.querySelector('#aj-buscar').onclick = async (e) => { e.target.textContent = 'Buscando…'; const r = await buscarActualizacion(true); e.target.textContent = r === 'nueva' ? '¡Hay una nueva! Mira abajo' : r === 'igual' ? '✓ Ya tienes la última' : 'No pude revisar (¿sin internet?)'; };
   const pr = hoja.querySelector('#aj-prueba'), bt = hoja.querySelector('#aj-prueba-bt');
   const verPrueba = () => { bt.style.display = pr.checked ? 'flex' : 'none'; };
   pr.checked = !!PRUEBAS.activo; verPrueba();
@@ -190,3 +204,37 @@ if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
   document.addEventListener('DOMContentLoaded', enganchar);
   if (document.readyState !== 'loading') enganchar();
 })();
+
+// ---------- modo ahorro: es el "modo tostadora" de Windows (?t=1: sin suavizado, resolución 1x, sombras simples) ----------
+(async () => {
+  const tiene = new URLSearchParams(location.search).get('t') === '1';
+  let quiero = MOVIL.ahorro === 'si';
+  if (MOVIL.ahorro === 'auto' && navigator.getBattery) { try { const b = await navigator.getBattery(); quiero = !b.charging && b.level < 0.25; } catch {} }
+  if (quiero !== tiene && !sessionStorage.getItem('cv.ahorroListo')) { sessionStorage.setItem('cv.ahorroListo', '1'); location.replace(location.pathname + (quiero ? '?t=1' : '')); }
+})();
+
+// ---------- actualización: compara la compilación instalada con la última del repositorio y deja bajar el APK ----------
+const APK = 'https://github.com/XxBrokenWingsxX/companeros-virtuales/raw/android-app-apk/cv-casita-debug.apk';
+async function buscarActualizacion(manual) {
+  try {
+    if (!window.CV_BUILD) return manual ? 'error' : 'nada';
+    const r = await fetch('https://api.github.com/repos/XxBrokenWingsxX/companeros-virtuales/commits/android-app-apk', { cache: 'no-store' });
+    if (!r.ok) return 'error';
+    const msg = (await r.json()).commit?.message || '';
+    const ultima = (msg.match(/([0-9a-f]{40})/) || [])[1];
+    if (!ultima) return 'error';
+    localStorage.setItem('cv.updRevisado', String(Date.now()));
+    if (ultima === window.CV_BUILD) return 'igual';
+    avisoActualizacion(); return 'nueva';
+  } catch { return 'error'; }
+}
+function avisoActualizacion() {
+  if (document.getElementById('upd')) return;
+  const d = document.createElement('div'); d.id = 'upd';
+  d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 100px);z-index:25;background:var(--panel,#fff);color:var(--tinta,#333);border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center';
+  d.innerHTML = '<span style="flex:1">✨ Hay una versión nueva</span><button class="primario" id="upd-ir">Bajar</button><button id="upd-no">Luego</button>';
+  document.body.append(d);
+  d.querySelector('#upd-ir').onclick = () => { location.href = APK; };
+  d.querySelector('#upd-no').onclick = () => d.remove();
+}
+setTimeout(() => { const ult = +localStorage.getItem('cv.updRevisado') || 0; if (MOVIL.avisarActualizacion && Date.now() - ult > 6 * 3600e3) buscarActualizacion(false); }, 4000);
