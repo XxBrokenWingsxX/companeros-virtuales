@@ -327,8 +327,9 @@ function aplicarVisibilidad() {
 function esconder(v = !escondidos) { escondidos = v; aplicarVisibilidad(); }
 
 function estadoApp() {
-  return { escondidos, noMolestar: noMolestar(), pomodoro: pomodoro && { fase: pomodoro.fase, fin: pomodoro.fin }, version: require('./package.json').version, primeraVez: A().primeraVez };
+  return { escondidos, noMolestar: noMolestar(), pomodoro: pomodoro && { fase: pomodoro.fase, fin: pomodoro.fin }, version: require('./package.json').version, primeraVez: A().primeraVez, ritmoFuente };
 }
+let ritmoFuente = null;   // 'real' | 'estimado' | null: lo avisa la ventana de los compas
 
 // ---------- cuartito 3D (ventana aparte; solo existe mientras está abierta) ----------
 const { crearCasa } = require('./src/casa');
@@ -981,6 +982,7 @@ function registrarIPC() {
       case 'pomodoro': a.valor ? empezarPomodoro() : pararPomodoro(); break;
       case 'protector-fin': terminarProtector(); break;
       case 'protector': iniciarProtector(); break;
+      case 'ritmo-fuente': if (a.valor !== ritmoFuente) { ritmoFuente = a.valor || null; aPanel('estado', estadoApp()); } break;
       case 'panel': abrirPanel(a.valor || a.pestana); break;
       case 'cuarto': abrirCuarto(); break;
       case 'bienvenida-lista': A().primeraVez = false; ajustes.guardar(); break;

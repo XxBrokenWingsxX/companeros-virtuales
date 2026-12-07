@@ -123,6 +123,7 @@ $$('[data-probar]').forEach((b) => b.addEventListener('click', () => { app.accio
 
 // ---------- barra rápida ----------
 function pintarRapidas() {
+  const rf = $('#ritmo-fuente'); if (rf) rf.textContent = estado.ritmoFuente === 'real' ? '· ahora: ritmo real 🎵' : estado.ritmoFuente === 'estimado' ? '· ahora: ritmo estimado' : '';
   $('#btn-esconder').textContent = estado.escondidos ? '👀 Mostrar a todos' : '🙈 Esconder a todos';
   const dnd = estado.noMolestar?.manual || estado.noMolestar?.horario;
   $('#btn-dnd').classList.toggle('on', !!A?.noMolestar.manual);
