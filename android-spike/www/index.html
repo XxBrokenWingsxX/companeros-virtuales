@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>html,body{margin:0;height:100%;background:#1d2733;overflow:hidden;font:13px system-ui;color:#fff}canvas{display:block}
+#hud{position:fixed;left:6px;top:6px;background:#0008;padding:6px 8px;border-radius:8px;white-space:pre;line-height:1.4}
+#bar{position:fixed;left:6px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}button{font-size:14px;padding:8px 10px;border-radius:8px;border:0;background:#fff;color:#000}</style></head><body>
+<div id="hud">cargando…</div>
+<div id="bar"><button data-n="1">1 compa</button><button data-n="3">3</button><button data-n="9">9</button><button id="eco">ahorro: no</button><button id="capi">+Capi GLB</button><button id="pausa">pausa</button></div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","three/addons/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/addons/GLTFLoader.js';
+const hud = document.getElementById('hud');
+let eco = false, pausa = false;
+const r = new THREE.WebGLRenderer({ antialias: !eco, alpha: false, powerPreference: 'low-power' });
+const fit = () => { r.setPixelRatio(eco ? 1 : Math.min(devicePixelRatio, 2)); r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+document.body.prepend(r.domElement);
+const scene = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(40, 1, .1, 100); cam.position.set(0, 3, 9); cam.lookAt(0, 1, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(3, 6, 4); scene.add(sun);
+const suelo = new THREE.Mesh(new THREE.CircleGeometry(8, 24), new THREE.MeshLambertMaterial({ color: 0x3a5a40 })); suelo.rotation.x = -Math.PI / 2; scene.add(suelo);
+const colores = [0xb5642b, 0xe8a0bf, 0xf2c14e, 0xe07a30, 0xf5f0e6, 0x8fd694, 0x6aa7e8, 0x7bb661, 0x9b7ede];
+const pets = [];
+function nuevo(i) { // compa low poly: cuerpo gordito, panza, orejas y ojos
+  const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const cuerpo = new THREE.Mesh(new THREE.IcosahedronGeometry(.9, 1), m(colores[i % 9])); cuerpo.scale.set(1.15, 1, 1); cuerpo.position.y = .9; g.add(cuerpo);
+  const panza = new THREE.Mesh(new THREE.IcosahedronGeometry(.6, 1), m(0xf3d9b8)); panza.position.set(0, .8, .55); g.add(panza);
+  for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.ConeGeometry(.25, .4, 5), m(colores[i % 9])); o.position.set(s * .55, 1.8, 0); g.add(o);
+    const ojo = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 6), m(0x111111)); ojo.position.set(s * .3, 1.1, .85); g.add(ojo); }
+  g.userData = { fase: Math.random() * 6, vel: .3 + Math.random() * .5, rad: 2 + Math.random() * 4 }; scene.add(g); pets.push(g); return g;
+}
+function poner(n) { while (pets.length) scene.remove(pets.pop()); for (let i = 0; i < n; i++) nuevo(i); }
+poner(3);
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => poner(+b.dataset.n));
+document.getElementById('eco').onclick = e => { eco = !eco; e.target.textContent = 'ahorro: ' + (eco ? 'sí' : 'no'); fit(); };
+document.getElementById('pausa').onclick = e => { pausa = !pausa; e.target.textContent = pausa ? 'seguir' : 'pausa'; };
+document.getElementById('capi').onclick = () => new GLTFLoader().load('./capi.glb', gl => { const o = gl.scene; o.scale.setScalar(2); o.position.set(0, 0, 2); scene.add(o); pets.push(o); o.userData = { fase: 0, vel: .4, rad: 1.5 }; });
+addEventListener('resize', fit); fit();
+let t0 = performance.now(), frames = 0, fps = 0, last = 0, acum = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  const objetivo = eco ? 1000 / 15 : 1000 / 30; if (t - last < objetivo - 2) return; last = t;
+  if (!pausa) { for (const p of pets) { const d = p.userData; d.fase += d.vel * .02; p.position.set(Math.cos(d.fase) * d.rad, Math.abs(Math.sin(t / 200 + d.fase)) * .25, Math.sin(d.fase) * d.rad * .5); p.rotation.y = -Math.cos(d.fase) * .6; } r.render(scene, cam); }
+  frames++; if (t - t0 >= 1000) { fps = frames * 1000 / (t - t0); frames = 0; t0 = t;
+    const mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + ' MB JS' : 'mem n/d';
+    hud.textContent = `FPS ${fps.toFixed(0)} (tope ${eco ? 15 : 30})\n${mem}\ncompas ${pets.length} · tris ${r.info.render.triangles}\nbatería: ${bat}\n${eco ? 'ahorro (pixel 1, 15 fps)' : 'normal'}${pausa ? ' · PAUSA' : ''}`; }
+}
+let bat = 'n/d'; navigator.getBattery?.().then(b => { const f = () => bat = Math.round(b.level * 100) + '%' + (b.charging ? ' cargando' : ''); f(); b.onlevelchange = b.onchargingchange = f; });
+requestAnimationFrame(loop);
+</script></body></html>
