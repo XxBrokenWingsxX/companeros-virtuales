@@ -8,7 +8,9 @@ let vida;
 try { vida = { ...vidaInicial(), ...JSON.parse(localStorage.getItem(LLAVE) || '{}') }; } catch { vida = vidaInicial(); }
 const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida)); } catch {} };
 // ajustes de la casita: los mismos valores por omisión que Windows
+const LLAVE_AJ = 'cv.ajustes';
 const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true };
+try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
 const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
 const oyentes = [];
 const casa = crearCasa({ vida: () => vida, guardar, avisar: () => setTimeout(avisarTodos, 0), ajuste: () => AJUSTES });
@@ -54,3 +56,41 @@ window.app = {
 };
 // ganar el día de hoy (misiones, regalo diario), igual que Windows al abrir
 try { casa.nuevoDia(); guardar(); } catch {}
+
+// ---------- menú de Ajustes dentro de la app (en Android no hay panel aparte como en Windows) ----------
+const OPCIONES = [
+  ['apilarLibre', 'Apilar cosas chicas sobre muebles', 'Pon objetos encima de camas, sillones y mesas.'],
+  ['ventanasNuevas', 'Ventanas con diseños nuevos', 'Seis diseños de ventana que se pueden mover.'],
+  ['lamparasSoloNoche', 'Lámparas solo de noche', 'Las luces se prenden cuando oscurece.'],
+  ['arbustosFijos', 'Setos del jardín', 'Quítalos si prefieres el jardín despejado.'],
+  ['busquedaTienda', 'Buscador en la tienda', 'Busca muebles escribiendo, por ejemplo «algo para dormir».'],
+  ['ranaViva', 'Ranita con vida', 'La ranita del jardín se mueve sola.'],
+];
+function menuAjustes() {
+  const css = document.createElement('style');
+  css.textContent = `#aj-btn{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(90,50,60,.18)}
+#aj{position:fixed;inset:0;z-index:30;display:none;background:rgba(58,46,57,.45);align-items:flex-end;justify-content:center}#aj.abierto{display:flex}
+#aj .hoja{background:#FFFDFB;width:min(520px,100%);max-height:88%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#aj h2{margin:0 0 4px;font-size:20px;color:#3A2E39;text-transform:none;letter-spacing:0}#aj label{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0E2D6}
+#aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
+  document.head.append(css);
+  const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = '<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><div class="fila"><button id="aj-cerrar" class="primario">Listo</button><button id="aj-borrar">Borrar mi progreso</button></div><p class="pista">Compañeros virtuales para Android · versión de prueba A1. Todo se guarda solo en este teléfono.</p></div>';
+  document.body.append(btn, hoja);
+  const lista = hoja.querySelector('#aj-lista');
+  for (const [k, titulo, ayuda] of OPCIONES) {
+    const l = document.createElement('label'); l.innerHTML = `<span>${titulo}<small>${ayuda}</small></span><input type="checkbox">`;
+    const c = l.querySelector('input'); c.checked = AJUSTES[k] !== false;
+    c.onchange = () => { AJUSTES[k] = c.checked; try { localStorage.setItem(LLAVE_AJ, JSON.stringify(AJUSTES)); } catch {} avisarTodos(); };
+    lista.append(l);
+  }
+  btn.onclick = () => hoja.classList.add('abierto');
+  hoja.querySelector('#aj-cerrar').onclick = () => hoja.classList.remove('abierto');
+  hoja.onclick = (e) => { if (e.target === hoja) hoja.classList.remove('abierto'); };
+  hoja.querySelector('#aj-borrar').onclick = (e) => {
+    if (e.target.dataset.seguro !== '1') { e.target.dataset.seguro = '1'; e.target.textContent = 'Toca otra vez para confirmar'; setTimeout(() => { e.target.dataset.seguro = ''; e.target.textContent = 'Borrar mi progreso'; }, 4000); return; }
+    localStorage.removeItem(LLAVE); location.reload();
+  };
+}
+document.addEventListener('DOMContentLoaded', menuAjustes);
+if (document.readyState !== 'loading') menuAjustes();

@@ -4,7 +4,11 @@
   #escena { flex: 0 0 50%; }
   aside { width: 100%; flex: 1; border-left: 0; border-top: 2px solid var(--borde); }
   button { min-height: 40px; }
-  #cuartos { max-width: calc(100% - 24px); flex-wrap: nowrap; overflow-x: auto; }
-  #cuartos button { white-space: nowrap; padding: 4px 10px; }
+  /* la navegación de cuartos es una barra propia arriba (ya no tapa la casita), con espacio para el engrane */
+  #escena { position: relative; overflow: hidden; }
+  #cuartos { position: absolute; left: 0; right: 0; top: 0; height: 52px; max-width: none; flex-wrap: nowrap; overflow-x: auto; padding: 8px 62px 8px 8px; background: rgba(255,248,241,.97); align-items: center; z-index: 2; }
+  #cuartos button { white-space: nowrap; padding: 4px 10px; flex: 0 0 auto; }
+  #lienzo { position: absolute; left: 0; top: 52px; width: 100%; height: calc(100% - 52px); }
+  #letrero { top: 62px; max-width: 92%; }
   #ayuda { display: none !important; }
 }
