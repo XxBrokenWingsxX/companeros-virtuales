@@ -1,15 +1,15 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>html,body{margin:0;height:100%;background:#1d2733;overflow:hidden;font:13px system-ui;color:#fff}canvas{display:block}
-#hud{position:fixed;left:6px;top:6px;background:#0008;padding:6px 8px;border-radius:8px;white-space:pre;line-height:1.4}
+#hud{position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 56px);background:#0008;padding:6px 8px;border-radius:8px;white-space:pre;line-height:1.4}
 #bar{position:fixed;left:6px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}button{font-size:14px;padding:8px 10px;border-radius:8px;border:0;background:#fff;color:#000}</style></head><body>
 <div id="hud">cargando…</div>
-<div id="bar"><button data-n="1">1 compa</button><button data-n="3">3</button><button data-n="9">9</button><button id="eco">ahorro: no</button><button id="capi">+Capi GLB</button><button id="pausa">pausa</button></div>
+<div id="bar"><button data-n="1">1 compa</button><button data-n="3">3</button><button data-n="9">9</button><button id="eco">ahorro: no</button><button id="capi">+Capi GLB</button><button id="pausa">pausa</button><button id="tope">sin tope: no</button></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/","three/addons/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/addons/GLTFLoader.js';
 const hud = document.getElementById('hud');
-let eco = false, pausa = false;
+let eco = false, pausa = false, sinTope = false;
 const r = new THREE.WebGLRenderer({ antialias: !eco, alpha: false, powerPreference: 'low-power' });
 const fit = () => { r.setPixelRatio(eco ? 1 : Math.min(devicePixelRatio, 2)); r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
 document.body.prepend(r.domElement);
@@ -31,17 +31,18 @@ function poner(n) { while (pets.length) scene.remove(pets.pop()); for (let i = 0
 poner(3);
 document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => poner(+b.dataset.n));
 document.getElementById('eco').onclick = e => { eco = !eco; e.target.textContent = 'ahorro: ' + (eco ? 'sí' : 'no'); fit(); };
+document.getElementById('tope').onclick = e => { sinTope = !sinTope; e.target.textContent = 'sin tope: ' + (sinTope ? 'sí' : 'no'); };
 document.getElementById('pausa').onclick = e => { pausa = !pausa; e.target.textContent = pausa ? 'seguir' : 'pausa'; };
 document.getElementById('capi').onclick = () => new GLTFLoader().load('./capi.glb', gl => { const o = gl.scene; o.scale.setScalar(2); o.position.set(0, 0, 2); scene.add(o); pets.push(o); o.userData = { fase: 0, vel: .4, rad: 1.5 }; });
 addEventListener('resize', fit); fit();
 let t0 = performance.now(), frames = 0, fps = 0, last = 0, acum = 0;
 function loop(t) {
   requestAnimationFrame(loop);
-  const objetivo = eco ? 1000 / 15 : 1000 / 30; if (t - last < objetivo - 2) return; last = t;
+  const objetivo = sinTope ? 0 : eco ? 1000 / 15 : 1000 / 30; if (t - last < objetivo - 2) return; last = t;
   if (!pausa) { for (const p of pets) { const d = p.userData; d.fase += d.vel * .02; p.position.set(Math.cos(d.fase) * d.rad, Math.abs(Math.sin(t / 200 + d.fase)) * .25, Math.sin(d.fase) * d.rad * .5); p.rotation.y = -Math.cos(d.fase) * .6; } r.render(scene, cam); }
   frames++; if (t - t0 >= 1000) { fps = frames * 1000 / (t - t0); frames = 0; t0 = t;
     const mem = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + ' MB JS' : 'mem n/d';
-    hud.textContent = `FPS ${fps.toFixed(0)} (tope ${eco ? 15 : 30})\n${mem}\ncompas ${pets.length} · tris ${r.info.render.triangles}\nbatería: ${bat}\n${eco ? 'ahorro (pixel 1, 15 fps)' : 'normal'}${pausa ? ' · PAUSA' : ''}`; }
+    hud.textContent = `FPS ${fps.toFixed(0)} (tope ${sinTope ? 'ninguno' : eco ? 15 : 30})\n${mem}\ncompas ${pets.length} · tris ${r.info.render.triangles}\nbatería: ${bat}\n${eco ? 'ahorro (pixel 1, 15 fps)' : 'normal'}${pausa ? ' · PAUSA' : ''}`; }
 }
 let bat = 'n/d'; navigator.getBattery?.().then(b => { const f = () => bat = Math.round(b.level * 100) + '%' + (b.charging ? ' cargando' : ''); f(); b.onlevelchange = b.onchargingchange = f; });
 requestAnimationFrame(loop);
