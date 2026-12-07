@@ -58,6 +58,8 @@ module.exports = async (o) => {
     h.on('close', (status) => {
       fs.writeFileSync(path.join(logs, t.f + '.' + intento + '.log'), s);
       const falladas = (s.match(/^FALLA.*$/gm) || []);
+      // sin pantalla virtual Electron nunca corre y no imprime FALLA: antes salía verde sin probar nada
+      if (t.tipo === 'electron' && /xvfb-run: error|Xvfb failed to start|Cannot open display|Missing X server/.test(s)) falladas.push('FALLA no arrancó la pantalla virtual (Xvfb): esta prueba NO corrió');
       const mal = (status !== 0 && t.tipo === 'node') || falladas.length || /ERROR EN PASOS|PRELOAD ERROR|HAY FALLAS/.test(s) || status === 137 || status === 124;
       const resumen = (s.match(/(TODO BIEN|HAY FALLAS|RESUMEN)[^\n]*/) || [''])[0];
       ok({ ok: !mal, seg: Math.round((Date.now() - t0) / 1000), falladas, resumen, estado: status });
