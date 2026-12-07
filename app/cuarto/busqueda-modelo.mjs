@@ -54,7 +54,7 @@ export function reforzar(ligera, vectores, vq, { cat = 'todo', piezas = {}, mini
 
 // Motor perezoso: no carga nada hasta la primera consulta, y suelta todo tras `inactividadMs` sin usarse.
 // `abrir()` debe devolver { embed(textos)->Promise<Float32Array[]>, cerrar() } (en la app es el worker wasm).
-export function crearMotor({ abrir, inactividadMs = 60000, temporizador = { set: setTimeout, clear: clearTimeout } }) {
+export function crearMotor({ abrir, inactividadMs = 60000, temporizador = { set: (f, ms) => setTimeout(f, ms), clear: (r) => clearTimeout(r) } }) {
   let sesion = null, abriendo = null, reloj = null, vectores = null, pendiente = 0;
   const armar = () => { temporizador.clear(reloj); reloj = temporizador.set(() => { if (!pendiente) soltar(); else armar(); }, inactividadMs); };
   function soltar() { temporizador.clear(reloj); reloj = null; const s = sesion; sesion = null; abriendo = null; if (s) s.cerrar(); }

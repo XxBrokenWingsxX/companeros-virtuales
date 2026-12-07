@@ -40,6 +40,8 @@ const fs = require('fs'), path = require('path'), os = require('os'), http = req
   const malo = M.crearMotor({ abrir: async () => { throw new Error('sin modelo'); }, temporizador: reloj });
   let cayo = false; try { await malo.consultar('x', {}, {}); } catch { cayo = true; } ok(cayo, 'si no abre, avisa con error (el cuarto se queda con la ligera)');
 
+  const real = M.crearMotor({ abrir }); real.olvidar(); await real.consultar('x', { cama: { nombre: 'Cama' } }, B.ETIQUETAS); real.olvidar(); ok(!real.cargado(), 'con el reloj real (setTimeout) no da Illegal invocation');
+
   // descarga con huella contra servidor local
   const { crear } = require('../src/modelo-busqueda');
   const cuerpo = { model: crypto.randomBytes(5000), vocab: Buffer.from('[PAD]\n[UNK]\n') }, sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
