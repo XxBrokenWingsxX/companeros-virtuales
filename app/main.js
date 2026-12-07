@@ -342,10 +342,12 @@ function horaPiyama() {
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = min(r.piyama || '22:00'), b = min(r.desayuno || '08:00');
   return a <= b ? m >= a && m < b : m >= a || m < b;
 }
+// 3.16.1: con el ajuste casa.arbustosFijos apagado se ocultan los setos del jardín (piezas con seto:true)
+function vistaCasa() { const v = casa.vista(); return (A().casa || {}).arbustosFijos === false ? { ...v, piezas: v.piezas.filter((p) => !p.seto) } : v; }
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...casa.vista(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })), ...extra,
   };
 }

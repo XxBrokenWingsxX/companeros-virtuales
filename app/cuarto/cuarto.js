@@ -98,7 +98,7 @@ function ponerCuarto() {
   if (cuarto && llave === llaveCuarto) return;
   llaveCuarto = llave;
   if (cuarto) { scene.remove(cuarto); liberar(cuarto); }
-  cuarto = crearCuarto(estado.noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas(), arbustosFijos: arbustosFijos() });
+  cuarto = crearCuarto(estado.noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas(), arbustosFijos: false });   // 3.16.1: los setos ya son piezas
   scene.add(cuarto);
   const noche = estado.noche;
   hemi.intensity = noche ? 0.55 : actual === 'juegos' ? 0.9 : 1.1;

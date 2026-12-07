@@ -8,7 +8,11 @@ let guardados = 0;
 const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () => t, avisar: (x) => avisos.push(x) });
 
 let c = C.casa();
-ok('migra los muebles de antes', c.piezas.length === 2 && c.piezas[0].cuarto === 'dormitorio' && c.piezas[1].cuarto === null);
+const setos = c.piezas.filter((p) => p.seto);
+ok('migra los muebles de antes', c.piezas.length === 2 + setos.length && c.piezas[0].cuarto === 'dormitorio' && c.piezas[1].cuarto === null);
+ok('3.16.1: los setos del jardín son piezas arbusto movibles', setos.length >= 10 && setos.every((p) => p.tipo === 'arbusto' && p.cuarto === 'jardin' && p.esc >= 0.7 && p.esc <= 1.4));
+ok('los setos no se duplican', (C.casa(), C.casa().piezas.filter((p) => p.seto).length === setos.length));
+ok('un seto se puede quitar uno por uno', C.vender(setos[0].id).ok !== false && C.casa().piezas.filter((p) => p.seto).length === setos.length - 1);
 ok('regalos de mudanza (60) y de la 3.15 (450)', vida.galletas === 522, vida.galletas);
 ok('solo el dormitorio está abierto', c.cuartos.dormitorio.abierto && !c.cuartos.sala.abierto);
 ok('no se repite el regalo', (C.casa(), vida.galletas === 522));
