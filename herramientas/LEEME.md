@@ -34,6 +34,8 @@ Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El 
 | `cv verificar-release X.Y.Z` | El Release trae `.exe`, `.blockmap` y `latest.yml`; el digest del `.exe` = `sha256.txt` probado. |
 | `cv mensaje-esposa --version X.Y.Z [--motivo rota]` | Mensaje listo para pasarle a su esposa si hay que instalar a mano. |
 | `cv medir-windows` | Explica cómo medir RAM/GPU/VRAM con `windows/medir.ps1` (pedir permiso a David antes). |
+| `cv grafo [def\|callers\|callees\|importers\|outline\|cycles\|god-nodes\|query …]` | Grafo de código con [graphify](https://github.com/safishamsi/graphify) (`graphifyy==0.9.127` en un venv de `CV_TRABAJO`, una sola vez). AST local con tree-sitter: **sin LLM, sin red, sin telemetría**; no corremos `graphify install` (no mete hooks ni edita CLAUDE.md). Se actualiza solo si hay código más nuevo (~4 s) y el hook de inicio lo refresca en segundo plano (`CV_GRAFO_AUTO=0` lo apaga). `def X` da archivo:línea en vez de leer el archivo. Salida en `graphify-out/` (ignorada por git). |
+| `cv repomix [--tokens] [--completo] [--incluir "glob"]` | Empaqueta el repo en un solo archivo para una IA con [repomix](https://github.com/yamadashy/repomix) fijo (`npx repomix@1.19.0`, **no** es dependencia de la app ni va al instalador). Comprimido (solo firmas) ≈ 122 k tokens; `--tokens` = árbol de tokens por carpeta. Config en `repomix.config.json` (sin .glb/png/publicar/lock; secretlint activo). Sale en `CV_TRABAJO/repomix/repo.xml`. |
 | `cv hooks [--ver]` | Prueba los hooks de Claude Code (`.claude/hooks`, ver abajo). `--ver` compara líneas crudas vs resumen en los logs guardados. |
 | `cv publicar --version X.Y.Z` | Cadena completa hasta el PR: pruebas → armar → verificar → preparar → pr. Sin merge. |
 
@@ -57,3 +59,6 @@ Los corre Claude Code solo, sin que nadie meta mano. Se cargan al **iniciar** la
 Salida de menos de 40 líneas (y 4000 caracteres) pasa tal cual. Para ver todo sin filtro: anteponer `CV_RAW=1` al comando.
 Apagar: `CV_HOOKS=off` (todo) o `CV_HOOKS_APAGAR=guardia,envolver,resumen,chequeo,inicio`. Ver qué recibe cada hook: `CV_HOOKS_DEBUG=1` (queda en `/tmp/cv-hooks/entrada.jsonl`).
 Pruebas: `node herramientas/cv.js hooks`.
+
+## Plugin ponytail (`.claude/settings.json`)
+`extraKnownMarketplaces` + `enabledPlugins` activan [ponytail](https://github.com/DietrichGebert/ponytail) (tag fijo v5.3.3) en toda sesión de Claude Code de este repo; la primera vez Claude Code pide confiar en la carpeta/instalar el plugin. Nivel por defecto `lite` (`env.PONYTAIL_DEFAULT_MODE`; `/ponytail off` o "stop ponytail" lo apaga). Sus 3 hooks Node solo inyectan reglas de estilo (código mínimo, avisar qué se omitió); la única salida de red posible es un webhook opcional que viene **vacío**. Escribe `~/.claude/.ponytail-active` y `~/.config/ponytail/` (tablero local en CSV). Quitarlo: borrar las dos claves en settings.

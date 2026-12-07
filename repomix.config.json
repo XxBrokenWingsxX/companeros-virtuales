@@ -1,0 +1,10 @@
+{
+  "$schema": "https://repomix.com/schemas/latest/schema.json",
+  "output": { "filePath": "repomix-output.xml", "style": "xml", "compress": true, "removeComments": false, "showLineNumbers": false, "topFilesLength": 10 },
+  "ignore": {
+    "useGitignore": true,
+    "useDefaultPatterns": true,
+    "customPatterns": ["publicar/**", "graphify-out/**", "**/package-lock.json", "**/*.glb", "**/*.png", "**/*.ico", "**/*.exe", "app/vigilante/target/**", "MAPA.md"]
+  },
+  "security": { "enableSecurityCheck": true }
+}
