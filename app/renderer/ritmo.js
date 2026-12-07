@@ -8,6 +8,9 @@ export function crearRitmo(world) {
   const detector = crearDetector();
   let activo = false, fallo = false, apagarEn = 0;
 
+  let fuente = null;
+  function avisar(f) { if (f !== fuente) { fuente = f; window.desk?.accion?.('ritmo-fuente', f); } }
+
   async function encender() {
     if (activo || fallo) return;
     activo = true;
@@ -33,6 +36,7 @@ export function crearRitmo(world) {
     ctx?.close().catch(() => {}); ctx = null; analizador = null;
     detector.reiniciar();
     if (world.media) { world.media.ritmoReal = false; world.media.ritmoFuente = 'estimado'; }
+    avisar(world.media?.activo ? 'estimado' : null);
   }
 
   function actualizar() {
@@ -47,7 +51,7 @@ export function crearRitmo(world) {
     const r = detector.paso(e, performance.now());
     if (r.golpe && r.bpm && m) {
       m.bpm = m.bpm ? m.bpm * 0.7 + r.bpm * 0.3 : r.bpm;
-      m.ritmoReal = true; m.ritmoFuente = 'real';
+      m.ritmoReal = true; m.ritmoFuente = 'real'; avisar('real');
       // acomodamos la fase: el golpe cae en un número entero de "beat"
       const frac = world.beat % 1;
       world.beat += (frac > 0.5 ? 1 - frac : -frac) * 0.5;
