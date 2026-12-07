@@ -11,7 +11,7 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { ahorro: 'auto', avisarActualizacion: true };
+const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbujaKind: 'capi' };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
@@ -81,7 +81,12 @@ function menuAjustes() {
 #aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
   document.head.append(css);
   const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
-  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🔋 Batería y versión</h2>
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
+<label><span>Mostrar un compa sobre otras apps<small id="aj-b-txt">Se arrastra con el dedo y un toque abre la app. Apagado por omisión.</small></span><input type="checkbox" id="aj-b"></label>
+<label><span>¿Cuál compa?</span><select id="aj-b-kind"><option value="capi">Capi</option><option value="tibu">Tibu</option><option value="zana">Zana</option></select></label>
+<div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
+<p class="pista">Si tu teléfono es Huawei: en Batería → Inicio de aplicaciones elige esta app y deja "Administrar manualmente" con todo activado, para que Android no cierre al compa.</p>
+<h2 style="margin-top:14px">🔋 Batería y versión</h2>
 <label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
 <label><span>Avisarme de versiones nuevas<small>Revisa en internet al abrir (máximo cada 6 horas) y te deja bajar el APK nuevo.</small></span><input type="checkbox" id="aj-upd"></label>
 <div class="fila"><button id="aj-buscar">🔄 Buscar versión nueva</button></div><p class="pista" id="aj-ver"></p>
@@ -100,6 +105,7 @@ function menuAjustes() {
   upd.onchange = () => { MOVIL.avisarActualizacion = upd.checked; guardarMovil(); };
   hoja.querySelector('#aj-ver').textContent = 'Versión de prueba · compilación ' + (window.CV_BUILD || 'local').slice(0, 7);
   hoja.querySelector('#aj-buscar').onclick = async (e) => { e.target.textContent = 'Buscando…'; const r = await buscarActualizacion(true); e.target.textContent = r === 'nueva' ? '¡Hay una nueva! Mira abajo' : r === 'igual' ? '✓ Ya tienes la última' : 'No pude revisar (¿sin internet?)'; };
+  burbujaUI(hoja);
   const pr = hoja.querySelector('#aj-prueba'), bt = hoja.querySelector('#aj-prueba-bt');
   const verPrueba = () => { bt.style.display = pr.checked ? 'flex' : 'none'; };
   pr.checked = !!PRUEBAS.activo; verPrueba();
@@ -238,3 +244,27 @@ function avisoActualizacion() {
   d.querySelector('#upd-no').onclick = () => d.remove();
 }
 setTimeout(() => { const ult = +localStorage.getItem('cv.updRevisado') || 0; if (MOVIL.avisarActualizacion && Date.now() - ult > 6 * 3600e3) buscarActualizacion(false); }, 4000);
+
+// ---------- compa flotante (servicio nativo Android; ver nativo/) ----------
+const Burbuja = () => window.Capacitor?.Plugins?.Burbuja;
+async function burbujaSincronizar(pedirSiFalta) {
+  const B = Burbuja(); if (!B) return 'nada';
+  const e = await B.estado();
+  if (!MOVIL.burbuja) { if (e.activa) await B.detener(); return 'apagada'; }
+  if (!e.permiso) { if (pedirSiFalta) await B.pedirPermiso(); return 'sin-permiso'; }
+  if (!e.activa) await B.iniciar({ kind: MOVIL.burbujaKind, ahorro: MOVIL.ahorro === 'si' || new URLSearchParams(location.search).get('t') === '1' });
+  return 'activa';
+}
+function burbujaUI(hoja) {
+  const chk = hoja.querySelector('#aj-b'), sel = hoja.querySelector('#aj-b-kind'), txt = hoja.querySelector('#aj-b-txt');
+  chk.checked = !!MOVIL.burbuja; sel.value = MOVIL.burbujaKind;
+  const pinta = (r) => { txt.textContent = r === 'sin-permiso' ? 'Falta un permiso: activa "Mostrar sobre otras apps" para esta app y vuelve aquí.' : r === 'activa' ? 'Flotando. Arrástralo; un toque abre la app.' : 'Se arrastra con el dedo y un toque abre la app. Apagado por omisión.'; };
+  if (!Burbuja()) { chk.disabled = sel.disabled = true; txt.textContent = 'Solo disponible en la app instalada en el teléfono.'; return; }
+  chk.onchange = async () => { MOVIL.burbuja = chk.checked; guardarMovil(); pinta(await burbujaSincronizar(true)); };
+  sel.onchange = async () => { MOVIL.burbujaKind = sel.value; guardarMovil(); if (MOVIL.burbuja) { await Burbuja().detener(); pinta(await burbujaSincronizar(false)); } };
+  hoja.querySelector('#aj-b-bat').onclick = () => Burbuja().ajustesBateria();
+  burbujaSincronizar(false).then(pinta);
+}
+// al volver de la pantalla de permisos, arranca la burbuja si ya se concedió
+document.addEventListener('visibilitychange', () => { if (!document.hidden && MOVIL.burbuja) burbujaSincronizar(false); });
+setTimeout(() => { if (MOVIL.burbuja) burbujaSincronizar(false); }, 3000);

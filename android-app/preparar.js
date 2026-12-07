@@ -12,6 +12,8 @@ require('esbuild').buildSync({
   entryPoints: [path.join(__dirname, 'src', 'puente.js')], bundle: true, define: { __dirname: '"."' }, format: 'iife', minify: true, outfile: path.join(W, 'puente.js'),
   alias: { fs: path.join(__dirname, 'src', 'fs.js'), path: path.join(__dirname, 'src', 'path.js') }, loader: { '.json': 'text' }, logLevel: 'warning'
 });
+fs.mkdirSync(path.join(W, 'burbuja'), { recursive: true });
+fs.copyFileSync(path.join(__dirname, 'src', 'burbuja.html'), path.join(W, 'burbuja', 'burbuja.html'));
 fs.copyFileSync(path.join(__dirname, 'android.css'), path.join(W, 'cuarto', 'android.css'));
 const f = path.join(W, 'cuarto', 'cuarto.html');
 let h = fs.readFileSync(f, 'utf8');

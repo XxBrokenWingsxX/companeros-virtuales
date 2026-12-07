@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../renderer/vendor/three-addons/"}}</script></head><body>
+<canvas id="c"></canvas>
+<script type="module">
+// Compa flotante: un solo compa, 15 fps (10 en ahorro), se congela si la pantalla se apaga o la página se oculta.
+import * as THREE from 'three';
+import { makeCapi, makePeluche } from '../renderer/personajes.js';
+const q = new URLSearchParams(location.search), kind = q.get('k') || 'capi', ahorro = q.get('t') === '1';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), alpha: true, antialias: !ahorro });
+r.setPixelRatio(ahorro ? 1 : Math.min(devicePixelRatio, 2)); r.setClearColor(0, 0); r.setSize(innerWidth, innerHeight, false);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 50); cam.position.set(0, 1.6, 6.2); cam.lookAt(0, 1.0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 1.7)); const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(2, 4, 4); scene.add(sol);
+let pet; try { pet = kind === 'capi' ? makeCapi() : makePeluche(kind); } catch { pet = makePeluche('bolita'); }
+const caja = new THREE.Box3().setFromObject(pet), alto = caja.max.y - caja.min.y || 1; pet.scale.setScalar(2.1 / alto); pet.position.y -= caja.min.y * (2.1 / alto);
+scene.add(pet);
+const hueco = 1000 / (ahorro ? 10 : 15); let ult = 0;
+function cuadro(t) {
+  if (document.hidden) return;
+  setTimeout(() => requestAnimationFrame(cuadro), Math.max(0, hueco - (performance.now() - t)));
+  if (t - ult < hueco - 4) return; ult = t;
+  const s = t / 1000; pet.position.y = Math.abs(Math.sin(s * 2.2)) * .08; pet.rotation.y = Math.sin(s * .8) * .45; pet.rotation.z = Math.sin(s * 1.6) * .05;
+  r.render(scene, cam);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) requestAnimationFrame(cuadro); });
+requestAnimationFrame(cuadro);
+</script></body></html>
