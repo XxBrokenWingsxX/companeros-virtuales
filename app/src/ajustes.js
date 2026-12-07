@@ -30,7 +30,7 @@ function ajustesIniciales() {
     fechas: { disfraces: true, cumple: { dia: 0, mes: 0, nombre: '' }, especiales: [] },
     pomodoro: { trabajo: 25, descanso: 5 },
     // 3.4.0: los compas viven en la PC (cada cosa se puede apagar; 'charla' = poca | normal | mucha)
-    habitat: { migrado: false, activo: true, charla: 'normal', cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60, ventanas: true, apps: true, callarReuniones: true },
+    habitat: { migrado: false, activo: true, charla: 'normal', cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60, ventanas: true, apps: true, callarReuniones: true, ventanasSentarse: true, ventanasAsomarse: true, ventanasEsconderse: true },
     sistema: { bateria: true, cpu: true, descargas: true, avisosCompu: true, fluida: false, tostadora: false, ofrecerOrdenar: true, ultimaOferta: 0 },
     avisos: { mensajes: true, calendario: { activo: false, url: '' } },
     gaming: { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [] },

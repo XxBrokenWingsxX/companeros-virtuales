@@ -150,8 +150,11 @@ class Pet {
     this.onArrive = onArrive;
   }
 
+  // ¿ese punto está en la parte que queda detrás de una ventana? (no se puede tocar)
+  tapado(px, py) { const r = this.recorte; return !!r && (r.lado === 'izq' ? px >= r.v : r.lado === 'der' ? px <= r.v : py >= r.v); }
+
   contains(px, py) {
-    return Math.abs(px - this.x) < this.w * 0.52 && py < this.y + 6 && py > this.y - this.h * 1.12;
+    return Math.abs(px - this.x) < this.w * 0.52 && py < this.y + 6 && py > this.y - this.h * 1.12 && !this.tapado(px, py);
   }
 
   say(text, dur = 2.2, forzar = false) {
@@ -280,7 +283,7 @@ class Pet {
       this.setState('fall'); this.expr = 'worried'; this.say('¡aaah! 😱', 1.2);
       return;
     }
-    this.y = v.y;
+    this.y = v.y + (this.hundido || 0);
   }
   // ¿hay un borde de ventana justo debajo mientras cae? (solo si venía desde arriba)
   plataformaBajo() {
@@ -484,7 +487,9 @@ class Pet {
     // Devuelve escala y balanceo comunes al 2D y al 3D.
     let sx = 1 + this.squash, sy = 1 - this.squash, rot = 0, lift = 0;
     const t = this.t;
-    if (this.state === 'walk' || this.state === 'approach' || this.state === 'carrera') {
+    if (this.sentado && !this.air && this.state === 'idle') {
+      sy += -0.1 + Math.sin(t * 1.6) * 0.012; sx += 0.04; rot = Math.sin(t * 0.9) * 0.035;   // sentadito, meciéndose
+    } else if (this.state === 'walk' || this.state === 'approach' || this.state === 'carrera') {
       sy += Math.abs(Math.sin(this.walkPhase)) * 0.05; sx -= Math.abs(Math.sin(this.walkPhase)) * 0.03;
       rot = Math.sin(this.walkPhase) * 0.09;            // contoneo
       lift = Math.abs(Math.sin(this.walkPhase)) * 4;
