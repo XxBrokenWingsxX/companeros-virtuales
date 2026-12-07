@@ -8,12 +8,14 @@
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
+import { crearVentanasVida } from './ventanas-vida.js';
 const G = 2300;   // misma gravedad que pet.js
 
 export const DEFECTO = {
   activo: true, charla: 'normal',
   cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60,
   ventanas: true, apps: true, callarReuniones: true,
+  ventanasSentarse: true, ventanasAsomarse: true, ventanasEsconderse: true,
 };
 // qué tan seguido hablan: poca = más espaciado, mucha = más seguido
 export const FACTOR_CHARLA = { poca: 2.5, normal: 1, mucha: 0.5 };
@@ -79,6 +81,7 @@ export function crearHabitantes(world, { recordatorio = null } = {}) {
 
   world.habitat = { calor: false, ramLlena: false, discoLleno: false, sinRed: false, uso: 0, silencioHasta: 0, pc: null };
   world.plataformas = [];
+  const vidaVentanas = crearVentanasVida(world, { on, calmado, visibles });
   world.calor = false;
 
   // =====================================================================
@@ -270,7 +273,7 @@ export function crearHabitantes(world, { recordatorio = null } = {}) {
       if (mejor && !p.air) {
         const dx = mejor.x - v.x;
         p.x += dx; if (p.targetX != null) p.targetX += dx;
-        p.sobre = mejor; p.y = mejor.y;
+        p.sobre = mejor; p.y = mejor.y + (p.hundido || 0);
         if (Math.abs(mejor.y - v.y) > 30 && Math.abs(dx) < 4) p.kick(0.25);
       } else if (!mejor) {
         p.sobre = null;
@@ -279,6 +282,7 @@ export function crearHabitantes(world, { recordatorio = null } = {}) {
     }
     if (nuevas.length > world.plataformas.length && !world.pets.some((p) => p.sobre && p.air)) ventanaNuevaT = Date.now();
     world.plataformas = nuevas;
+    vidaVentanas.ventanasCambiaron(nuevas);
   }
 
   function aterrizo(p, r) {
@@ -445,8 +449,9 @@ export function crearHabitantes(world, { recordatorio = null } = {}) {
       if (p.sobre && p.ocupada && !p.air && p.state !== 'walk' && p.state !== 'espera') { p.sobre = null; p.air = true; p.vy = 0; p.vx = 0; }
     }
     if (!on('ventanas') && (world.plataformas.length || world.pets.some((p) => p.sobre))) ventanas([]);
+    vidaVentanas.actualizar(dt);
     sinSuelo += dt;
-    if (sinSuelo >= 1) { sinSuelo = 0; pensarVentanas(); revisarMadrugada(); }
+    if (sinSuelo >= 1) { sinSuelo = 0; pensarVentanas(); vidaVentanas.pensar(); revisarMadrugada(); }
   }
 
   // todo lo que llega desde main por el canal 'habitat'
@@ -463,5 +468,5 @@ export function crearHabitantes(world, { recordatorio = null } = {}) {
     }
   }
 
-  return { mensaje, actualizar, dibujar, bateria, aterrizo, pisoBajo, ventanas, pc, uso, app, encendido, probar, activo: on };
+  return { vidaVentanas, mensaje, actualizar, dibujar, bateria, aterrizo, pisoBajo, ventanas, pc, uso, app, encendido, probar, activo: on };
 }

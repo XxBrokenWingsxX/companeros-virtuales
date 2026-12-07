@@ -765,13 +765,20 @@ function cuadro(now) {
   ctx.clearRect(0, 0, world.W, world.H);
   extras.dibujarProtector(sctx);
   juguetes.dibujarFondo(sctx);
-  for (const p of world.pets) if (!p.oculto) drawShadow(p);
+  for (const p of world.pets) if (!p.oculto && !p.recorte) drawShadow(p);
 
   if (escena3d) { escena3d.sync(world.pets, total); escena3d.render(); }
 
   // las arrastradas van encima de todo
   const order = world.pets.filter((p) => !p.oculto).sort((a, b) => (a.dragged ? 1 : 0) - (b.dragged ? 1 : 0));
-  for (const p of order) if (!(p.sp.is3d && escena3d?.ready(p))) p.draw2D(ctx);
+  for (const p of order) {
+    if (p.sp.is3d && escena3d?.ready(p)) continue;
+    if (!p.recorte) { p.draw2D(ctx); continue; }
+    const r = p.recorte;   // detrás de una ventana: solo se pinta lo que queda a la vista
+    ctx.save(); ctx.beginPath();
+    if (r.lado === 'izq') ctx.rect(0, 0, r.v, world.H); else if (r.lado === 'der') ctx.rect(r.v, 0, world.W - r.v, world.H); else ctx.rect(0, 0, world.W, r.v);
+    ctx.clip(); p.draw2D(ctx); ctx.restore();
+  }
   juguetes.dibujarFrente(ctx);
   juguetes.zonas(hit);
   extras.dibujarNotas(ctx);

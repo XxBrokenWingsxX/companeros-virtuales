@@ -187,6 +187,7 @@ export class Escena3D {
       let o = this.objs.get(p.id);
       if (!o) { o = this.makeObj(p); this.objs.set(p.id, o); }
       o.outer.visible = !p.oculto;
+      o.rec = p.recorte || null;
       if (p.oculto) continue;
 
       const { sx, sy, rot, lift } = p.pose();
@@ -341,7 +342,28 @@ export class Escena3D {
     });
   }
 
-  render() { this.renderer.render(this.scene, this.camera); }
+  // Un compa "detrás" de una ventana se recorta con un plano: se pinta aparte, solo él, con el plano puesto.
+  render() {
+    const r = this.renderer;
+    const cortados = [];
+    for (const o of this.objs.values()) if (o.rec && o.outer.visible) cortados.push(o);
+    if (!cortados.length) { r.render(this.scene, this.camera); return; }
+    for (const o of cortados) o.outer.visible = false;
+    r.render(this.scene, this.camera);
+    const todos = [...this.objs.values()].filter((o) => o.outer.visible);
+    for (const o of todos) o.outer.visible = false;
+    r.autoClear = false;
+    for (const o of cortados) {
+      const { lado, v } = o.rec;
+      r.clippingPlanes = [lado === 'izq' ? new THREE.Plane(new THREE.Vector3(-1, 0, 0), v) : lado === 'der' ? new THREE.Plane(new THREE.Vector3(1, 0, 0), -v) : new THREE.Plane(new THREE.Vector3(0, 1, 0), v)];
+      o.outer.visible = true;
+      r.render(this.scene, this.camera);
+      o.outer.visible = false;
+    }
+    r.clippingPlanes = []; r.autoClear = true;
+    for (const o of todos) o.outer.visible = true;
+    for (const o of cortados) o.outer.visible = true;
+  }
 }
 
 // modo tostadora: las texturas del escaneo se bajan a 1024 al cargarlas (ocupan 4 veces menos video)
