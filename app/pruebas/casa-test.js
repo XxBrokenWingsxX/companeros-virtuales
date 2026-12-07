@@ -9,9 +9,9 @@ const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () =>
 
 let c = C.casa();
 ok('migra los muebles de antes', c.piezas.length === 2 && c.piezas[0].cuarto === 'dormitorio' && c.piezas[1].cuarto === null);
-ok('regalo de mudanza de 60', vida.galletas === 72, vida.galletas);
+ok('regalos de mudanza (60) y de la 3.15 (450)', vida.galletas === 522, vida.galletas);
 ok('solo el dormitorio está abierto', c.cuartos.dormitorio.abierto && !c.cuartos.sala.abierto);
-ok('no se repite el regalo', (C.casa(), vida.galletas === 72));
+ok('no se repite el regalo', (C.casa(), vida.galletas === 522));
 
 // comprar / cuartos cerrados
 vida.galletas = 100;

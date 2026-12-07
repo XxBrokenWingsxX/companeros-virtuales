@@ -94,11 +94,11 @@ function liberar(o) {
 const estiloDe = (tipo, clave) => CAT.estilos[tipo][clave] || Object.values(CAT.estilos[tipo])[0];
 function ponerCuarto() {
   const c = estado.cuartos[actual], pu = puertaDe(actual);
-  const llave = [actual, estado.noche, c.papel, c.piso, ventanasNuevas(), actual === 'jardin' ? pu.lado + (pu.x ?? pu.z) : ''].join('|');   // la cerca del jardín deja hueco donde cae la puerta
+  const llave = [actual, estado.noche, c.papel, c.piso, ventanasNuevas(), arbustosFijos(), actual === 'jardin' ? pu.lado + (pu.x ?? pu.z) : ''].join('|');   // la cerca del jardín deja hueco donde cae la puerta
   if (cuarto && llave === llaveCuarto) return;
   llaveCuarto = llave;
   if (cuarto) { scene.remove(cuarto); liberar(cuarto); }
-  cuarto = crearCuarto(estado.noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas() });
+  cuarto = crearCuarto(estado.noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas(), arbustosFijos: arbustosFijos() });
   scene.add(cuarto);
   const noche = estado.noche;
   hemi.intensity = noche ? 0.55 : actual === 'juegos' ? 0.9 : 1.1;
@@ -144,6 +144,7 @@ function ponerPuerta() {
   const p = puertaDe(actual); colocarPuerta(puertaG, p.lado, p.lado === 'izq' ? p.z : p.x);
 }
 // ---------- la ventana (3.11): varios diseños, se cambia con un clic y se arrastra por la pared ----------
+const arbustosFijos = () => ((propio || estado)?.ajustesCasa || {}).arbustosFijos !== false;
 const ventanasNuevas = () => ((propio || estado)?.ajustesCasa || {}).ventanasNuevas !== false;
 const apilarLibre = () => (estado?.ajustesCasa || {}).apilarLibre !== false;
 const ventanaDe = (id) => {

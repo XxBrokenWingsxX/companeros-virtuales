@@ -171,11 +171,45 @@ const FABRICAS = {
 const cil = (rt, rb, h, m, seg = 8) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
 const ico = (r, m, d = 0) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, d), m);
 const pantallaMat = (c = 0x6fd0ff) => mat(c, { emissive: c, emissiveIntensity: .9 });
+// 3.15: peceras de 3 tamaños con peces chiquitos que nadan (g.userData.animar, sin asignar memoria por frame)
+const esc = (o, x, y, z) => { o.scale.set(x, y, z); return o; };
+function pecera(g, { w, h, d, base, peces }) {
+  g.add(en(caja(w + .1, base, d + .1, mat(0xc98a5a)), 0, base / 2, 0));
+  g.add(en(caja(w, .06, d, mat(0xe8d9a8)), 0, base + .03, 0));   // arenita
+  g.add(en(caja(w, h, d, mat(0x9fd8ff, { transparent: true, opacity: .38, roughness: .1 })), 0, base + h / 2 + .06, 0));
+  g.add(en(caja(w + .08, .05, d + .08, mat(0xf0c391)), 0, base + h + .08, 0));   // tapa
+  const R = (() => { let s = 7 + peces; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })();
+  g.add(en(ico(.1, mat(0x4caf6a)), w * .35, base + .15, -d * .2)); g.add(en(esc(ico(.09, mat(0xff8fab)), 1, .8, 1), -w * .3, base + .12, d * .15));
+  const cols = [0xff9a3c, 0xff6b8b, 0xffd23f, 0x6fb8ff, 0x7c5cff, 0x3ecf8e], nad = [];
+  for (let i = 0; i < peces; i++) {
+    const f = new THREE.Group(), c = mat(cols[i % cols.length]), tam = .55 + R() * .45;
+    f.add(esc(ico(.07, c, 1), 1.5, 1, .7)); const cola = new THREE.Mesh(new THREE.ConeGeometry(.045, .09, 3), c); cola.rotation.z = Math.PI / 2; f.add(en(cola, -.12, 0, 0));
+    f.add(en(ico(.012, mat(0x2d2438)), .08, .02, .04)); f.scale.setScalar(tam); g.add(f);
+    nad.push({ f, cola, rx: (w - .3) / 2 * (.5 + R() * .5), y: base + .2 + R() * (h - .3), z: (R() * 2 - 1) * (d / 2 - .2), v: .0005 + R() * .0006, ph: R() * 6.28 });
+  }
+  g.userData.animar = (t) => {
+    for (const p of nad) {
+      const a = t * p.v + p.ph, x = Math.sin(a) * p.rx;
+      p.f.position.set(x, p.y + Math.sin(a * 2.3) * .04, p.z + Math.cos(a) * .05);
+      p.f.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI;   // mira hacia donde va
+      p.cola.rotation.y = Math.sin(t * .012 + p.ph) * .5;
+    }
+  };
+  g.userData.animar(0);
+}
 Object.assign(FABRICAS, {
   nido(g) {
+    // 3.15: más chico (1.0) y ya no está vacío: tres huevitos y un pollito
     const paja = mat(0xd9a45a, { roughness: 1 }), tela = mat(0xffd7e0, { roughness: 1 });
-    const aro = new THREE.Mesh(new THREE.TorusGeometry(.66, .2, 6, 12), paja); aro.rotation.x = Math.PI / 2; g.add(en(aro, 0, .22, 0));
-    g.add(en(cil(.62, .55, .14, tela, 12), 0, .16, 0));
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(.4, .14, 6, 12), paja); aro.rotation.x = Math.PI / 2; g.add(en(aro, 0, .16, 0));
+    g.add(en(cil(.4, .36, .1, tela, 12), 0, .12, 0));
+    const hue = [0xfff3d6, 0xcfeaff, 0xffd9e8];
+    [[-.14, .1], [.15, .06], [.0, -.17]].forEach(([x, z], i) => { const h = ico(.1, mat(hue[i], { roughness: .6 }), 1); h.scale.set(.85, 1.15, .85); g.add(en(h, x, .26, z)); });
+    const am = mat(0xffd84a), pollo = new THREE.Group();   // pollito asomando
+    pollo.add(en(ico(.11, am, 1), 0, 0, 0)); pollo.add(en(ico(.075, am, 1), 0, .1, .05));
+    pollo.add(en(new THREE.Mesh(new THREE.ConeGeometry(.025, .05, 4), mat(0xff9a3c)), 0, .1, .13).rotateX(Math.PI / 2));
+    for (const x of [-.03, .03]) pollo.add(en(ico(.012, mat(0x2d2438)), x, .13, .1));
+    g.add(en(pollo, .0, .3, .06));
   },
   closet(g) {
     const m = mat(0xc9a27a), p = mat(0xe3c9a6), n = mat(0x6b5b7a);
@@ -237,12 +271,9 @@ Object.assign(FABRICAS, {
     g.add(en(planita(2.6, .03, .03, mat(0xf7f0ea)), 0, .2, 0));
     for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(.17, .38, 3), mat(cols[i % cols.length])); b.rotation.z = Math.PI; g.add(en(b, -1.1 + i * .37, .0 - Math.sin(i / 6 * Math.PI) * .08, .02)); }
   },
-  pecera(g) {
-    g.add(en(caja(1.1, .4, .8, mat(0xc98a5a)), 0, .2, 0));
-    g.add(en(caja(1.0, .7, .7, mat(0x9fd8ff, { transparent: true, opacity: .45, roughness: .1 })), 0, .75, 0));
-    g.add(en(new THREE.Mesh(new THREE.ConeGeometry(.12, .3, 4), mat(0xff9a3c)), .1, .8, 0)); g.add(en(new THREE.Mesh(new THREE.ConeGeometry(.1, .25, 4), mat(0xff6b8b)), -.2, .65, .1));
-    g.add(en(ico(.12, mat(0x4caf6a)), .35, .5, -.2));
-  },
+  pecera(g) { pecera(g, { w: 1.1, h: .6, d: .8, base: .4, peces: 2 }); },
+  'pecera-mediana'(g) { pecera(g, { w: 1.7, h: .8, d: .8, base: .55, peces: 4 }); },
+  'pecera-grande'(g) { pecera(g, { w: 2.5, h: 1.1, d: .9, base: .7, peces: 7 }); },
   jarron(g) { g.add(en(cil(.18, .12, .4, mat(0x7c5cff), 8), 0, .2, 0)); for (const [x, c] of [[-.05, 0xff6b8b], [.06, 0xffd23f]]) g.add(en(ico(.08, mat(c)), x, .5, 0)); },
   plantita(g) {
     g.add(en(cil(.16, .12, .22, mat(0xe2725b), 8), 0, .11, 0));
@@ -442,7 +473,7 @@ export function crearCuarto(noche, op = {}) {
     g.add(en(planita(10, .07, .05, n1), 0, 4.1, -3.47)); g.add(en(planita(10, .07, .05, n2), 0, 3.95, -3.47));
     g.add(en(planita(.05, .07, 7, n1), -4.98, 4.1, 0));
   }
-  const extra = CUARTOS_EXTRA[tipo]?.(g, noche, puerta) || {};
+  const extra = CUARTOS_EXTRA[tipo]?.(g, noche, puerta, { arbustosFijos: op.arbustosFijos }) || {};
   // ventana en la pared izquierda
   g.userData.sinVentana = !!extra.sinVentana;
   if (!extra.sinVentana && !op.ventanaMovible) {
