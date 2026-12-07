@@ -10,7 +10,7 @@ h2 { font-size: 13px; margin: 14px 0 6px; color: var(--suave); text-transform: u
 h3 { font-size: 14px; margin: 0; }
 .galletas { font-size: 17px; margin: 0 0 8px; }
 .pista { color: var(--suave); font-size: 13px; margin: 4px 0 8px; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: var(--tarjeta); }
 li .emo { font-size: 20px; width: 26px; text-align: center; }
 li .nom { flex: 1; font-weight: 600; min-width: 0; }
@@ -35,14 +35,19 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #herramientas { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); background: white; border-radius: 16px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(90, 50, 60, .15); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 94%; }
 #sel-nombre { font-weight: 700; padding: 0 6px; }
 #ayuda { position: absolute; left: 12px; bottom: 12px; margin: 0; font-size: 12px; color: var(--suave); background: rgba(255, 255, 255, .8); padding: 4px 10px; border-radius: 10px; }
-#plano { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-#plano button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: var(--tarjeta); font-size: 13px; }
+#plano { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
+#plano button { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 4px 2px; line-height: 1.15; background: var(--tarjeta); font-size: 13px; }
 #plano button.actual { outline: 2px solid var(--rosa); }
-#plano button .emo { font-size: 22px; }
-#plano button .gente { min-height: 18px; font-size: 14px; }
+#plano button .emo { font-size: 18px; }
+#plano button .n { font-size: 12px; }
+#plano button .gente { min-height: 14px; font-size: 12px; }
 #pestanas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
 #pestanas button { font-size: 13px; padding: 6px 4px; }
 #pestanas button.activa { background: var(--rosa); color: white; }
+#buscador { position: sticky; top: 0; z-index: 2; background: var(--fondo, #fff7f0); padding-bottom: 6px; margin-bottom: 4px; }
+#buscador #q { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 10px; border: 1px solid #e3cdbd; font-size: 13px; }
+#filtros { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; color: var(--suave); }
+#filtros select { font-size: 12px; border-radius: 8px; padding: 2px 4px; }
 #chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 #chips button { padding: 3px 9px; font-size: 12px; }
 #chips button.activa { background: var(--rosa); color: white; }

@@ -97,12 +97,46 @@ function estanque(g) {
   const loto = new THREE.Group(); const rosa = mat(0xffb3d1);
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; loto.add(en(esc(rot(ico(.1, rosa), 0, 0, Math.cos(a) * .7), 1, .8, .55), Math.cos(a) * .08, .06, Math.sin(a) * .08)); }
   loto.add(en(ico(.05, mat(0xffd23f)), 0, .08, 0)); g.add(en(loto, .3, .17, -.25));
-  // ranita
-  const verde = mat(0x6fcf6a), rana = new THREE.Group();
-  rana.add(en(esc(ico(.14, verde, 1), 1, .8, 1.15), 0, .12, 0));
-  for (const s of [-1, 1]) { rana.add(en(ico(.06, verde), s * .07, .27, .1)); rana.add(en(ico(.03, mat(0x2d2438)), s * .07, .3, .15)); rana.add(en(esc(ico(.07, verde), 1, .6, 1.3), s * .13, .05, -.08)); }
-  rana.add(en(esc(ico(.05, mat(0xff8fab)), 1.8, .3, .4), 0, .08, .16));
-  g.add(en(rot(rana, 0, -.6, 0), -.5, .26, -.76));
+  // ranita (3.16: más detallada, respira, parpadea y salta entre las hojas; cuarto.js la deja quieta si el ajuste casa.ranaViva está apagado)
+  const verde = mat(0x6fcf6a), verdeO = mat(0x4fae52), panza = mat(0xe9f7c8), rana = new THREE.Group(), cuerpo = new THREE.Group();
+  const ojos = [], garganta = en(esc(ico(.07, panza, 1), 1.1, .8, 1), 0, .1, .1);
+  cuerpo.add(en(esc(ico(.14, verde, 1), 1, .8, 1.15), 0, .12, 0), en(esc(ico(.1, panza, 1), 1, .55, 1), 0, .07, .06), garganta);
+  cuerpo.add(en(esc(ico(.09, verde, 1), 1.25, .8, 1), 0, .2, .13));                                    // cabeza
+  for (const s of [-1, 1]) {
+    cuerpo.add(en(ico(.055, verde), s * .075, .28, .12));                                              // bultito del ojo
+    const ojo = new THREE.Group(); ojo.add(esc(ico(.04, mat(0xfff6c9)), 1, 1, 1), en(ico(.022, mat(0x2d2438)), 0, 0, .028));
+    const parpado = en(esc(ico(.045, verde), 1, .1, 1), 0, .03, 0); ojo.add(parpado); ojo.position.set(s * .075, .305, .13); cuerpo.add(ojo); ojos.push({ ojo, parpado });
+    cuerpo.add(en(rot(esc(ico(.065, verdeO), 1, .55, 1.5), 0, s * -.3, 0), s * .13, .05, -.07));          // pata de atrás doblada
+    cuerpo.add(en(esc(ico(.04, verdeO), .8, .6, 1.4), s * .13, .03, -.17));                                // pie
+    cuerpo.add(en(rot(esc(ico(.035, verdeO), .7, .5, 1.5), 0, s * .25, 0), s * .08, .035, .2));          // patita de adelante
+    cuerpo.add(en(ico(.012, mat(0xe9967a)), s * .035, .22, .205));                                       // fosita de la nariz
+  }
+  cuerpo.add(en(esc(ico(.05, mat(0xff8fab)), 1.8, .25, .4), 0, .15, .21));                              // boquita
+  rana.add(cuerpo);
+  const hoja2 = en(cil(.2, .2, .025, mat(0x5cbf6e), 9), 0, .02, 0); rana.add(hoja2);                      // hojita de lirio bajo la rana
+  const POS = [[-.5, -.7], [-.55, .25], [.05, .5], [.7, -.35]];   // dentro del charco, lejos del loto (.3, -.25)
+  rana.position.set(POS[0][0], .24, POS[0][1]); rana.rotation.y = -.6; g.add(rana);
+  let pi = 0, salto = null;
+  const onda = new THREE.Mesh(new THREE.RingGeometry(.1, .13, 14), agua(0xdff6ff, { transparent: true, opacity: 0 })); onda.rotation.x = -Math.PI / 2; onda.position.y = .13; g.add(onda); const ondita = onda;
+  g.userData.animar = (t, o = {}) => {
+    if (o.ranaViva === false) { rana.position.y = .24; cuerpo.position.y = 0; cuerpo.scale.set(1, 1, 1); for (const e of ojos) e.parpado.scale.y = .1; ondita.material.opacity = 0; return; }
+    const seg = t / 1000;
+    // saltito cada ~5 s a otro lugar del estanque
+    const ciclo = Math.floor(seg / 5), fase = seg % 5;
+    if (!salto && fase < .05 && ciclo !== (g.userData.cicloRana ?? -1)) { g.userData.cicloRana = ciclo; const n = (pi + 1 + (ciclo % 3)) % POS.length; salto = { a: [rana.position.x, rana.position.z], b: [POS[n][0], POS[n][1]], t0: seg }; pi = n; }
+    if (salto) {
+      const f = Math.min(1, (seg - salto.t0) / .7);
+      rana.position.x = salto.a[0] + (salto.b[0] - salto.a[0]) * f; rana.position.z = salto.a[1] + (salto.b[1] - salto.a[1]) * f;
+      rana.position.y = .24 + Math.sin(f * Math.PI) * .32; rana.rotation.y = Math.atan2(salto.b[0] - salto.a[0], salto.b[1] - salto.a[1]);
+      cuerpo.scale.set(1, 1 + Math.sin(f * Math.PI) * .12, 1 - Math.sin(f * Math.PI) * .08);
+      if (f >= 1) { ondita.position.set(rana.position.x, .13, rana.position.z); ondita.userData.t0 = seg; salto = null; }
+    } else { rana.position.y = .24; cuerpo.scale.set(1, 1, 1); }
+    // respira (la garganta se infla) y parpadea cada ~3 s
+    garganta.scale.set(1.1 + Math.sin(seg * 3.2) * .12, .8 + Math.sin(seg * 3.2) * .15, 1);
+    const cerrado = (seg % 3.1) < .12; for (const e of ojos) e.parpado.scale.y = cerrado ? 1.1 : .1;
+    // ondita que se abre al caer
+    const dt = seg - (ondita.userData.t0 ?? -9); ondita.material.opacity = dt >= 0 && dt < 1.2 ? .7 * (1 - dt / 1.2) : 0; ondita.scale.setScalar(1 + Math.max(0, dt) * 2.2);
+  };
   // juncos
   for (const [x, z, h] of [[.95, -.6, .7], [1.05, -.45, .55], [.85, -.45, .62]]) {
     g.add(en(cil(.015, .02, h, mat(0x5aa65a), 5), x, h / 2, z)); g.add(en(esc(ico(.05, mat(0x8a5a3c)), 1, 2, 1), x, h + .02, z));

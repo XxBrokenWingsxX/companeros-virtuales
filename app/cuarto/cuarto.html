@@ -43,6 +43,13 @@
       <button data-p="galletas">🍪 Galletas</button>
     </div>
     <section id="p-tienda">
+      <div id="buscador" class="oculto">
+        <input id="q" type="search" placeholder="🔎 Busca: «algo para dormir»…" autocomplete="off" spellcheck="false" aria-label="Buscar en la tienda">
+        <div id="filtros">
+          <label><input type="checkbox" id="f-pagable"> Solo lo que me alcanza</label>
+          <select id="f-orden" aria-label="Ordenar"><option value="">Orden: normal</option><option value="barato">Más barato primero</option><option value="caro">Más caro primero</option><option value="nombre">A → Z</option></select>
+        </div>
+      </div>
       <div id="chips"></div>
       <ul id="tienda"></ul>
     </section>
