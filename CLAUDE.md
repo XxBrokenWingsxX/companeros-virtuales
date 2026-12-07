@@ -21,6 +21,7 @@ Reglas que no se saltan:
 Herramientas para desarrollar (usa esto en vez de escribir a mano lo repetitivo):
 - Nuevo accesorio / ajuste apagable / mueble / minijuego de puzles: `cv nuevo accesorio|ajuste|mueble|juego …` (registra en todos los lugares, genera la prueba y corre `cv chequeo`).
 - Pensar en estructura: `cv mapa` (dependencias, ciclos, IPC, quién lee cada ajuste). Úsalo antes de refactorizar o cuando un archivo pase de ~1000 líneas.
+- Ubicar código sin leer archivos enteros: `cv grafo def|callers|callees|importers|outline X` (graphify local, sin LLM). Ver el repo entero comprimido: `cv repomix [--tokens]`. El plugin ponytail (modo lite) lo activa `.claude/settings.json`; `/ponytail off` lo apaga.
 - Un log de la PC de David o de su esposa: `cv diagnostico app.log`.
 
 Hooks (`.claude/settings.json`, se cargan al iniciar la sesión): corren `cv estado` al empezar, `cv chequeo` tras editar `app/`, bloquean el merge sin `--ok-de-david`,
