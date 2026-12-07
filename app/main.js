@@ -22,6 +22,8 @@ const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos } = require('./src/avisos');
 const { crearCalendario } = require('./src/calendario');
 const ordenar = require('./src/ordenar');
+const guardian = require('./src/guardian');
+const capturas = require('./src/captura');
 const { crearEstadisticas } = require('./src/estadisticas');
 const { crearDiario } = require('./src/diario');
 const { crearVisitas } = require('./src/visitas');
@@ -653,7 +655,24 @@ function alDescargar(d) {
   if (A().sistema.ofrecerOrdenar && Date.now() - (A().sistema.ultimaOferta || 0) > 3 * 86400000) {
     if (ordenar.sueltos(app.getPath('downloads')) >= 20) { ofrecer = true; A().sistema.ultimaOferta = Date.now(); ajustes.guardar(); }
   }
-  send('descarga', { ...d, ofrecer });
+  // guardián: una vez por semana, si hay varios duplicados o instaladores viejos, avisa (el panel pregunta y todo va a la Papelera)
+  let ofrecerGuardian = false;
+  if (A().escritorio?.guardian && Date.now() - (A().sistema.ultimaOfertaGuardian || 0) > 7 * 86400000) {
+    try { if (guardian.analizar(app.getPath('downloads')).length >= 3) { ofrecerGuardian = true; A().sistema.ultimaOfertaGuardian = Date.now(); ajustes.guardar(); } } catch (e) { log('guardián:', e.message); }
+  }
+  send('descarga', { ...d, ofrecer, ofrecerGuardian });
+}
+// captura de pantalla: los compas posan (solo se mira si hay una imagen en el portapapeles o un archivo nuevo, nunca su contenido)
+function vigilarCapturas() {
+  const alCapturar = (origen) => {
+    if (!A().escritorio?.posar || ocupado() || escondidos || !ventanaVisible()) return;
+    log('captura de pantalla (' + origen + '): a posar');
+    send('captura', { origen });
+  };
+  const det = capturas.crearDetector(alCapturar);
+  const id = setInterval(() => { if (A().escritorio?.posar) { try { det.portapapeles(clipboard.availableFormats()); } catch {} } }, 1500);
+  const stop = capturas.vigilarCarpeta(path.join(app.getPath('pictures'), 'Screenshots'), () => det.archivo());
+  return () => { clearInterval(id); stop(); };
 }
 
 function recordar(r) {
@@ -987,6 +1006,13 @@ function registrarIPC() {
     return r;
   });
   ipcMain.handle('descargas:deshacer', () => { const r = ordenar.deshacer(app.getPath('downloads'), deshacerOrden()); log('deshacer orden:', JSON.stringify(r)); return r; });
+  ipcMain.handle('guardian:plan', () => { const plan = guardian.analizar(app.getPath('downloads')); return { plan: plan.slice(0, 200), total: plan.length, bytes: plan.reduce((s, p) => s + p.tam, 0) }; });
+  ipcMain.handle('guardian:limpiar', async (_e, nombres) => {
+    if (!Array.isArray(nombres)) return { enviados: 0, fallos: [], bytes: 0 };
+    const r = await guardian.limpiar(app.getPath('downloads'), nombres.map(String), (ruta) => shell.trashItem(ruta));
+    log('guardián: a la Papelera', r.enviados, 'fallos', r.fallos.length);
+    return r;
+  });
   ipcMain.handle('descargas:abrir', () => shell.openPath(app.getPath('downloads')));
   // cuartito
   const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
@@ -1142,6 +1168,7 @@ app.whenReady().then(() => {
     const idGaming = setInterval(() => gaming?.tic().catch((e) => log('gaming tic', e.message)), 5000);
     paradas.push(() => clearInterval(idGaming));
     paradas.push(vigilarDescargas(app.getPath('downloads'), alDescargar));
+    paradas.push(vigilarCapturas());
     paradas.push(vigia('ventanas', (d) => mensajesNuevos(d.titulos)));
     calendario.refrescar();
     clima = vigilarClima(() => A().clima, (c) => { send('clima', c); aPanel('clima', c); });

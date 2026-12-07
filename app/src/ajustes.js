@@ -31,7 +31,7 @@ function ajustesIniciales() {
     pomodoro: { trabajo: 25, descanso: 5 },
     // 3.4.0: los compas viven en la PC (cada cosa se puede apagar; 'charla' = poca | normal | mucha)
     habitat: { migrado: false, activo: true, charla: 'normal', cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60, ventanas: true, apps: true, callarReuniones: true },
-    sistema: { bateria: true, cpu: true, descargas: true, avisosCompu: true, fluida: false, tostadora: false, ofrecerOrdenar: true, ultimaOferta: 0 },
+    sistema: { bateria: true, cpu: true, descargas: true, avisosCompu: true, fluida: false, tostadora: false, ofrecerOrdenar: true, ultimaOferta: 0, ultimaOfertaGuardian: 0 },
     avisos: { mensajes: true, calendario: { activo: false, url: '' } },
     gaming: { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [] },
     clima: { activo: false, atuendos: true, ciudad: '', lat: null, lon: null, nombreLugar: '', sinLentes: true },
@@ -41,6 +41,7 @@ function ajustesIniciales() {
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00' },
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
     casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true },
+    escritorio: { guardian: true, iconos: true, posar: true },
     notas: [],
   };
 }
