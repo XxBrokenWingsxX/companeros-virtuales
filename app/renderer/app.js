@@ -12,6 +12,7 @@ import { crearRitmo } from './ritmo.js';
 import { crearIA } from './ia.js';
 import { crearVida } from './vida.js';
 import { crearHabitantes } from './habitantes.js';
+import { crearEscritorioVivo } from './escritorio-vivo.js';
 
 // Fuera de Electron (pruebas en navegador) usamos un "escritorio" falso
 const desk = window.desk || {
@@ -83,6 +84,8 @@ const redVisual = crearRedVisual(world);
 const extras = crearExtras(world);
 const habitantes = crearHabitantes(world, { recordatorio: extras.recordatorio });
 world.habitantes = habitantes;
+const escritorioVivo = crearEscritorioVivo(world);
+world.escritorioVivo = escritorioVivo;
 const ritmo = crearRitmo(world);
 const ia = crearIA(world);
 world.ia = ia;
@@ -218,6 +221,7 @@ desk.onCommand((cmd, arg) => {
     case 'pomodoro': extras.pomodoro(arg); break;
     case 'cpu': if (habitantes.activo('cuerpo')) { const d = world.habitat.pc || {}; habitantes.pc({ cpu: arg, ram: d.ram || 0, disco: d.disco || 0 }); } else extras.cpu(arg); break;
     case 'habitat': habitantes.mensaje(arg); break;
+    case 'captura': escritorioVivo.posar(); break;
     case 'descarga': extras.descarga(arg); break;
     case 'mensaje': extras.mensaje(arg); break;
     case 'ordenado': extras.ordenado(arg); break;
@@ -654,7 +658,7 @@ function actualizarMundo(dt) {
   juegos.actualizar(dt);
   puzles.actualizar(dt);
   redVisual.actualizar(dt);
-  if (world.listo) { extras.actualizar(dt); habitantes.actualizar(dt); }
+  if (world.listo) { extras.actualizar(dt); habitantes.actualizar(dt); escritorioVivo.actualizar(dt); }
   ritmo.actualizar(dt);
   if (world.listo) vidaMod.actualizar(dt);
   updateParticles(dt);
@@ -761,13 +765,20 @@ function cuadro(now) {
   ctx.clearRect(0, 0, world.W, world.H);
   extras.dibujarProtector(sctx);
   juguetes.dibujarFondo(sctx);
-  for (const p of world.pets) if (!p.oculto) drawShadow(p);
+  for (const p of world.pets) if (!p.oculto && !p.recorte) drawShadow(p);
 
   if (escena3d) { escena3d.sync(world.pets, total); escena3d.render(); }
 
   // las arrastradas van encima de todo
   const order = world.pets.filter((p) => !p.oculto).sort((a, b) => (a.dragged ? 1 : 0) - (b.dragged ? 1 : 0));
-  for (const p of order) if (!(p.sp.is3d && escena3d?.ready(p))) p.draw2D(ctx);
+  for (const p of order) {
+    if (p.sp.is3d && escena3d?.ready(p)) continue;
+    if (!p.recorte) { p.draw2D(ctx); continue; }
+    const r = p.recorte;   // detrás de una ventana: solo se pinta lo que queda a la vista
+    ctx.save(); ctx.beginPath();
+    if (r.lado === 'izq') ctx.rect(0, 0, r.v, world.H); else if (r.lado === 'der') ctx.rect(r.v, 0, world.W - r.v, world.H); else ctx.rect(0, 0, world.W, r.v);
+    ctx.clip(); p.draw2D(ctx); ctx.restore();
+  }
   juguetes.dibujarFrente(ctx);
   juguetes.zonas(hit);
   extras.dibujarNotas(ctx);
