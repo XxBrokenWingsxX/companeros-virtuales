@@ -12,6 +12,13 @@ const J = JSON.stringify;
   ok(J(leerTitulo('• Discord | #general | Amigos')) === J({ app: 'Discord', n: 1 }), 'Discord con puntito');
   ok(J(leerTitulo('#general | Amigos - Discord')) === J({ app: 'Discord', n: 0 }), 'Discord de escritorio');
   ok(J(leerTitulo('Telegram (2)')) === J({ app: 'Telegram', n: 2 }), 'Telegram con contador al final');
+  // títulos reales vistos en la PC de David (7/12, nombres cambiados por X)
+  ok(J(leerTitulo('Telegram (1)')) === J({ app: 'Telegram', n: 1 }), 'real: Telegram de escritorio');
+  ok(J(leerTitulo('(6) WhatsApp')) === J({ app: 'WhatsApp', n: 6 }), 'real: WhatsApp de escritorio (ventana webview)');
+  ok(J(leerTitulo('X - Discord')) === J({ app: 'Discord', n: 0 }), 'real: Discord de escritorio no pone contador (límite conocido)');
+  const dosVentanas = crearAvisos({ calma: 0 });
+  dosVentanas.ver(['WhatsApp', '(2) WhatsApp']);
+  ok(J(dosVentanas.ver(['WhatsApp', '(6) WhatsApp'])) === J(['WhatsApp']), 'real: WhatsApp con dos ventanas usa el contador mayor');
   ok(leerTitulo('Trucos de WhatsApp que no conocías - YouTube - Google Chrome') === null, 'un video que habla de WhatsApp no cuenta');
   const av = crearAvisos({ calma: 0 });
   ok(av.ver(['(5) WhatsApp - Google Chrome']).length === 0, 'la primera vez solo toma nota (no avisa lo viejo)');

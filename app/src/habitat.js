@@ -54,10 +54,10 @@ function discoPrincipal(discos, unidad = (process.env.SystemDrive || 'C:').toUpp
   return d ? d.pct : 0;
 }
 
-const DEFECTO = { activo: true, charla: 'normal', cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60, ventanas: true, apps: true, callarReuniones: true };
+const DEFECTO = { activo: true, charla: 'normal', cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60, ventanas: true, apps: true, callarReuniones: true, ventanasSentarse: true, ventanasAsomarse: true, ventanasEsconderse: true };
 const habitat = (a) => ({ ...DEFECTO, ...(a?.habitat || {}) });
 // el modo tostadora (PC lenta) apaga lo decorativo: mirar ventanas, comentar apps y el cuerpo que suda con el CPU
-const DECORATIVAS = new Set(['ventanas', 'apps', 'cuerpo']);
+const DECORATIVAS = new Set(['ventanas', 'apps', 'cuerpo', 'ventanasAsomarse', 'ventanasEsconderse']);
 const activa = (a, k) => { const h = habitat(a); if (a?.sistema?.tostadora && DECORATIVAS.has(k)) return false; return h.activo !== false && h[k] !== false; };
 
 // Lo que ya tenía configurado en versiones anteriores pasa a las opciones nuevas (una sola vez).

@@ -168,6 +168,7 @@ export function crearExtras(world) {
         q.carga = null; q.ocupada = false;
         // ya hay muchas cosas sueltas en Descargas: ofrece ordenarlas (pero solo si le dices que sí, en el panel)
         if (d.ofrecer) recordatorio({ texto: '¿Te ordeno tus Descargas? 📂', tipo: 'ordenar', abrir: 'compu' });
+        else if (d.ofrecerGuardian) recordatorio({ texto: 'Tus Descargas tienen cosas repetidas 🧹 ¿las vemos?', tipo: 'ordenar', abrir: 'compu' });
       }, 4500);
     }, 1.5);
   }

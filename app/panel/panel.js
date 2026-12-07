@@ -123,6 +123,7 @@ $$('[data-probar]').forEach((b) => b.addEventListener('click', () => { app.accio
 
 // ---------- barra rápida ----------
 function pintarRapidas() {
+  const rf = $('#ritmo-fuente'); if (rf) rf.textContent = estado.ritmoFuente === 'real' ? '· ahora: ritmo real 🎵' : estado.ritmoFuente === 'estimado' ? '· ahora: ritmo estimado' : '';
   $('#btn-esconder').textContent = estado.escondidos ? '👀 Mostrar a todos' : '🙈 Esconder a todos';
   const dnd = estado.noMolestar?.manual || estado.noMolestar?.horario;
   $('#btn-dnd').classList.toggle('on', !!A?.noMolestar.manual);
@@ -470,7 +471,7 @@ $('#btn-nota').onclick = () => {
 
 // ---------- Mi compu ----------
 const GB = (b) => (b / 1e9).toFixed(b >= 1e10 ? 0 : 1) + ' GB';
-const tamBonito = (b) => (b >= 1e9 ? GB(b) : Math.round(b / 1e6) + ' MB');
+const tamBonito = (b) => (b >= 1e9 ? GB(b) : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
 const barra = (el, pct) => { el.style.width = pct + '%'; el.className = pct >= 90 ? 'lleno' : pct >= 75 ? 'alto' : ''; };
 let compu = null, revisando = false;
 async function revisarCompu(completo) {
@@ -573,6 +574,26 @@ $('#btn-ordenar-deshacer').onclick = () => confirmar('↩️ Deshacer el orden',
   pintarOrden();
 });
 $('#btn-descargas-abrir').onclick = () => app.descargas.abrir();
+
+// ---------- Guardián de Descargas: duplicados e instaladores viejos (siempre preguntando; todo va a la Papelera) ----------
+$('#btn-guardian-ver').onclick = async () => {
+  const d = await app.guardian.plan();
+  $('#guardian-estado').textContent = d.total ? `${d.total} sugerencia${d.total === 1 ? '' : 's'}` : 'Nada que limpiar ✨';
+  if (!d.total) { aviso('No encontré duplicados ni instaladores viejos ✨'); return; }
+  const marcas = d.plan.map((p) => h('input', { type: 'checkbox', checked: true }));
+  const filas = d.plan.map((p, i) => h('li', {}, marcas[i], h('span', { class: 'relleno' }, h('b', {}, p.nombre), h('br'), h('small', { class: 'pista' }, `${p.motivo === 'duplicado' ? '👯 Duplicado' : '💿 Instalador'} · ${p.detalle} · ${tamBonito(p.tam)}`))));
+  abrirModal(h('h2', {}, '🧹 Cosas que sobran en Descargas'),
+    h('p', {}, `Marca lo que quieras mandar a la Papelera (${tamBonito(d.bytes)} en total). No se borra nada para siempre: lo puedes sacar de la Papelera cuando quieras.`),
+    h('ul', { class: 'lista compacta' }, filas),
+    h('div', { class: 'pie' }, h('div', { style: 'flex:1' }),
+      h('button', { class: 'suave', onclick: cerrarModal }, 'Mejor no'),
+      h('button', { class: 'primario', onclick: async (e) => {
+        e.target.disabled = true;
+        const r = await app.guardian.limpiar(d.plan.filter((_p, i) => marcas[i].checked).map((p) => p.nombre));
+        cerrarModal();
+        aviso(r.enviados ? `🗑️ ${r.enviados} archivo${r.enviados === 1 ? '' : 's'} en la Papelera (${tamBonito(r.bytes)})${r.fallos.length ? ` · ${r.fallos.length} estaban abiertos y se quedaron` : ''}` : 'No mandé nada a la Papelera 🤔');
+      } }, 'Mandar a la Papelera')));
+};
 
 // ---------- Diario de pareja ----------
 let diarioFoto = null;
