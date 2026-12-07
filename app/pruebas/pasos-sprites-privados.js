@@ -2,7 +2,11 @@
 module.exports = async (ctx) => {
   const t = require('./lib')(ctx);
   const { execSync } = require('child_process');
-  const rastreados = execSync('git ls-files', { cwd: require('path').join(__dirname, '..', '..'), encoding: 'utf8' }).split('\n');
+  const path = require('path'), fs = require('fs');
+  const raiz = path.join(__dirname, '..', '..');
+  let rastreados;
+  try { rastreados = execSync('git ls-files', { cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n'); }
+  catch { rastreados = []; const ver = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === 'node_modules' || e.name === '.git') continue; const r = path.join(d, e.name); e.isDirectory() ? ver(r) : rastreados.push(path.relative(raiz, r).replace(/\\/g, '/')); } }; ver(raiz); }   // sin git: se revisa el árbol de archivos
   t.ok('ningún sprite de David/Lizbeth está en git', !rastreados.some((f) => /(david|lizbeth)-.*\.(png|json)$/i.test(f) || /hojas_sprites|modelos-privados/i.test(f)));
   const { normalizar } = require('../src/modelos');
   const m = normalizar({ nombre: 'x', tipo: 'sprite', hoja: { cw: 100, ch: 200, n: 11, anim: { quieto: [0], respira: [1], parpadeo: [10] } } });
