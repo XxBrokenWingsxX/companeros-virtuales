@@ -122,7 +122,7 @@ function radioEn(model, y, cx, cz, banda, pct = .9) {
 
 // los gorros grandes reemplazan el casco/boina propio; lo chiquito (moño, flor, corazón, corona) y los lentes se llevan con él puesto
 export const QUITA_CASCO = new Set(['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera']);
-export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera']);
+export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera', 'orejitasGato']);
 
 const FABRICAS = {
   // gorrito tejido con pompón
@@ -363,6 +363,19 @@ const FABRICAS = {
     const palo = mesh(new THREE.CylinderGeometry(r * .025, r * .025, ch * .9, 5), mat(0x8a6a4a)); palo.position.y = ch * .84; g.add(palo);
     g.position.set(cuerpo.max.x * .55, 0, (cuerpo.min.z + cuerpo.max.z) / 2 + cw * .15);
     g.rotation.z = -.12;
+  },
+  // 🐱 Orejitas de gato: diadema lila con dos orejitas puntiudas (por dentro rosita)
+  orejitasGato(g, { W, cx, cz, top }) {
+    const r = W * .36, lila = mat(0xb79be8, { roughness: .45 }), rosa = mat(0xffb3d1, { roughness: .6 });
+    const ang = 1.0, aro = mesh(new THREE.TorusGeometry(r, r * .08, 6, 16, ang * 2), lila); aro.rotation.z = Math.PI / 2 - ang; g.add(aro);   // diadema que llega justo a las orejas
+    for (const lado of [-1, 1]) {
+      const o = new THREE.Group();
+      const ext = mesh(new THREE.ConeGeometry(r * .3, r * .6, 4), lila), int = mesh(new THREE.ConeGeometry(r * .17, r * .42, 4), rosa);
+      int.position.set(0, -r * .03, r * .1); o.add(ext, int);
+      o.position.set(lado * r * Math.sin(ang), r * Math.cos(ang) + r * .26, 0); o.rotation.z = -lado * .18;
+      g.add(o);
+    }
+    g.position.set(cx, top - r * .62, cz);
   },
 };
 

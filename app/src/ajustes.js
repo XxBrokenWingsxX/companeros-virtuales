@@ -8,7 +8,7 @@ const path = require('path');
 const os = require('os');
 const { log } = require('./registro');
 
-const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda'];
+const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato'];
 const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', capiScan: 'Capi original', capiScan2: 'Capi nuevo' };
 
 let siguiente = Date.now() % 100000;
@@ -32,7 +32,7 @@ function ajustesIniciales() {
     // 3.4.0: los compas viven en la PC (cada cosa se puede apagar; 'charla' = poca | normal | mucha)
     habitat: { migrado: false, activo: true, charla: 'normal', cuerpo: true, bateriaRed: true, hora: true, descansos: true, descansoCada: 60, ventanas: true, apps: true, callarReuniones: true },
     sistema: { bateria: true, cpu: true, descargas: true, avisosCompu: true, fluida: false, tostadora: false, ofrecerOrdenar: true, ultimaOferta: 0 },
-    avisos: { mensajes: true, calendario: { activo: false, url: '' } },
+    avisos: { mensajes: true, calendario: { activo: false, url: '' }, cartitas: true },
     gaming: { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [] },
     clima: { activo: false, atuendos: true, ciudad: '', lat: null, lon: null, nombreLugar: '', sinLentes: true },
     red: { activo: true, nombreEquipo: os.hostname(), portapapeles: false, emparejados: [] },

@@ -20,6 +20,7 @@ const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos } = require('./src/avisos');
+const { crearCartitas } = require('./src/cartitas');
 const { crearCalendario } = require('./src/calendario');
 const ordenar = require('./src/ordenar');
 const { crearEstadisticas } = require('./src/estadisticas');
@@ -645,6 +646,8 @@ function mensajesNuevos(titulos) {
 }
 // Calendario: la dirección secreta vive solo en esta compu
 const calendario = crearCalendario({ ajustes: () => A().avisos.calendario, avisar: (r) => recordar(r), fetcher: (u, o) => require('electron').net.fetch(u, o), log });
+// Cartitas sorpresa: una al día, desde un archivo que solo vive en esta compu
+const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => recordar(r), log });
 // Descargas: la mascota te la trae y, si ya hay muchas sueltas, ofrece ordenarlas (siempre preguntando)
 const deshacerOrden = () => path.join(CARPETA, 'ordenar-deshacer.json');
 function alDescargar(d) {
@@ -1153,6 +1156,7 @@ app.whenReady().then(() => {
   });
 
   setInterval(revisarRecordatorios, 30000);
+  setTimeout(() => cartitas.revisar(), 45000); setInterval(() => cartitas.revisar(), 15 * 60000);   // al rato de abrir y luego cada 15 min (solo sale una al día)
   setInterval(() => { calendario.refrescar().catch(() => {}); calendario.revisar(); }, 30000);
   setInterval(revisarInactividad, 20000);
   casa.casa();   // migra el cuartito de antes si hace falta
