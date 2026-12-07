@@ -257,8 +257,8 @@
       "nombre": "Nido redondo",
       "emoji": "🪺",
       "precio": 25,
-      "ancho": 1.5,
-      "fondo": 1.5,
+      "ancho": 1.0,
+      "fondo": 1.0,
       "cat": "descanso"
     },
     "closet": {
@@ -336,7 +336,7 @@
       "cat": "deco"
     },
     "pecera": {
-      "nombre": "Pecera",
+      "nombre": "Pecera chica",
       "emoji": "🐠",
       "precio": 35,
       "ancho": 1.1,
@@ -523,8 +523,8 @@
       "nombre": "Parcela de huerto",
       "emoji": "🌱",
       "precio": 25,
-      "ancho": 1.6,
-      "fondo": 1.6,
+      "ancho": 1.1,
+      "fondo": 1.1,
       "cat": "jardin",
       "funcion": "cultivar",
       "maxCasa": 6
@@ -1012,6 +1012,30 @@
       "fondo": 0.7,
       "cat": "cocina",
       "apilable": true
+    },
+    "pecera-mediana": {
+      "nombre": "Pecera mediana",
+      "emoji": "🐟",
+      "precio": 70,
+      "ancho": 1.7,
+      "fondo": 0.9,
+      "cat": "deco"
+    },
+    "pecera-grande": {
+      "nombre": "Pecera grande",
+      "emoji": "🐠",
+      "precio": 140,
+      "ancho": 2.5,
+      "fondo": 1.0,
+      "cat": "deco"
+    },
+    "arbusto": {
+      "nombre": "Arbusto",
+      "emoji": "🌿",
+      "precio": 12,
+      "ancho": 1.0,
+      "fondo": 1.0,
+      "cat": "jardin"
     }
   },
   "cultivos": {

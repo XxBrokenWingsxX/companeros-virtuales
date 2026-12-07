@@ -12,7 +12,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await espera(2500);
   const C = (c) => js(cw, c);
   const e0 = await C(`__cuarto.estado`);
-  ok('empieza con el regalo de la 3.0 (12 + 60, y el regalo del día)', e0.galletas >= 82 && e0.galletas <= 92, e0.galletas);
+  ok('empieza con el regalo de la 3.0 (12 + 60 + 450, y el regalo del día)', e0.galletas >= 532 && e0.galletas <= 542, e0.galletas);
   ok('solo el dormitorio abierto, de día', e0.cuartos.dormitorio.abierto && !e0.cuartos.sala.abierto && !e0.aqui);
   ok('hay 6 botones de cuarto y plano', (await C(`document.querySelectorAll('#cuartos button').length`)) === 6 && (await C(`document.querySelectorAll('#plano button').length`)) === 6);
   const luces0 = await C(`__cuarto.luces`);
