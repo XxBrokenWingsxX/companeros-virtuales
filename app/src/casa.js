@@ -6,6 +6,14 @@ const path = require('path');
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cuarto', 'catalogo.json'), 'utf8'));
 const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
 const MAX_POR_CUARTO = 60, MAX_TOTAL = 150;
+// dónde estaban los setos fijos del jardín (3.15 y antes), para mudarlos a piezas sueltas con la misma posición
+function setosDeAntes(puerta) {
+  const pf = puerta?.lado === 'fondo' ? puerta.x : null, pi = puerta?.lado === 'izq' ? puerta.z : null, r = [];
+  const esc = (v) => Math.round(Math.min(1.4, Math.max(0.7, v / 0.45)) * 100) / 100;
+  for (let x = -4.65; x < 4.8; x += 0.85) if (pf === null || Math.abs(x - pf) > 1.0) r.push({ x: Math.round(x * 100) / 100, z: -3.45, esc: esc(0.42 + (Math.round(x * 10) % 3) * 0.05) });
+  for (const z of [-2.4, -0.3, 1.9, 3.1]) if (pi === null || Math.abs(z - pi) > 1.1) r.push({ x: -4.55, z, esc: esc(0.4) });
+  return r;
+}
 // 3.3: todo lo que se GANA vale el doble (los precios no cambian); los topes en galletas también se duplican
 const REGALO_315 = 450;
 const CHAMBAS = { 30: 6, 60: 14, 120: 32 };            // minutos -> galletas
@@ -106,6 +114,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     }
     for (const p of c.piezas) if (PIEZAS[p.tipo]?.pared && p.lado !== 'izq') p.lado = 'fondo';
     c.eco ||= casaNueva().eco;
+    // 3.16.1: los setos fijos del jardín pasan a ser piezas «Arbusto» (seto:true) que se mueven o se quitan una por una; ajuste casa.arbustosFijos las oculta todas
+    if (!c.setosMovibles) { c.setosMovibles = true; for (const q of setosDeAntes(c.cuartos.jardin?.puerta)) c.piezas.push({ id: id(), tipo: 'arbusto', cuarto: 'jardin', ...q, y: 0, rot: 0, sobre: null, seto: true }); }
     if (!c.eco.mudanza) { c.eco.mudanza = true; v.galletas = (v.galletas || 0) + 60; ganado(c, 'regalo de la 3.0', 60, true); }
     // 3.15: regalo de 450 galletas, UNA sola vez por instalación (la marca vive en vida.casa.eco, no se repite al actualizar)
     if (!c.eco.regalo315) { c.eco.regalo315 = true; v.galletas = (v.galletas || 0) + REGALO_315; ganado(c, 'regalo de la 3.15', REGALO_315, true); }
@@ -233,7 +243,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     if (!p) return { error: 'No encontré ese mueble.' };
     if (p.cultivo) return { error: 'Primero cosecha esa parcela 🌱' };
     soltarHijos(c, i);
-    const n = Math.floor(PIEZAS[p.tipo].precio / 2);
+    const n = p.seto ? 0 : Math.floor(PIEZAS[p.tipo].precio / 2);   // los setos de regalo no dan galletas (no se pueden «vender» para ganar)
     c.piezas.splice(c.piezas.indexOf(p), 1);
     ganado(c, 'venta de muebles', n); guardar(); return { ok: true, ganado: n };
   }

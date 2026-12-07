@@ -97,11 +97,14 @@ function lentesTibu(g, color, oscuros) {
   }
 }
 
+const ESTRECHAN = new Set(['capi', 'capiScan', 'capiScan2', 'murloc', 'flan']);
+// dónde van las alitas (fracción de la caja: y = altura, z = 0 espalda … 1 frente) cuando no sirve la medida general
+const ALITAS_KIND = { tibu: { z: .5, y: .7 } };
 // a qué altura (fracción del cuerpo) va la bufanda en los peluches sin cuello
 const ALTURA_BUFANDA = { capiScan2: .6, zana: .6, cala: .3, bolita: .42, yemita: .5 };
 
 // radio del cuerpo a cierta altura, midiendo los vértices de verdad (sin contar lo más salido)
-function radioEn(model, y, cx, cz, banda) {
+function radioEn(model, y, cx, cz, banda, pct = .9) {
   const dx = [], dz = [], v = new THREE.Vector3();
   model.updateMatrixWorld(true);
   const inv = model.matrixWorld.clone().invert();
@@ -113,7 +116,7 @@ function radioEn(model, y, cx, cz, banda) {
       if (Math.abs(v.y - y) < banda) { dx.push(Math.abs(v.x - cx)); dz.push(Math.abs(v.z - cz)); }
     }
   });
-  const p = (a) => { if (!a.length) return 0.5; a.sort((x, z) => x - z); return a[Math.floor(a.length * .9)]; };
+  const p = (a) => { if (!a.length) return 0.5; a.sort((x, z) => x - z); return a[Math.floor(a.length * pct)]; };
   return { rx: p(dx), rz: p(dz) };
 }
 
@@ -183,7 +186,10 @@ const FABRICAS = {
     let cx2 = cx, cz2 = cz;
     if (model.userData.cabezaFrac) cab = cajaDeArriba(model, cuerpo, model.userData.cabezaFrac);   // modelo propio: la cabeza es la parte de arriba
   if (kind === 'capiScan2') { const c = centroEn(model, y, ch * .04); if (c) { cx2 = c.x; cz2 = c.z; } }
-    const { rx, rz } = radioEn(model, y, cx2, cz2, ch * .06);
+    let { rx, rz } = radioEn(model, y, cx2, cz2, ch * .06, ESTRECHAN.has(kind) ? .8 : .9);   // 3.16.1: en estos compas brazos/orejas ensanchaban el anillo
+    // 3.16.1: tope respecto al cuerpo entero, para que la bufanda no quede más ancha que el cuello (Capi, Murlocito)
+    const tope = Math.min(cuerpo.max.x - cuerpo.min.x, cuerpo.max.z - cuerpo.min.z) * .5 * .92;
+    rx = Math.min(rx, tope); rz = Math.min(rz, tope);
     const r = Math.max(rx, rz) * 1.06;
     const lana = mat(PB.lana, { roughness: 1 }), raya = mat(PB.raya, { roughness: 1 });
     const anillo = new THREE.Group(); anillo.scale.set(rx * 1.06 / r, 1, rz * 1.06 / r); g.add(anillo);
@@ -299,7 +305,7 @@ const FABRICAS = {
     broche.position.set(cx, yArriba, cz + rz * .95); g.add(broche);
   },
   // alitas blancas en la espalda (nivel 5), que aletean
-  alitas(g, { cuerpo, cab, largo }) {
+  alitas(g, { cuerpo, cab, largo, kind }) {
     const caja = largo ? cab : cuerpo;
     const ch = caja.max.y - caja.min.y, cw = caja.max.x - caja.min.x;
     const cx = (caja.min.x + caja.max.x) / 2;
@@ -312,7 +318,8 @@ const FABRICAS = {
         p.scale.set(1.35, .5, .28); p.position.set(lado * s * (.3 + i * .38), s * (.1 - i * .2), 0); p.rotation.z = lado * (.5 - i * .25);
         ala.add(p);
       }
-      ala.position.set(cx + lado * Math.min(cw * .28, ch * .3), caja.min.y + ch * .66, caja.min.z + (caja.max.z - caja.min.z) * .18);
+      const A = ALITAS_KIND[kind] || {};   // 3.16.1: por compa (Tibu es largo y acostado: la espalda va a media altura del cuerpo, no en la cola)
+      ala.position.set(cx + lado * Math.min(cw * .28, ch * .3), caja.min.y + ch * (A.y ?? .66), caja.min.z + (caja.max.z - caja.min.z) * (A.z ?? .18));
       ala.rotation.y = lado * -.45;
       ala.userData.lado = lado;
       g.add(ala);
