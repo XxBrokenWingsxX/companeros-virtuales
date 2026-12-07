@@ -65,6 +65,7 @@ function asegurarElectron(dir, logArchivo) {
 function prepararCopia(nombre = 'pruebas-src') {
   const base = path.join(cfg.trabajo, nombre); fs.mkdirSync(base, { recursive: true });
   const fuente = cfg.fuente;
+  for (const e of fs.readdirSync(base)) if (e !== 'node_modules') fs.rmSync(path.join(base, e), { recursive: true, force: true });   // sin esto quedaban pruebas/archivos ya borrados del repo y salían como fallas fantasma
   fs.cpSync(fuente, base, { recursive: true, filter: (s) => { const r = path.relative(fuente, s); return !(r === 'instalador' || r === 'dist' || r === 'node_modules' || r === '.git' || r === 'vigilante/target'); } });
   const lockHash = sha256(path.join(base, 'package-lock.json')), marca = path.join(base, 'node_modules', '.cv-lock');
   const log = path.join(carpetaLogs(), nombre + '-npm.log');
