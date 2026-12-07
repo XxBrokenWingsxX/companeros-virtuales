@@ -670,7 +670,8 @@ function vigilarCapturas() {
     send('captura', { origen });
   };
   const det = capturas.crearDetector(alCapturar);
-  const id = setInterval(() => { if (A().escritorio?.posar) { try { det.portapapeles(clipboard.availableFormats()); } catch {} } }, 1500);
+  // Electron 45: el portapapeles del proceso principal es asíncrono (has() contesta con una promesa)
+  const id = setInterval(async () => { if (A().escritorio?.posar) { try { det.portapapeles((await clipboard.has('image/png')) ? ['image/png'] : []); } catch (e) { log('captura: no pude mirar el portapapeles', e.message); } } }, 1500);
   const stop = capturas.vigilarCarpeta(path.join(app.getPath('pictures'), 'Screenshots'), () => det.archivo());
   return () => { clearInterval(id); stop(); };
 }
@@ -816,9 +817,9 @@ const diarioLista = () => (diario ? diario.lista().map((e) => ({ ...e, foto: e.f
 
 let ultimoClip = null;
 function vigilarPortapapeles() {
-  const id = setInterval(() => {
+  const id = setInterval(async () => {
     if (!red || !A().red.portapapeles || !red.conexiones.size) return;
-    const t = clipboard.readText();
+    const t = await clipboard.readText().catch(() => '');
     if (ultimoClip === null) { ultimoClip = t; return; }
     if (t && t !== ultimoClip && t.length < 100000) { ultimoClip = t; red.portapapeles(t); }
   }, 1500);
