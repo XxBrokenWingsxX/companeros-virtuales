@@ -25,8 +25,8 @@ export function crearExtras(world) {
       q.alClic = () => {
         q.letrero = null; q.alClic = null; q.ocupada = false;
         if (r.abrir) world.desk.accion('panel', r.abrir);
-        q.say(r.tipo === 'agua' ? '¡salud! 💧' : r.tipo === 'estirar' ? '¡qué rico estirarse! 🙆' : r.tipo === 'compu' ? 'te abro "Mi compu" 🩺' : r.tipo === 'ordenar' ? '¡vamos! te enseño cómo quedaría 📂' : r.tipo === 'diario' ? '¡mira, mira! 💞' : '¡bien! ✔', 2, true);
-        world.burst('heart', q.x, q.top, 4); q.setState('idle', 1);
+        q.say(r.tipo === 'agua' ? '¡salud! 💧' : r.tipo === 'estirar' ? '¡qué rico estirarse! 🙆' : r.tipo === 'compu' ? 'te abro "Mi compu" 🩺' : r.tipo === 'ordenar' ? '¡vamos! te enseño cómo quedaría 📂' : r.tipo === 'diario' ? '¡mira, mira! 💞' : r.tipo === 'cartita' ? '¡te quiero un montón! 💞' : '¡bien! ✔', 2, true);
+        world.burst('heart', q.x, q.top, r.tipo === 'cartita' ? 10 : 4); q.setState('idle', 1);
       };
       setTimeout(() => { if (q.letrero === r.texto) { q.letrero = null; q.alClic = null; q.ocupada = false; q.setState('idle', 1); } }, 45000);
     }, 1.6);

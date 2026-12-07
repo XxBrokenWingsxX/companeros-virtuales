@@ -32,13 +32,13 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   ok('asomarse: lo hundido no se puede tocar y lo de arriba sí', tap[0] === false && tap[1] === true, JSON.stringify(tap));
   // 2. sentarse
   await O(libres);
-  await O(`(() => { const p = __mascotas.pets[0]; p.sobre = __mascotas.plataformas[0]; p.x = 600; p.y = p.sobre.y; p.air = false; p.vida = { tipo: 'sentado', hasta: Date.now() + 60000 }; p.sentado = true; p.say('qué buen asiento 😌', 30, true); return 0; })()`);
+  await O(`(() => { const p = __mascotas.pets[0]; p.sobre = __mascotas.plataformas[0]; p.x = 600; p.y = p.sobre.y; p.air = false; p.vida = { tipo: 'sentado', hasta: Date.now() + 60000 }; p.sentado = true; p.setState('idle', 60); p.say('qué buen asiento 😌', 30, true); return 0; })()`);   // quieto: si no, a veces echa a caminar y se aleja de la ventana
   await espera(900); await foto(overlay, 'sentarse');
   ok('sentarse: sin recorte', await O(`!__mascotas.pets[0].recorte && __mascotas.pets[0].sentado`));
   // la ventana se mueve y se va con ella
   const rv2 = { ...rv, x: rv.x + 120 };
   await O(`__ponerVentana(${JSON.stringify(rv2)}); 0`); await HAB({ tipo: 'ventanas', lista: [rv2] }); await espera(400);
-  ok('sentarse: sigue a la ventana', await O(`Math.abs(__mascotas.pets[0].x - 720) < 3`), await O(`__mascotas.pets[0].x`));
+  ok('sentarse: sigue a la ventana', await esperarQue(`Math.abs(__mascotas.pets[0].x - 720) < 3`, 5000), await O(`__mascotas.pets[0].x`));   // espera a que llegue (con la CPU cargada tarda más de 400 ms)
   await HAB({ tipo: 'ventanas', lista: [] }); await O(`__ponerVentana(null); 0`);
   await esperarQue(`!__mascotas.pets[0].sobre && !__mascotas.pets[0].air`, 6000);
 

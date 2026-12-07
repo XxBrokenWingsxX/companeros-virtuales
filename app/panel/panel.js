@@ -21,7 +21,7 @@ const h = (tag, props = {}, ...hijos) => {
 let A = null, estado = {}, vida = {}, equipos = [];
 const ESPECIES = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'capiScan', 'capiScan2'];
 const DESCRIPCION = { capi: 'castor constructor', capiScan: 'el peluche escaneado (original)', capiScan2: 'el peluche escaneado, nuevo', tibu: 'tiburón', zana: 'zanahoria con osito', cala: 'calabaza', flan: 'Pompompurin', yemita: 'huevito con yemita', bolita: 'ballenita', serpi: 'serpiente de peluche', murloc: 'baby murloc' };
-const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda']];
+const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato']];
 const PREMIOS_NOMBRE = { corona: '👑 Corona', capita: '🦸 Capita', alitas: '🪽 Alitas', aureola: '😇 Aureola' };
 const SOMBREROS = ['gorrito'];
 // lo que se ve en la foto: su ropa + su premio (la corona no va encima de otro sombrero)
