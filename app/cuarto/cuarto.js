@@ -6,8 +6,6 @@ import { crearMueble, crearCuarto, crearPuerta, crearVentana } from './muebles.j
 import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo } from '../panel/miniaturas.js';
 import * as Busqueda from './busqueda.mjs';
-import * as Modelo from './busqueda-modelo.mjs';
-import { abrirModelo } from './busqueda-puente.mjs';
 
 const app = window.app;
 const $ = (s) => document.querySelector(s);
@@ -35,16 +33,6 @@ scene.add(sol);
 const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍' };
 const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
-// Búsqueda inteligente (E5): refuerza a la ligera solo si casa.busquedaModelo está prendido y el modelo está bajado; si algo falla, se queda la ligera.
-const motor = Modelo.crearMotor({ abrir: () => abrirModelo(app.modelo), inactividadMs: 45000 });
-const modeloOn = () => ((propio || estado)?.ajustesCasa || {}).busquedaModelo === true;
-const refuerzos = new Map();   // consulta → vector (para no volver a preguntarle al modelo lo mismo)
-let modeloPensando = '', modeloFallo = false;
-async function pedirModelo(q) {
-  if (modeloPensando === q || modeloFallo) return; modeloPensando = q;
-  try { const r = await motor.consultar(q, PIEZAS, Busqueda.ETIQUETAS); refuerzos.set(q, r); } catch (e) { modeloFallo = true; console.warn('búsqueda inteligente apagada por error:', e.message); }
-  modeloPensando = ''; if (consulta.trim() === q && estado) pintarTienda();
-}
 let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
 let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
 try { actual = sessionStorage.getItem('casa-cuarto') || actual; } catch {}
@@ -404,7 +392,6 @@ function pintarPlano() {
 const busquedaOn = () => ((propio || estado)?.ajustesCasa || {}).busquedaTienda !== false;
 const ICONO_CAT = { todo: '✨', descanso: '🛏️', sala: '🛋️', cocina: '🍳', juegos: '🎮', jardin: '🌿', spa: '🛁', deco: '🖼️', temporada: '🎄' };
 function pintarTienda() {
-  if (!modeloOn()) { motor.olvidar(); modeloFallo = false; refuerzos.clear(); }
   const nuevo = busquedaOn(), cats = ['todo', 'descanso', 'sala', 'cocina', 'juegos', 'jardin', 'spa', 'deco', 'temporada'], nombres = { todo: 'Todo', descanso: 'Descanso', sala: 'Sala', cocina: 'Cocina', juegos: 'Juegos', jardin: 'Jardín', spa: 'Spa', deco: 'Deco', temporada: 'Temporada' };
   const temp = Object.fromEntries((estado.temporadas || []).map((t) => [t.id, t]));
   $('#buscador').classList.toggle('oculto', !nuevo);
@@ -422,11 +409,6 @@ function pintarTienda() {
     indiceBusqueda ||= Busqueda.indexar(PIEZAS, CAT.temporadas);
     // buscando, se mira toda la tienda aunque sea de otra temporada (sale con su candadito)
     tipos = Busqueda.buscar(indiceBusqueda, consulta, categoria) || tipos;
-    if (modeloOn() && !modeloFallo && tipos.length < 3) {
-      const q = consulta.trim(), r = refuerzos.get(q);
-      if (r) tipos = Modelo.reforzar(tipos, r.vectores, r.vq, { cat: categoria, piezas: PIEZAS });
-      else pedirModelo(q);
-    }
   }
   if (nuevo && soloPagable) tipos = tipos.filter((t) => pagable(PIEZAS[t].precio));
   if (nuevo && orden) tipos = [...tipos].sort((a, b) => orden === 'nombre' ? PIEZAS[a].nombre.localeCompare(PIEZAS[b].nombre, 'es') : (PIEZAS[a].precio - PIEZAS[b].precio) * (orden === 'caro' ? -1 : 1));

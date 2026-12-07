@@ -19,6 +19,10 @@ const fs = require('fs'), path = require('path');
   const raras = Object.keys(B.ETIQUETAS).filter((t) => !cat.piezas[t]);
   ok(!raras.length, 'no hay etiquetas de piezas que no existen', raras.join(','));
   for (const t of Object.keys(cat.piezas)) { const r = q(cat.piezas[t].nombre) || []; if (!r.includes(t)) ok(false, `buscar su propio nombre encuentra ${t}`); }
+  // 20 consultas en lenguaje natural medidas el 7/12 (la ligera acertaba 17/20; las etiquetas se ajustaron): al menos una esperada en el top 3
+  const casos = JSON.parse(fs.readFileSync(path.join(__dirname, 'consultas-busqueda.json'), 'utf8'));
+  const malos = casos.filter((c) => !c.esperadas.some((e) => (q(c.consulta) || []).slice(0, 3).includes(e)));
+  ok(malos.length <= 1, `consultas naturales: ${casos.length - malos.length}/${casos.length} aciertan en el top 3`, malos.map((c) => c.consulta).join(' | '));
   const t0 = Date.now(); for (let i = 0; i < 200; i++) q('algo para dormir'); ok(Date.now() - t0 < 1500, 'rápida: 200 búsquedas en ' + (Date.now() - t0) + ' ms');
   const html = fs.readFileSync(path.join(__dirname, '../cuarto/cuarto.html'), 'utf8');
   ok(html.includes('id="q"') && html.includes('id="f-pagable"'), 'la casita tiene buscador y filtros');

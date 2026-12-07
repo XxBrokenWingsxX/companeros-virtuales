@@ -347,7 +347,7 @@ function vistaCasa() { const v = casa.vista(); return (A().casa || {}).arbustosF
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, busquedaModelo: (A().casa || {}).busquedaModelo === true }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })), ...extra,
   };
 }
@@ -991,12 +991,6 @@ function registrarIPC() {
   // cuartito
   const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
   ipcMain.handle('cuarto:inicio', () => datosCuarto());
-  // búsqueda inteligente (E5): modelo opcional, descarga aparte con huella; los archivos solo salen si el ajuste está prendido
-  const modeloBusq = require('./src/modelo-busqueda').crear(CARPETA);
-  ipcMain.handle('modelo:estado', () => modeloBusq.estado());
-  ipcMain.handle('modelo:descargar', async () => { try { await modeloBusq.descargar(); return { ok: true }; } catch (e) { return { error: String(e.message || e) }; } });
-  ipcMain.handle('modelo:borrar', () => { modeloBusq.borrar(); return { ok: true }; });
-  ipcMain.handle('modelo:archivos', async () => { if ((A().casa || {}).busquedaModelo !== true) return { error: 'apagado' }; try { return await modeloBusq.leer(); } catch (e) { return { error: String(e.message || e) }; } });
   const conCasa = (fn) => (_e, ...a) => { const r = fn(...a); return cambioCuarto(r?.error ? { error: r.error } : r && typeof r === 'object' ? { ...r } : {}); };
   ipcMain.handle('cuarto:comprar', conCasa((tipo, cuarto) => casa.comprar(String(tipo), String(cuarto))));
   ipcMain.handle('cuarto:mover', conCasa((id, cambios) => { const r = casa.mover(String(id), cambios && typeof cambios === 'object' ? cambios : {}); if (cambios && cambios.contar) casa.evento('decorar'); return r; }));

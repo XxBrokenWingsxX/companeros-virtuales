@@ -40,7 +40,7 @@ function ajustesIniciales() {
     diario: { firma: '' },
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00' },
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
-    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, busquedaModelo: false },
+    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true },
     sprites: { parpadeo: true },
     notas: [],
   };

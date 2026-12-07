@@ -772,18 +772,3 @@ app.on.modelos((l) => ponerModelos(l));
 app.on.estado((e) => { estado = e; pintarRapidas(); });
 app.on.aviso((t) => aviso(t));
 app.on.irA((t) => irA(t));
-
-// Búsqueda inteligente: descarga aparte (22 MB), con progreso; "Borrar" libera el espacio.
-(() => {
-  const txt = $('#modelo-txt'), bajar = $('#modelo-bajar'), borrar = $('#modelo-borrar'); if (!txt) return;
-  let reloj = 0;
-  const pintar = async () => {
-    const e = await app.modelo.estado();
-    bajar.hidden = e.instalado || !e.descargable; borrar.hidden = !e.instalado; bajar.disabled = e.ocupado;
-    txt.textContent = e.instalado ? '✔ Listo en este equipo.' : e.ocupado ? `Descargando… ${Math.round(e.avance * 100)}%` : e.descargable ? 'Falta descargar el modelo.' : 'Todavía no disponible en esta versión.';
-    if (e.ocupado) { clearTimeout(reloj); reloj = setTimeout(pintar, 500); }
-  };
-  bajar.onclick = async () => { bajar.disabled = true; const p = app.modelo.descargar(); setTimeout(pintar, 300); const r = await p; await pintar(); if (r.error) txt.textContent = 'No se pudo descargar: ' + r.error; };
-  borrar.onclick = async () => { await app.modelo.borrar(); await app.poner('casa.busquedaModelo', false); pintar(); };
-  pintar();
-})();

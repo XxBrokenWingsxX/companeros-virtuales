@@ -25,8 +25,6 @@ const comandos = {
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',
   repomix: 'Empaqueta el repo en 1 archivo comprimido para una IA (repomix fijo vía npx); --tokens = árbol de tokens',
   hooks: 'Prueba los hooks de Claude Code (.claude/hooks): guardia, resumen de salida, chequeo al editar, inicio',
-  'modelo-huellas': 'Baja el modelo de la búsqueda inteligente y escribe su sha256 y tamaño en app/src/modelo-busqueda.json',
-  'modelo-calidad': 'Mide si el modelo de búsqueda ayuda con consultas reales del catálogo (ligera vs modelo vs juntos) y sugiere umbral',
   publicar: 'Todo seguido hasta antes del merge: pruebas → armar → preparar → pr',
 };
 (async () => {
