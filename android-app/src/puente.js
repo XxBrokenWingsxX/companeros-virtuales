@@ -130,3 +130,49 @@ function interfazMovil() {
 }
 document.addEventListener('DOMContentLoaded', () => setTimeout(interfazMovil, 0));
 if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
+
+// ---------- cámara táctil: un dedo en el piso vacío mueve la vista, dos dedos acercan/alejan, doble toque reinicia ----------
+(() => {
+  let cam = null, pedir = () => {}, arrastrando = () => false, lienzo = null;
+  const vista = { zoom: 1, x: 0, z: 0 };
+  const P0 = [6.5, 7.2, 10.5], T0 = [-0.3, 1, -0.6];
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  function aplicar() {
+    if (!cam) return;
+    const V = cam.position.constructor, asp = cam.aspect || 1;
+    const dir = new V(P0[0] - T0[0], P0[1] - T0[1], P0[2] - T0[2]);
+    const ajuste = lim(1.25 / asp, 1, 2) * vista.zoom;           // en vertical se aleja para que quepa todo el cuarto
+    const t = new V(T0[0] + vista.x, T0[1], T0[2] + vista.z);
+    cam.position.copy(t).addScaledVector(dir, ajuste); cam.lookAt(t);
+    cam.fov = asp < 1.5 ? Math.min(46, 34 * 1.5 / asp) : 34;
+  }
+  window.cvCamaraListo = (o) => { cam = o.camara; pedir = o.pedir; arrastrando = o.arrastrando; lienzo = o.lienzo; enganchar(); aplicar(); };
+  window.cvCamaraAjustar = aplicar;
+  function enganchar() {
+    const dedos = new Map(); let d0 = 0, z0 = 1, ultimo = 0;
+    lienzo.addEventListener('pointerdown', (e) => {
+      if (arrastrando()) return;
+      dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      if (dedos.size === 2) { const [a, b] = [...dedos.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = vista.zoom; }
+      const t = Date.now(); if (dedos.size === 1 && t - ultimo < 320) { vista.zoom = 1; vista.x = 0; vista.z = 0; aplicar(); cam.updateProjectionMatrix(); pedir(); } ultimo = t;
+    });
+    lienzo.addEventListener('pointermove', (e) => {
+      if (!dedos.has(e.pointerId) || arrastrando()) return;
+      const [px, py] = dedos.get(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      if (dedos.size === 2) {
+        const [a, b] = [...dedos.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (d0 > 10) vista.zoom = lim(z0 * d0 / d, 0.45, 1.5);
+      } else if (dedos.size === 1) {
+        const dist = cam.position.distanceTo(new cam.position.constructor(T0[0] + vista.x, T0[1], T0[2] + vista.z));
+        const k = 2 * dist * Math.tan(cam.fov * Math.PI / 360) / lienzo.clientHeight;      // metros por píxel
+        const dx = (e.clientX - px) * k, dy = (e.clientY - py) * k;
+        const f = [-0.52, -0.85], r = [0.85, -0.52];           // hacia el fondo y hacia la derecha, sobre el piso
+        vista.x = lim(vista.x - r[0] * dx + f[0] * dy * 2, -6, 6);
+        vista.z = lim(vista.z - r[1] * dx + f[1] * dy * 2, -5, 5);
+      }
+      aplicar(); cam.updateProjectionMatrix(); pedir();
+    });
+    const fin = (e) => dedos.delete(e.pointerId);
+    lienzo.addEventListener('pointerup', fin); lienzo.addEventListener('pointercancel', fin);
+  }
+})();

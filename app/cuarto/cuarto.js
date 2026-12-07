@@ -23,6 +23,8 @@ const scene = new THREE.Scene();
 const camara = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
 camara.position.set(6.5, 7.2, 10.5);
 camara.lookAt(-0.3, 1, -0.6);
+// gancho opcional (lo usa la versión Android para mover/acercar la cámara con los dedos; en Windows no hace nada)
+window.cvCamaraListo?.({ camara, lienzo: document.getElementById('lienzo'), pedir: () => pedirCuadro(), arrastrando: () => !!arrastre });
 const hemi = new THREE.HemisphereLight(0xfff4e8, 0x6a5060, 1.1); scene.add(hemi);
 const sol = new THREE.DirectionalLight(0xffe6c8, 1.8);
 sol.position.set(4, 9, 6); sol.castShadow = true;
@@ -81,6 +83,7 @@ function tamanio() {
   renderer.setSize(r.width, r.height, false);
   camara.aspect = r.width / Math.max(1, r.height);
   camara.fov = camara.aspect < 1.5 ? Math.min(46, 34 * 1.5 / camara.aspect) : 34;   // con la ventana angosta se abre el ángulo para que quepa la pared lateral
+  window.cvCamaraAjustar?.();
   camara.updateProjectionMatrix();
   pedirCuadro();
 }

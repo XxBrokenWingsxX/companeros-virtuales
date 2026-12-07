@@ -4,7 +4,7 @@
   body { display: block; font-size: 16px; height: 100dvh; }
   #escena { position: fixed; inset: 0 0 var(--barra) 0; overflow: hidden; flex: none; }
   #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #cuartos { position: absolute; left: 8px; right: 62px; top: 8px; max-width: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; z-index: 3; }
+  #cuartos { position: absolute; left: 8px; right: 62px; top: 8px; max-width: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; z-index: 3; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
   #cuartos button { white-space: nowrap; flex: 0 0 auto; padding: 6px 12px; }
   #m-galletas { position: absolute; left: 8px; top: 54px; z-index: 3; background: var(--panel); color: var(--tinta); border-radius: 14px; padding: 4px 12px; font-weight: 700; box-shadow: 0 4px 14px rgba(90,50,60,.18); }
   #letrero { top: 96px; max-width: 92%; }
