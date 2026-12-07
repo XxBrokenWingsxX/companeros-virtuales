@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('app', {
     banar: () => ipcRenderer.invoke('cuarto:banar'),
     alCambiar: (cb) => ipcRenderer.on('cuarto', (_e, d) => cb(d)),
   },
+  modelo: { archivos: () => ipcRenderer.invoke('modelo:archivos') },
   visitas: {
     lista: () => ipcRenderer.invoke('visita:lista'),
     pedir: (id) => ipcRenderer.invoke('visita:pedir', id),

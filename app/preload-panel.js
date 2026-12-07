@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('app', {
   gaming: { info: () => ipcRenderer.invoke('gaming:info'), quitar: () => ipcRenderer.invoke('gaming:quitar'), elegirJuego: () => ipcRenderer.invoke('gaming:elegir-juego'), semana: () => ipcRenderer.invoke('gaming:semana') },
   diario: { lista: () => ipcRenderer.invoke('diario:lista'), agregar: (d) => ipcRenderer.invoke('diario:agregar', d), borrar: (id) => ipcRenderer.invoke('diario:borrar', id) },
   calendario: { estado: () => ipcRenderer.invoke('calendario:estado'), probar: () => ipcRenderer.invoke('calendario:probar') },
+  modelo: { estado: () => ipcRenderer.invoke('modelo:estado'), descargar: () => ipcRenderer.invoke('modelo:descargar'), borrar: () => ipcRenderer.invoke('modelo:borrar') },
   descargas: { plan: () => ipcRenderer.invoke('descargas:plan'), ordenar: (n) => ipcRenderer.invoke('descargas:ordenar', n), deshacer: () => ipcRenderer.invoke('descargas:deshacer'), abrir: () => ipcRenderer.invoke('descargas:abrir') },
   compu: { estado: (completo) => ipcRenderer.invoke('compu:estado', completo), accion: (tipo) => ipcRenderer.invoke('compu:accion', tipo) },
   rutaDe: (file) => webUtils.getPathForFile(file),
