@@ -63,7 +63,8 @@ export function crearVentanasVida(world, { on, calmado, visibles }) {
   function tickEncima(p, dt) {
     const v = p.vida;
     if (!v) {
-      if (!p.air && !p.dragged && !p.ocupada && p.state !== 'sleep' && Date.now() > (p.proximoVida || 0) && Math.random() < 0.25) empezarEncima(p);
+      if (p.proximoVida == null) p.proximoVida = Date.now() + rand(8, 25) * 1000;   // primero disfruta la vista un rato
+      if (!p.air && !p.dragged && !p.ocupada && p.state === 'idle' && Date.now() > p.proximoVida && Math.random() < 0.25) empezarEncima(p);
       return;
     }
     if (p.air || p.dragged || p.ocupada || p.state === 'sleep') { soltar(p); return; }
