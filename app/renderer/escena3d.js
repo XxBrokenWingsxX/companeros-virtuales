@@ -238,7 +238,13 @@ export class Escena3D {
     if (p.state === 'drag' || p.air) cuadro = (an.salto || an.quieto)[0];
     else if (p.state === 'sleep') cuadro = (an.agachado || an.quieto)[0];
     else if (caminando && an.caminar) cuadro = an.caminar[Math.floor(p.walkPhase / (2 * Math.PI) * an.caminar.length) % an.caminar.length];
-    else cuadro = an.respira && Math.floor(p.t / 0.9) % 2 ? an.respira[0] : an.quieto[0];
+    else {
+      cuadro = an.respira && Math.floor(p.t / 0.9) % 2 ? an.respira[0] : an.quieto[0];
+      if (an.parpadeo && p.world.ajustes?.sprites?.parpadeo !== false) {   // parpadeo al azar: cada 2.5 a 6 s, dura ~0.16 s (apagable: sprites.parpadeo=false)
+        if (o.parpSig === undefined) o.parpSig = p.t + 2.5 + Math.random() * 3.5;
+        if (p.t >= o.parpSig) { if (p.t < o.parpSig + 0.16) cuadro = an.parpadeo[0]; else o.parpSig = p.t + 2.5 + Math.random() * 3.5; }
+      }
+    }
     if (o.cuadro === cuadro) return;
     o.cuadro = cuadro;
     for (const m of mesh) m.material.map.offset.x = cuadro / hj.n;
