@@ -32,7 +32,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   ok('caminando no pasa de ~22 cuadros/s', f <= 22, f.toFixed(1));
   await espera(800); await foto(win('renderer/index.html'), 'tostadora-activa');
   // partículas
-  await O(`__mascotas.burst('star', 400, 400, 10); __mascotas.particles.length`).then((n) => ok('las partículas se reducen a la mitad', n <= 6, n));
+  await O(`__mascotas.particles.length = 0; __mascotas.burst('star', 400, 400, 10); __mascotas.particles.length`).then((n) => ok('las partículas se reducen a la mitad', n <= 6, n));
   // lo decorativo del hábitat queda apagado
   const hab = await js(win('panel.html'), `app.inicio().then((d) => d.ajustes.sistema.tostadora)`);
   ok('el ajuste quedó guardado', hab === true);
