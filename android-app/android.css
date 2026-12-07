@@ -1,0 +1,10 @@
+/* Móvil: la casita arriba y el panel (tienda, baúl…) abajo, con botones grandes para el dedo */
+@media (max-width: 800px) {
+  body { flex-direction: column; font-size: 16px; }
+  #escena { flex: 0 0 50%; }
+  aside { width: 100%; flex: 1; border-left: 0; border-top: 2px solid var(--borde); }
+  button { min-height: 40px; }
+  #cuartos { max-width: calc(100% - 24px); flex-wrap: nowrap; overflow-x: auto; }
+  #cuartos button { white-space: nowrap; padding: 4px 10px; }
+  #ayuda { display: none !important; }
+}
