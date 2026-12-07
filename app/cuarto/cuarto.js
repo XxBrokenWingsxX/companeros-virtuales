@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { crearMueble, crearCuarto, crearPuerta, crearVentana } from './muebles.js';
 import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo } from '../panel/miniaturas.js';
+import * as Busqueda from './busqueda.mjs';
 
 const app = window.app;
 const $ = (s) => document.querySelector(s);
@@ -32,6 +33,7 @@ scene.add(sol);
 const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍' };
 const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
+let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
 let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
 try { actual = sessionStorage.getItem('casa-cuarto') || actual; } catch {}
 const muebles = new Map();      // id -> Group (solo los del cuarto que se ve)
@@ -61,7 +63,7 @@ function cuadro(t) {
     z.material.opacity = Math.max(0, 1 - z.userData.vida / 2.6);
   }
   let animados = false;
-  for (const g of muebles.values()) if (g.userData.animar) { g.userData.animar(t); animados = true; }
+  for (const g of muebles.values()) if (g.userData.animar) { g.userData.animar(t, { ranaViva: ((propio || estado)?.ajustesCasa || {}).ranaViva !== false }); animados = true; }
   renderer.render(scene, camara);
   if ((visibles().length || animados) && !document.hidden) setTimeout(pedirCuadro, 66);
 }
@@ -387,23 +389,51 @@ function pintarPlano() {
   }));
   $('#cuartos').replaceChildren(...orden.map((id) => { const b = document.createElement('button'); b.className = id === actual ? 'actual' : ''; b.textContent = (estado.cuartos[id].abierto ? CUARTOS[id].emoji : '🔒') + ' ' + CUARTOS[id].nombre; b.onclick = () => ir(id); return b; }));
 }
+const busquedaOn = () => ((propio || estado)?.ajustesCasa || {}).busquedaTienda !== false;
+const ICONO_CAT = { todo: '✨', descanso: '🛏️', sala: '🛋️', cocina: '🍳', juegos: '🎮', jardin: '🌿', spa: '🛁', deco: '🖼️', temporada: '🎄' };
 function pintarTienda() {
-  const cats = ['todo', 'descanso', 'sala', 'cocina', 'juegos', 'jardin', 'spa', 'deco', 'temporada'], nombres = { todo: 'Todo', descanso: 'Descanso', sala: 'Sala', cocina: 'Cocina', juegos: 'Juegos', jardin: 'Jardín', spa: 'Spa', deco: 'Deco', temporada: '🎄 Temporada' };
+  const nuevo = busquedaOn(), cats = ['todo', 'descanso', 'sala', 'cocina', 'juegos', 'jardin', 'spa', 'deco', 'temporada'], nombres = { todo: 'Todo', descanso: 'Descanso', sala: 'Sala', cocina: 'Cocina', juegos: 'Juegos', jardin: 'Jardín', spa: 'Spa', deco: 'Deco', temporada: 'Temporada' };
   const temp = Object.fromEntries((estado.temporadas || []).map((t) => [t.id, t]));
-  $('#chips').replaceChildren(...cats.map((c) => { const b = document.createElement('button'); b.textContent = nombres[c]; b.className = c === categoria ? 'activa' : ''; b.onclick = () => { categoria = c; pintarTienda(); }; return b; }));
+  $('#buscador').classList.toggle('oculto', !nuevo);
+  if (!nuevo) { consulta = ''; soloPagable = false; orden = ''; }
+  const visible = (c) => { const t = c.temporada && temp[c.temporada]; return !(t && !t.activa); };   // fuera de temporada solo se ve en su categoría
+  const cuenta = (cat) => Object.values(PIEZAS).filter((c) => (cat === 'todo' ? visible(c) : cat === 'temporada' ? !!c.temporada : c.cat === cat && visible(c))).length;
+  $('#chips').replaceChildren(...cats.map((c) => { const b = document.createElement('button'); b.textContent = nuevo ? `${ICONO_CAT[c]} ${nombres[c]} ${cuenta(c)}` : (c === 'temporada' ? '🎄 ' : '') + nombres[c]; b.className = c === categoria ? 'activa' : ''; b.onclick = () => { categoria = c; pintarTienda(); }; return b; }));
   const ul = $('#tienda'); ul.replaceChildren();
   if (categoria === 'temporada') {
     const act = (estado.temporadas || []).filter((t) => t.activa), prox = (estado.temporadas || []).filter((t) => !t.activa).sort((a, b) => a.faltan - b.faltan)[0];
     ul.append(Object.assign(document.createElement('li'), { className: 'pista', textContent: act.length ? `Ahorita: ${act.map((t) => t.emoji + ' ' + t.nombre).join(' · ')}. Lo que compres se queda para siempre.` : `Ahorita no hay temporada. Sigue ${prox.emoji} ${prox.nombre} en ${prox.faltan} días.` }));
   }
-  for (const [tipo, c] of Object.entries(PIEZAS)) {
-    if (categoria !== 'todo' && c.cat !== categoria) continue;
+  let tipos = Object.keys(PIEZAS);
+  if (nuevo && consulta.trim()) {
+    indiceBusqueda ||= Busqueda.indexar(PIEZAS, CAT.temporadas);
+    // buscando, se mira toda la tienda aunque sea de otra temporada (sale con su candadito)
+    tipos = Busqueda.buscar(indiceBusqueda, consulta, categoria) || tipos;
+  }
+  if (nuevo && soloPagable) tipos = tipos.filter((t) => pagable(PIEZAS[t].precio));
+  if (nuevo && orden) tipos = [...tipos].sort((a, b) => orden === 'nombre' ? PIEZAS[a].nombre.localeCompare(PIEZAS[b].nombre, 'es') : (PIEZAS[a].precio - PIEZAS[b].precio) * (orden === 'caro' ? -1 : 1));
+  const buscando = nuevo && consulta.trim();
+  let n = 0;
+  for (const tipo of tipos) {
+    const c = PIEZAS[tipo];
+    if (!buscando && categoria !== 'todo' && c.cat !== categoria) continue;
     const t = c.temporada && temp[c.temporada], fuera = t && !t.activa;
-    if (fuera && categoria !== 'temporada') continue;
+    if (fuera && categoria !== 'temporada' && !buscando) continue;
     const tiene = estado.piezas.filter((m) => m.tipo === tipo).length;
     const b = boton(fuera ? `🔒 en ${t.faltan} d` : 'Comprar', async () => { const r = await app.cuarto.comprar(tipo, actual); if (!r.error && r.nuevo) setTimeout(() => { const g = muebles.get(r.nuevo); if (g) elegir(g); }, 80); return r; }, { primario: !fuera, off: fuera || !pagable(c.precio), titulo: fuera ? `Se vende en ${t.nombre}` : pagable(c.precio) ? '' : `Te faltan ${c.precio - estado.galletas} galletas` });
-    ul.append(fila(c.emoji, c.nombre + (tiene ? ` (${tiene})` : ''), `🍪 ${c.precio}` + (t && !fuera ? ` · ${t.emoji}` : ''), b));
+    ul.append(fila(c.emoji, c.nombre + (tiene ? ` (${tiene})` : ''), `🍪 ${c.precio}` + (t && !fuera ? ` · ${t.emoji}` : ''), b)); n++;
   }
+  if (!n && nuevo) {
+    const li = Object.assign(document.createElement('li'), { className: 'pista', textContent: buscando ? `No encontré «${consulta.trim()}»${categoria !== 'todo' ? ` en ${nombres[categoria]}` : ''}. Prueba con otra palabra, como «luz», «dormir» o «agua».` : 'Nada por aquí con ese filtro.' });
+    if (buscando && categoria !== 'todo') li.append(' ', boton('Buscar en todo', () => { categoria = 'todo'; pintarTienda(); }));
+    ul.append(li);
+  }
+}
+function iniciarBuscador() {
+  const q = $('#q'); let reloj = 0;
+  q.addEventListener('input', () => { clearTimeout(reloj); reloj = setTimeout(() => { consulta = q.value; if (estado) pintarTienda(); }, 120); });
+  $('#f-pagable').addEventListener('change', (e) => { soloPagable = e.target.checked; if (estado) pintarTienda(); });
+  $('#f-orden').addEventListener('change', (e) => { orden = e.target.value; if (estado) pintarTienda(); });
 }
 function pintarBaul() {
   const g = estado.piezas.filter((m) => !m.cuarto);
@@ -764,6 +794,7 @@ function salirVisita() {
 }
 
 // ---------- estado ----------
+iniciarBuscador();
 function pintarTodo() { pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerCuarto(); ponerPuerta(); ponerVentana(); ponerMuebles(); }
 function actualizar(d) {
   if (!d || !d.piezas) return;

@@ -1,0 +1,8 @@
+version: 3.16.0
+files:
+  - url: CompanerosVirtuales-Setup-3.16.0.exe
+    sha512: eim2vSIe9GoQ3tfEHlUc7pgNDlSrxWUxRKqqbgIYrGcLKA7Ilwg2P+BgkN/MxWDyjoq4DonHReAN2xcwPVIJOA==
+    size: 117320976
+path: CompanerosVirtuales-Setup-3.16.0.exe
+sha512: eim2vSIe9GoQ3tfEHlUc7pgNDlSrxWUxRKqqbgIYrGcLKA7Ilwg2P+BgkN/MxWDyjoq4DonHReAN2xcwPVIJOA==
+releaseDate: '2026-12-07T00:22:36.397Z'
