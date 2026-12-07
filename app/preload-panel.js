@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('app', {
   descargas: { plan: () => ipcRenderer.invoke('descargas:plan'), ordenar: (n) => ipcRenderer.invoke('descargas:ordenar', n), deshacer: () => ipcRenderer.invoke('descargas:deshacer'), abrir: () => ipcRenderer.invoke('descargas:abrir') },
   compu: { estado: (completo) => ipcRenderer.invoke('compu:estado', completo), accion: (tipo) => ipcRenderer.invoke('compu:accion', tipo) },
   rutaDe: (file) => webUtils.getPathForFile(file),
+  guardian: { plan: () => ipcRenderer.invoke('guardian:plan'), limpiar: (n) => ipcRenderer.invoke('guardian:limpiar', n) },
   abrirDescargas: () => ipcRenderer.send('abrir-descargas'),
   actualizar: () => ipcRenderer.send('app:actualizar'),
   bitacora: () => ipcRenderer.send('app:bitacora'),
