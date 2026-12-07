@@ -13,11 +13,11 @@ const GIROS = [0, 90, 180, 270];
 const limpiarNombre = (s, d = 'Compa nuevo') => String(s || d).replace(/[<>]/g, '').trim().slice(0, 24) || d;
 const color = (c, d) => (/^#[0-9a-f]{6}$/i.test(c) ? c : d);
 
-// hoja de cuadros: { cw, ch, n, fps, anim: { quieto, respira, caminar, salto, agachado } } (listas de cuadros)
+// hoja de cuadros: { cw, ch, n, fps, anim: { quieto, respira, caminar, salto, agachado, parpadeo } } (listas de cuadros)
 function limpiarHoja(h, d) {
   h = h || d; if (!h || !(+h.cw >= 8 && +h.ch >= 8 && +h.n >= 1 && +h.n <= 64)) return undefined;
   const n = Math.round(+h.n), anim = {};
-  for (const k of ['quieto', 'respira', 'caminar', 'salto', 'agachado']) {
+  for (const k of ['quieto', 'respira', 'caminar', 'salto', 'agachado', 'parpadeo']) {
     const l = Array.isArray(h.anim?.[k]) ? h.anim[k].map(Number).filter((i) => Number.isInteger(i) && i >= 0 && i < n).slice(0, 16) : [];
     if (l.length) anim[k] = l;
   }
