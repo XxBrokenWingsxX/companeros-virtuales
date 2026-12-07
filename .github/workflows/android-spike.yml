@@ -5,6 +5,8 @@ on:
   push:
     branches: ['claude/project-thread-l65u6m']
     paths: ['android-spike/**', '.github/workflows/android-spike.yml']
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -25,3 +27,10 @@ jobs:
         with:
           name: cv-spike-debug-apk
           path: android-spike/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Dejar el APK en una rama para bajarlo directo desde el cel
+        run: |
+          mkdir /tmp/apk && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/apk/cv-spike-debug.apk
+          cd /tmp/apk && sha256sum cv-spike-debug.apk > sha256.txt
+          git init -q -b android-spike-apk && git config user.name github-actions && git config user.email actions@users.noreply.github.com
+          git add . && git commit -q -m "APK de prueba A0 ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" android-spike-apk
