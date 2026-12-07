@@ -20,6 +20,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: node preparar.js
       - run: npx cap add android
+      - run: node parchear.js
       - run: npx cap sync android
       # misma llave de prueba siempre: así cada APK se instala encima del anterior sin desinstalar
       - run: mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore

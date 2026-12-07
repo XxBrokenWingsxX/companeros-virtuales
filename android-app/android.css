@@ -1,14 +1,25 @@
-/* Móvil: la casita arriba y el panel (tienda, baúl…) abajo, con botones grandes para el dedo */
-@media (max-width: 800px) {
-  body { flex-direction: column; font-size: 16px; }
-  #escena { flex: 0 0 50%; }
-  aside { width: 100%; flex: 1; border-left: 0; border-top: 2px solid var(--borde); }
-  button { min-height: 40px; }
-  /* la navegación de cuartos es una barra propia arriba (ya no tapa la casita), con espacio para el engrane */
-  #escena { position: relative; overflow: hidden; }
-  #cuartos { position: absolute; left: 0; right: 0; top: 0; height: 52px; max-width: none; flex-wrap: nowrap; overflow-x: auto; padding: 8px 62px 8px 8px; background: rgba(255,248,241,.97); align-items: center; z-index: 2; }
-  #cuartos button { white-space: nowrap; padding: 4px 10px; flex: 0 0 auto; }
-  #lienzo { position: absolute; left: 0; top: 52px; width: 100%; height: calc(100% - 52px); }
-  #letrero { top: 62px; max-width: 92%; }
+/* Móvil primero: la casita ocupa toda la pantalla; abajo una barra de pestañas; la tienda/baúl/etc. salen como hoja deslizable */
+@media (max-width: 800px), (max-height: 520px) {
+  :root { --barra: 58px; }
+  body { display: block; font-size: 16px; height: 100dvh; }
+  #escena { position: fixed; inset: 0 0 var(--barra) 0; overflow: hidden; flex: none; }
+  #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #cuartos { position: absolute; left: 8px; right: 62px; top: 8px; max-width: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; z-index: 3; }
+  #cuartos button { white-space: nowrap; flex: 0 0 auto; padding: 6px 12px; }
+  #m-galletas { position: absolute; left: 8px; top: 54px; z-index: 3; background: var(--panel); color: var(--tinta); border-radius: 14px; padding: 4px 12px; font-weight: 700; box-shadow: 0 4px 14px rgba(90,50,60,.18); }
+  #letrero { top: 96px; max-width: 92%; }
+  #herramientas { bottom: 10px; max-width: 96%; justify-content: center; }
+  #herramientas button { min-height: 44px; min-width: 44px; }
   #ayuda { display: none !important; }
+  /* el panel pasa a ser una hoja que sube desde la barra de pestañas */
+  aside { position: fixed; left: 0; right: 0; bottom: var(--barra); width: auto; height: 62dvh; z-index: 10; border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 28px rgba(60,30,40,.25); transform: translateY(calc(100% + var(--barra))); transition: transform .22s ease; padding: 6px 14px 16px; }
+  aside.abierta { transform: none; }
+  aside h1, aside .galletas, #plano, #visitas { display: none; }
+  #asa { display: block; width: 52px; height: 6px; border-radius: 3px; background: var(--borde); margin: 4px auto 10px; }
+  #pestanas { position: fixed; left: 0; right: 0; bottom: 0; height: var(--barra); z-index: 11; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0; padding: 6px 8px; background: var(--panel); border-top: 2px solid var(--borde); }
+  #pestanas button { font-size: 14px; padding: 4px 2px; border-radius: 14px; }
+  #chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #chips button { white-space: nowrap; flex: 0 0 auto; min-height: 36px; }
+  li button { min-height: 40px; }
+  #aj-btn { top: 8px !important; right: 8px !important; }
 }
