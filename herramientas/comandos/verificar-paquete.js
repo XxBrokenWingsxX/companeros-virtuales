@@ -52,6 +52,7 @@ module.exports = async (o) => {
     const r = L.correr('osslsigncode', ['extract-signature', '-in', exe, '-out', der], { tolerar: true });
     if (r.status !== 0 || !fs.existsSync(der)) ok('el instalador trae firma', false, (r.stderr || '').slice(0, 200));
     else {
+      const crudo = fs.readFileSync(der); if (crudo[0] !== 0x30) fs.writeFileSync(der, crudo.subarray(8));  // osslsigncode 2.5 antepone el encabezado WIN_CERTIFICATE
       L.correr('openssl', ['pkcs7', '-inform', 'DER', '-in', der, '-print_certs', '-out', pem]);
       const fp = L.correr('openssl', ['x509', '-in', pem, '-noout', '-fingerprint', '-sha1']).stdout.trim().split('=')[1].replace(/:/g, '').toUpperCase();
       ok('huella del instalador = huella de David', fp === L.cfg.huellaFirma, fp);
