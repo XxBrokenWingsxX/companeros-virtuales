@@ -1166,6 +1166,80 @@
       "superficieLibre": 0.92,
       "cama": true,
       "nueva": 460
+    },
+    "ventiladorTecho": {
+      "nombre": "Ventilador de techo",
+      "emoji": "🌀",
+      "precio": 45,
+      "ancho": 2,
+      "fondo": 2,
+      "cat": "deco",
+      "techo": true,
+      "prende": "aire",
+      "nueva": 470
+    },
+    "ventiladorPie": {
+      "nombre": "Ventilador de pedestal",
+      "emoji": "🌬️",
+      "precio": 30,
+      "ancho": 0.9,
+      "fondo": 0.9,
+      "cat": "deco",
+      "prende": "aire",
+      "nueva": 470
+    },
+    "ventiladorPared": {
+      "nombre": "Ventilador de pared",
+      "emoji": "💨",
+      "precio": 28,
+      "ancho": 0.9,
+      "fondo": 0.5,
+      "cat": "deco",
+      "pared": true,
+      "alto": 2.7,
+      "prende": "aire",
+      "nueva": 470
+    },
+    "minisplit": {
+      "nombre": "Minisplit",
+      "emoji": "❄️",
+      "precio": 60,
+      "ancho": 2,
+      "fondo": 0.5,
+      "cat": "deco",
+      "pared": true,
+      "alto": 3.4,
+      "prende": "aire",
+      "nueva": 470
+    },
+    "asador": {
+      "nombre": "Asador",
+      "emoji": "🍖",
+      "precio": 55,
+      "ancho": 1.5,
+      "fondo": 0.9,
+      "cat": "jardin",
+      "prende": "fuego",
+      "nueva": 470
+    },
+    "mesaterraza": {
+      "nombre": "Mesa de terraza",
+      "emoji": "🍽️",
+      "precio": 40,
+      "ancho": 2.2,
+      "fondo": 2,
+      "cat": "jardin",
+      "superficie": 0.84,
+      "nueva": 470
+    },
+    "deck": {
+      "nombre": "Tarima de terraza",
+      "emoji": "🟫",
+      "precio": 25,
+      "ancho": 4,
+      "fondo": 3,
+      "cat": "jardin",
+      "nueva": 470
     }
   },
   "cultivos": {

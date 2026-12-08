@@ -27,6 +27,7 @@ Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El 
 | `cv armar` | Copia el código a una carpeta **nueva y vacía** (logs afuera), `npm ci`, parche sin wine, firma con la llave casera (`CV_FIRMA`) y arma el `.exe`. Al final corre `verificar-paquete`. |
 | `cv verificar-paquete` | Prueba el **paquete final**: `app.asar` extraíble y con `package.json` válido, archivos clave, importmap, `app-update.yml`, `latest.yml` (sha512/size), huella de la firma = F69803A1…, y que la app **abre desde el `app.asar`** con HOME limpio. Deja `dist/verificado.json`. |
 | `cv huecos [--solo tibu,capi] [--fotos]` | Dibuja los 9 compas (y los 2 escaneos de Capi) sobre fondo magenta, normal y con todas las caras a doble lado: lo que cambia son huecos. Falla si algún ángulo (de frente/arriba) pasa de 0.4 %. Hojas en `CV_TRABAJO/huecos/`. |
+| `cv sonidos [--salida carpeta]` | Una muestra WAV por compa (tiernas y de siempre) con el mismo `sonidos.js` de la app; falla si salen vacías o saturadas. Quedan en `CV_TRABAJO/sonidos/`. |
 | `cv capturas [--lista a,b]` | Fotos de todos los accesorios en los 9 compas (`pasos-accesorios.js`). |
 | `cv preparar` | Crea `publicar/X.Y.Z/` (pedazos de 20 MiB, `sha256.txt`, `.blockmap`, `latest.yml`, `notas.md`). **Se niega** si el instalador no pasó `verificar-paquete`, no está firmado, o las notas tienen TODO. Vuelve a unir los pedazos y compara la huella como lo hará GitHub. |
 | `cv pr` | Rama, commit, push, PR con la atribución obligatoria, asigna a David y pide su review. |

@@ -26,7 +26,7 @@ function ajustesIniciales() {
     primeraVez: true,
     mascotas: ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc']
       .map((k) => nuevaMascota(k, { activo: ['capi', 'tibu', 'flan'].includes(k) })),
-    general: { iniciarConWindows: true, reaccionarMedios: true, ritmoReal: true, volumen: 60, sonidos: true, tamGeneral: 1, saludos: true, necesidades: true, convivencia: true, dejanPasar: true, modelosExternos: true, balbuceo: true, balbuceoVol: 60 },
+    general: { iniciarConWindows: true, reaccionarMedios: true, ritmoReal: true, volumen: 60, sonidos: true, tamGeneral: 1, saludos: true, necesidades: true, convivencia: true, dejanPasar: true, modelosExternos: true, balbuceo: true, balbuceoVol: 60, sonidosTiernos: true },
     noMolestar: { manual: false, pantallaCompleta: true, horario: { activo: false, desde: '22:00', hasta: '07:00' } },
     recordatorios: { agua: { activo: true, cada: 60 }, estirar: { activo: true, cada: 90 }, citas: [] },
     fechas: { disfraces: true, cumple: { dia: 0, mes: 0, nombre: '' }, especiales: [] },
@@ -42,7 +42,7 @@ function ajustesIniciales() {
     diario: { firma: '' },
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00' },
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
-    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true },
+    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true },
     escritorio: { guardian: true, iconos: true, posar: true },
     sprites: { parpadeo: true },
     notas: [],

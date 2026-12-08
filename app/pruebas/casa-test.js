@@ -324,4 +324,18 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   const c = cambiosCompa({ quitar: ['bata', 'paraguas'] }, { nombre: '  ' + 'x'.repeat(40), accesorio: 'bata', premio: 'dragon', activo: false }, { accesorio: ['ninguno', 'bata'] });
   ok('4.6: del compa solo cambian nombre, ropa y premio válidos', JSON.stringify(Object.keys(c)) === '["nombre","accesorio","quitar"]' && c.nombre.length === 20 && c.quitar.join() === 'paraguas', JSON.stringify(c));
 }
+// 4.7: climatización y terracita
+{
+  const v = { galletas: 5000 };
+  const K = crearCasa({ vida: () => v, guardar() {}, ahora: () => new Date(2026, 5, 8, 12) });
+  const p = (i) => K.casa().piezas.find((q) => q.id === i);
+  v.galletas = 5000; K.desbloquear('jardin');
+  const aparatos = ['ventiladorTecho', 'ventiladorPie', 'ventiladorPared', 'minisplit'].map((tipo) => K.comprar(tipo, 'dormitorio').nuevo);
+  const terraza = ['deck', 'asador', 'mesaterraza'].map((tipo) => K.comprar(tipo, 'jardin').nuevo);
+  ok('4.7: se compran la climatización y la terracita', [...aparatos, ...terraza].every((i) => p(i)));
+  ok('4.7: el de pared y el minisplit cuelgan', p(aparatos[2]).lado === 'fondo' && p(aparatos[3]).y === CAT.piezas.minisplit.alto);
+  K.mover(aparatos[0], { apagada: true }); const apagado = p(aparatos[0]).apagada;
+  K.mover(aparatos[0], { apagada: false });
+  ok('4.7: se apagan y se prenden', apagado === true && !('apagada' in p(aparatos[0])));
+}
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);
