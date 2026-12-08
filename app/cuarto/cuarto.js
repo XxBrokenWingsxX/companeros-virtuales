@@ -6,7 +6,7 @@ import { crearMueble, crearCuarto, crearPuerta, crearVentana, vidriosDe } from '
 import { FONDOS, crearFondo, crearLienzo, prepararImagen } from './fondos.js';
 import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo, vestir, miniatura } from '../panel/miniaturas.js';
-import { nombreRopa, ropaDe, ELEGIBLES } from '../renderer/ropa-nombres.js';
+import { nombreRopa, ropaDe, HUECOS } from '../renderer/ropa-nombres.js';
 import { PREMIOS, nivelDe } from '../renderer/vida.js';
 import { ponerCuadro } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
@@ -764,17 +764,21 @@ function abrirCloset(pet = null, mueble = closetAbierto) {
   const hijos = [crear('h2', { textContent: '👕 Clóset' }), quienes];
   if (globalThis.SPECIES?.[c.kind]?.sprite) hijos.push(crear('p', { className: 'pista', textContent: `${c.nombre} es un dibujo: ya trae su ropa puesta.` }));
   else {
-    const prendas = ELEGIBLES.map((k) => {
-      const img = crear('img', { alt: '' }); miniatura(c.kind, k, 128).then((u) => { img.src = u; }).catch(() => {});
-      const b = crear('button', { className: 'lugar', onclick: () => poner({ accesorio: k }) }, img, crear('span', { textContent: nombreRopa(k) })); b.dataset.ropa = k;
-      return elegido(b, (c.accesorio || 'ninguno') === k && puesta(k));
-    });
+    // un hueco por parte del cuerpo: se combinan. Cada foto es esa prenda sola.
+    for (const [hueco, titulo] of [['accesorio', 'Cabeza y cara'], ['cuerpo', 'Cuerpo'], ['pies', 'Pies']]) {
+      const prendas = HUECOS[hueco].map((k) => {
+        const img = crear('img', { alt: '' }); miniatura(c.kind, k, 128).then((u) => { img.src = u; }).catch(() => {});
+        const b = crear('button', { className: 'lugar', onclick: () => poner({ [hueco]: k }) }, img, crear('span', { textContent: nombreRopa(k) })); b.dataset.ropa = k; b.dataset.hueco = hueco;
+        return elegido(b, k === 'ninguno' ? (c[hueco] || 'ninguno') === k || !puesta(c[hueco]) : c[hueco] === k && puesta(k));
+      });
+      hijos.push(crear('h2', { textContent: titulo }), crear('div', { className: 'lista ropero' }, ...prendas));
+    }
     const nivel = nivelDe(c.xp || 0);
     const premios = [[0, 'ninguno'], ...Object.entries(PREMIOS)].map(([n, k]) => {
       const b = crear('button', { textContent: nivel >= n ? nombreRopa(k) : `🔒 ${nombreRopa(k)} (nivel ${n})`, disabled: nivel < n, onclick: () => poner({ premio: k }) }); b.dataset.premio = k;
       return elegido(b, (c.premio || 'ninguno') === k && puesta(k));
     });
-    hijos.push(crear('div', { className: 'lista ropero' }, ...prendas), crear('h2', { textContent: 'Premios' }), crear('div', { className: 'fila' }, ...premios));
+    hijos.push(crear('h2', { textContent: 'Premios' }), crear('div', { className: 'fila' }, ...premios));
     if (!ajusteCasa('ropaEnCasa')) hijos.push(crear('p', { className: 'pista', textContent: 'La ropa en la casita está apagada en Ajustes: se verá en el escritorio.' }));
   }
   const arriba = $('#menu-puerta .caja')?.scrollTop || 0;

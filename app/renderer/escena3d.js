@@ -188,7 +188,7 @@ export class Escena3D {
         pc.applyMatrix4(inv);   // posición de la cabeza en coordenadas del modelo
         g.position.sub(pc);
         o.ref.cabeza.add(g);
-      } else o.model.add(g);
+      } else (tipo === 'bata' && o.rig?.b ? o.rig.b : o.model).add(g);   // la bata respira y nada con el cuerpo
       g.userData.y0 = g.position.y;
       o.accs.set(tipo, g);
     }
@@ -196,6 +196,7 @@ export class Escena3D {
     for (const [tipo, g] of o.accs) {
       if (!g) continue;
       g.visible = lista.includes(tipo);
+      if (g.visible && g.userData.reptar) g.userData.reptar(o.rig.segs);
       if (g.visible && g.userData.flota) g.position.y = g.userData.y0 + Math.sin(t * 2.5) * .06;
       if (g.visible && g.userData.aletea) for (const ala of g.children) ala.rotation.y = ala.userData.lado * (-.45 - Math.max(0, Math.sin(t * 7)) * .35);
     }

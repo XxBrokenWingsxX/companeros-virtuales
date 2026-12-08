@@ -100,6 +100,7 @@ class Pet {
     if (acc && acc !== 'ninguno') {
       if (SOMBREROS.includes(acc)) { if (!sombrero) sombrero = acc; } else out.push(acc);
     }
+    for (const k of [this.cfg.cuerpo, this.cfg.pies]) if (k && k !== 'ninguno' && !out.includes(k)) out.push(k);
     // premios por nivel: la corona solo si no trae otro sombrero; capita, alitas y aureola siempre
     const premio = this.cfg.premio;
     if (premio === 'corona' && !sombrero) sombrero = 'corona';

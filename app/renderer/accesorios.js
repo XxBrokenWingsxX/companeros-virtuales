@@ -380,7 +380,7 @@ const FABRICAS = {
   // 🥿 Pantuflas esponjosas asomando por delante, pegadas a la panza de abajo (sin hundirse en ella)
   pantuflas(g, { cuerpo, model, kind }) {
     const ch = cuerpo.max.y - cuerpo.min.y, cw = cuerpo.max.x - cuerpo.min.x, cx = (cuerpo.min.x + cuerpo.max.x) / 2;
-    const r = Math.max(Math.min(cw, ch) * .14, cw * .1);
+    const r = kind === 'serpi' ? .16 : Math.max(Math.min(cw, ch) * .14, cw * .1);
     const lana = mat(0x9b7bd8, { roughness: 1 }), peluche = mat(0xfdf6ff, { roughness: 1 });
     const frente = piel(model);
     for (const s of [-1, 1]) {
@@ -392,6 +392,7 @@ const FABRICAS = {
         if (h) z = Math.max(z, h.z);
       }
       if (z === -Infinity) z = (cuerpo.min.z + cuerpo.max.z) / 2;
+      if (kind === 'serpi') { x = s * (.31 + r * .55); z = .6; }   // sin patitas: una a cada lado de la cabeza
       if (kind === 'tibu') {   // acostado: delante quedarían en la punta de la nariz
         z = cuerpo.min.z + (cuerpo.max.z - cuerpo.min.z) * .66;
         const h = frente(new THREE.Vector3(s * cw, cuerpo.min.y + ch * .22, z), new THREE.Vector3(-s, 0, 0));
@@ -458,89 +459,127 @@ function piel(model) {
   };
 }
 
-// De dónde a dónde llega la bata en cada compa (fracción de la altura: abajo, arriba). Tibu y Serpi están acostados:
-// su bata rodea el cuerpo a lo largo (eje z, fracción del largo: cola, cuello).
+// De dónde a dónde llega la bata en cada compa de pie (fracción de la altura: abajo, arriba).
 const BATA = {
   capi: [.1, .5], murloc: [.08, .42], flan: [.08, .45], zana: [.12, .5], cala: [.06, .36], bolita: [.08, .4],
-  capiScan: [.1, .5], capiScan2: [.1, .5], tibu: [.34, .66],
+  capiScan: [.1, .5], capiScan2: [.1, .5],
 };
-// Guevito es una yema sobre la clara plana: la bata va a una medida fija sobre la yema (como su capita), abierta en la carita
-const BATA_YEMITA = { t0: .52, t1: .98, rx: .9, rz: .84, z: .15, abre: 1.05, cierra: .22 };
-function bata(g, { cuerpo, cab, ojos, model, kind }) {
-  const acostado = kind === 'tibu' || kind === 'serpi', fija = kind === 'yemita' ? BATA_YEMITA : null;
+// Los acostados la llevan a lo largo (eje z, en medidas del modelo: de la cola al cuello)
+const BATA_ACOSTADA = { tibu: [-1.18, .8], serpi: [-.42, .45] };
+
+// se mide con el compa en reposo: si no, la respiración o la S de Serpi quedarían cosidas en la tela
+function enReposo(rig, fn) {
+  const partes = [rig?.b, ...(rig?.segs || [])].filter(Boolean);
+  const antes = partes.map((o) => [o, o.position.clone(), o.rotation.clone()]);
+  for (const o of partes) { o.rotation.set(0, 0, 0); o.position.x = 0; if (o === rig.b) o.position.y = 0; }
+  fn();
+  for (const [o, p, r] of antes) { o.position.copy(p); o.rotation.copy(r); }
+}
+
+// radio de la "piel" alrededor de un eje, cosido por fuera: devuelve punto(ángulo, k) con k de 0 (dobladillo) a 1 (cuello)
+function forro({ cuerpo, ojos, model, kind }) {
+  // Guevito: la clara es su cuerpo, así que la bata se le echa encima y el cuello abraza la yema
+  if (kind === 'yemita') return (a, k) => {
+    const f = -.3 + k * 1.28;
+    return new THREE.Vector3(Math.sin(a) * 1.53 * Math.cos(f), .36 + .46 * Math.sin(f), .15 * k + Math.cos(a) * 1.43 * Math.cos(f));
+  };
+  const acostado = !!BATA_ACOSTADA[kind];
+  const alto = cuerpo.max.y - cuerpo.min.y;
   const [f0, f1] = BATA[kind] || [.1, .5];
-  const eje = acostado ? 'z' : 'y';
-  const largo = cuerpo.max[eje] - cuerpo.min[eje];
-  let t0 = cuerpo.min[eje] + largo * f0, t1 = cuerpo.min[eje] + largo * f1;
-  if (kind === 'serpi') { t1 = cab.min.z + (cab.max.z - cab.min.z) * .1; t0 = t1 - largo * .2; }   // el tramo detrás de la cabeza
-  if (!acostado && ojos) t1 = Math.min(t1, ojos.y - largo * .07);   // nunca sobre los ojos
-  if (fija) ({ t0, t1 } = fija);
+  let [t0, t1] = BATA_ACOSTADA[kind] || [cuerpo.min.y + alto * f0, cuerpo.min.y + alto * f1];
+  if (!acostado && ojos) t1 = Math.min(t1, ojos.y - alto * .07);   // nunca sobre los ojos
   const cx = (cuerpo.min.x + cuerpo.max.x) / 2;
   const toca = piel(model);
   let centro = (cuerpo.min.z + cuerpo.max.z) / 2;
-  if (fija) centro = fija.z;
-  if (acostado) {   // el eje va por dentro del cuerpo a esa altura (la cabeza de Serpi es más alta que su cuello)
+  if (acostado) {   // el eje va por dentro del cuerpo, a media altura de ese tramo
     const z = (t0 + t1) / 2, a = toca(new THREE.Vector3(cx, cuerpo.max.y + 1, z), new THREE.Vector3(0, -1, 0)), b = toca(new THREE.Vector3(cx, cuerpo.min.y - 1, z), new THREE.Vector3(0, 1, 0));
     centro = a && b ? (a.y + b.y) / 2 : (cuerpo.min.y + cuerpo.max.y) / 2;
   }
   const lejos = cuerpo.getSize(new THREE.Vector3()).length();
-  const N = 32, M = 7;
-  const eslabon = (a) => (acostado ? new THREE.Vector3(Math.sin(a), Math.cos(a), 0) : new THREE.Vector3(Math.sin(a), 0, Math.cos(a)));
+  const N = 32, M = 8;
+  const hacia = (a) => (acostado ? new THREE.Vector3(Math.sin(a), Math.cos(a), 0) : new THREE.Vector3(Math.sin(a), 0, Math.cos(a)));
   const eleje = (t) => (acostado ? new THREE.Vector3(cx, centro, t) : new THREE.Vector3(cx, t, centro));
-  // radio de la piel en cada punto; se queda con el mayor de sus vecinos para que nada se asome entre costura y costura
   const crudo = [];
   for (let j = 0; j <= M; j++) {
     const t = t0 + (t1 - t0) * j / M, fila = [];
     for (let i = 0; i < N; i++) {
-      const d = eslabon(i / N * Math.PI * 2), h = toca(eleje(t).addScaledVector(d, lejos), d.clone().negate());
+      const d = hacia(i / N * Math.PI * 2), h = toca(eleje(t).addScaledVector(d, lejos), d.clone().negate());
       fila.push(h ? h.sub(eleje(t)).dot(d) : 0);
     }
     // lo muy salido (cola, aletas, orejas, lo que traen en las manos) no ensancha la bata: sale por encima de la tela
-    const hay = fila.filter((x) => x > 0).sort((a, b) => a - b), medio = hay.length ? hay[Math.floor(hay.length * .75)] : largo * .3;
-    crudo.push(fila.map((x, i) => {
-      if (fija) { const a = i / N * Math.PI * 2; return (1 - fija.cierra * j / M) / Math.hypot(Math.sin(a) / fija.rx, Math.cos(a) / fija.rz); }
-      return x > 0 ? Math.min(x, medio * 1.12) : medio;
-    }));
+    const hay = fila.filter((x) => x > 0).sort((a, b) => a - b), medio = hay.length ? hay[Math.floor(hay.length * .75)] : alto * .3;
+    crudo.push(fila.map((x) => (x > 0 ? Math.min(x, medio * 1.12) : medio)));
   }
-  const holgura = lejos * .012;
+  const holgura = kind === 'serpi' ? .045 : lejos * .012;   // Serpi es delgadita: bata esponjosa para que se note
   const radio = (i, j) => {
     let r = 0;
-    for (const di of [-1, 0, 1]) r = Math.max(r, crudo[j][(i + di + N) % N]);
-    return r + holgura + (1 - j / M) * holgura;   // un poquito acampanada abajo
+    for (const di of [-1, 0, 1]) r = Math.max(r, crudo[j][(i + di + N) % N]);   // el mayor de sus vecinos: nada asoma entre costuras
+    return r + holgura + (1 - j / M) * holgura;                                  // un poquito acampanada abajo
   };
-  // abertura al frente (ángulo 0): casi cerrada en la cintura y en V hacia el cuello. Acostado, la abertura va en la panza.
-  const frente = acostado ? Math.PI : 0;
-  const abre = (j) => (fija ? fija.abre : acostado ? .5 : .06 + Math.max(0, j / M - .4) * 1.5);
-  const punto = (a, j) => {
-    const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * N, i = Math.floor(u), k = u - i;
-    const r = radio(i % N, j) * (1 - k) + radio((i + 1) % N, j) * k;
-    return eleje(t0 + (t1 - t0) * j / M).addScaledVector(eslabon(a), r);
+  return (a, k) => {
+    const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * N, i = Math.floor(u), f = u - i, j = Math.round(k * M);
+    const p = eleje(t0 + (t1 - t0) * k).addScaledVector(hacia(a), radio(i % N, j) * (1 - f) + radio((i + 1) % N, j) * f);
+    p.y = Math.max(p.y, cuerpo.min.y + .01);   // sin enterrarse en el piso
+    return p;
   };
-  const S = 36, pos = [], ind = [];
-  for (let j = 0; j <= M; j++) for (let s = 0; s <= S; s++) {
-    const a = frente + abre(j) + (Math.PI * 2 - abre(j) * 2) * s / S;
-    pos.push(...punto(a, j).toArray());
-  }
-  for (let j = 0; j < M; j++) for (let s = 0; s < S; s++) {
-    const a = j * (S + 1) + s, b = a + S + 1;
-    ind.push(a, a + 1, b, a + 1, b + 1, b);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ind); geo.computeVertexNormals();
-  const tela = mat(0x6fb7d9, { roughness: 1, side: THREE.DoubleSide }), vivo = mat(0xfdf6e8, { roughness: 1 });
-  g.add(mesh(geo, tela));
-  const grueso = lejos * .012;
-  const cordon = (puntos, m, r = grueso) => g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), puntos.length * 2, r, 5), m));
-  const vuelta = (j) => Array.from({ length: 25 }, (_, s) => punto(frente + abre(j) + (Math.PI * 2 - abre(j) * 2) * s / 24, j));
-  for (const lado of [1, -1]) cordon(Array.from({ length: M + 1 }, (_, j) => punto(frente + lado * abre(j), j)), vivo);   // solapas
-  cordon(vuelta(M), vivo); cordon(vuelta(0), vivo);                                                                      // cuello y dobladillo
-  const cinto = mat(0x3d7ea6, { roughness: 1 }), jc = Math.round(M * .4);
-  cordon(fija ? vuelta(jc) : Array.from({ length: 33 }, (_, s) => punto(frente + s / 32 * Math.PI * 2, jc)), cinto, grueso * 1.5);
-  if (!acostado && !fija) {
-    const nudo = punto(0, jc); nudo.z += grueso;
-    g.add(at(mesh(new THREE.IcosahedronGeometry(grueso * 2.6, 0), cinto), nudo.x, nudo.y, nudo.z));
-    for (const x of [-1.6, 1.6]) { const cola = mesh(new THREE.BoxGeometry(grueso * 2, grueso * 8, grueso), cinto); cola.position.set(nudo.x + x * grueso, nudo.y - grueso * 4.5, nudo.z + grueso); cola.rotation.z = x * .1; g.add(cola); }
-  }
+}
+
+function bata(g, ref) {
+  const { cuerpo, model, kind } = ref;
+  const rig = model.userData.rig;
+  enReposo(rig, () => {
+    const punto = forro(ref);
+    const acostado = !!BATA_ACOSTADA[kind], huevo = kind === 'yemita';
+    // abertura (ángulo 0 = frente; en los acostados = lomo, para que se vea desde fuera): en V hacia el cuello
+    const abre = huevo ? (k) => .12 + k * .55 : acostado ? (k) => .08 + Math.max(0, k - .4) * 2 : (k) => .06 + Math.max(0, k - .4) * 1.5;
+    const M = 8, S = 36, pos = [], ind = [];
+    const orilla = (k, s, n) => punto(abre(k) + (Math.PI * 2 - abre(k) * 2) * s / n, k);
+    for (let j = 0; j <= M; j++) for (let s = 0; s <= S; s++) pos.push(...orilla(j / M, s, S).toArray());
+    for (let j = 0; j < M; j++) for (let s = 0; s < S; s++) {
+      const a = j * (S + 1) + s, b = a + S + 1;
+      ind.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ind); geo.computeVertexNormals();
+    const tela = mat(0x6fb7d9, { roughness: 1, side: THREE.DoubleSide }), vivo = mat(0xfdf6e8, { roughness: 1 }), cinto = mat(0x2f6a94, { roughness: 1 });
+    g.add(mesh(geo, tela));
+    const grueso = kind === 'serpi' ? .022 : cuerpo.getSize(new THREE.Vector3()).length() * .012;
+    const gordo = kind === 'tibu' ? 1.25 : acostado || huevo ? 2 : 1;   // en Guevito y Serpi, solapas y cuello gorditos para que se lea «bata»
+    const cordon = (puntos, m, r) => g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), puntos.length * 2, r, 6), m));
+    for (const lado of [1, -1]) cordon(Array.from({ length: M + 1 }, (_, j) => punto(lado * abre(j / M), j / M)), vivo, grueso * gordo);   // solapas
+    cordon(Array.from({ length: 33 }, (_, s) => orilla(1, s, 32)), vivo, grueso * gordo * 1.4);                                           // cuello
+    cordon(Array.from({ length: 33 }, (_, s) => orilla(0, s, 32)), vivo, grueso);                                                         // dobladillo
+    const k = .4;
+    cordon(Array.from({ length: 33 }, (_, s) => (huevo ? orilla(k, s, 32) : punto(s / 32 * Math.PI * 2, k))), cinto, grueso * 1.6);
+    // nudo y sus dos puntas: al frente; en los acostados, del lado que mira a la cámara; en Guevito, a un lado de la V
+    const angulo = acostado ? -1.35 : huevo ? -abre(k) - .1 : 0;
+    const n = punto(angulo, k);
+    n.addScaledVector(new THREE.Vector3(Math.sin(angulo), 0, acostado ? 0 : Math.cos(angulo)), grueso * 1.5);
+    const pieza = (geometria, x, y, giro = 0) => g.add(mesh(geometria.rotateZ(giro).translate(n.x + x, n.y + y, n.z), cinto));   // todo en los vértices (Serpi los mueve)
+    pieza(new THREE.IcosahedronGeometry(grueso * 2.8, 0), 0, 0);
+    const largo = Math.min(grueso * 8, (n.y - cuerpo.min.y) * 1.2);
+    for (const x of [-1.8, 1.8]) pieza(new THREE.BoxGeometry(grueso * 2, largo, grueso * 1.4), x * grueso, -largo / 2, x * .1);
+    // Tibu: mangas en sus aletas
+    if (kind === 'tibu') for (const s of [-1, 1]) {
+      const manga = new THREE.Group(); manga.position.set(s * .8, .53, .45); manga.rotation.z = s; manga.scale.z = 1.45; g.add(manga);
+      manga.add(mesh(new THREE.CylinderGeometry(.2, .2, .34, 10, 1, true), tela));
+      const puno = mesh(new THREE.TorusGeometry(.2, .05, 6, 14), vivo); puno.rotation.x = Math.PI / 2; manga.add(at(puno, 0, -.17, 0));
+    }
+  });
+  // Serpi repta: cada punto de la tela sigue al tramo de cuerpo que cubre
+  if (kind === 'serpi' && rig?.segs) g.userData.reptar = (segs) => {
+    const cola = segs.length - 1;   // el último es la cabeza
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position, base = o.userData.base ||= p.array.slice();
+      for (let i = 0; i < p.count; i++) {
+        let a = 0; while (a < cola - 2 && segs[a + 1].position.z < base[i * 3 + 2]) a++;
+        const f = Math.max(0, Math.min(1, (base[i * 3 + 2] - segs[a].position.z) / (segs[a + 1].position.z - segs[a].position.z)));
+        p.array[i * 3] = base[i * 3] + segs[a].position.x * (1 - f) + segs[a + 1].position.x * f;
+      }
+      p.needsUpdate = true;
+    });
+  };
 }
 
 // ---------- referencias del modelo ----------

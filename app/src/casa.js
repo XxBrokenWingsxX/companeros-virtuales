@@ -131,14 +131,14 @@ function chocaVentana(c, cuarto, v, i) {
   if (c.piezas.some((p) => p.cuarto === cuarto && PIEZAS[p.tipo]?.pared && (p.lado === 'izq' ? 'izq' : 'fondo') === v.lado && toca(v.lado === 'izq' ? p.z : p.x, PIEZAS[p.tipo].ancho * (p.esc || 1)))) return 'algo colgado en la pared';
   return null;
 }
-// 4.6: lo que la casita puede cambiarle a un compa (nombre, ropa, premio); `ropa` = lo elegible
-function cambiosCompa(m, c, ropa) {
+// 4.6: lo que la casita puede cambiarle a un compa (nombre, ropa, premio); `huecos` = lo elegible en cada parte
+function cambiosCompa(m, c, huecos) {
   const r = {};
   if (typeof c?.nombre === 'string' && c.nombre.trim()) r.nombre = c.nombre.trim().slice(0, 20);
-  if (ropa.includes(c?.accesorio)) r.accesorio = c.accesorio;
+  for (const [k, lista] of Object.entries(huecos)) if (lista.includes(c?.[k])) r[k] = c[k];
   if (['ninguno', 'corona', 'capita', 'alitas', 'aureola'].includes(c?.premio)) r.premio = c.premio;
   // lo que se acaba de poner ya no cuenta como «quitado»
-  const puesta = [r.accesorio, r.premio];
+  const puesta = [r.accesorio, r.cuerpo, r.pies, r.premio];
   if (m.quitar?.some((x) => puesta.includes(x))) r.quitar = m.quitar.filter((x) => !puesta.includes(x));
   return r;
 }

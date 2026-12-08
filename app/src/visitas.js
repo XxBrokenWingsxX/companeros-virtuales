@@ -10,7 +10,7 @@
 const { EventEmitter } = require('events');
 const path = require('path');
 const { ESCENAS } = require('./fondos');
-const { ACCESORIOS } = require('./ajustes');
+const { ACCESORIOS, CUERPO, PIES } = require('./ajustes');
 const PREMIOS = ['corona', 'capita', 'alitas', 'aureola'];
 
 const MAX_PIEZAS = 150, MAX_MASCOTAS = 12, MAX_NOMBRE = 40;
@@ -89,7 +89,7 @@ function sanear(crudo, cat = cargarCatalogo()) {
       if (out.mascotas.length >= MAX_MASCOTAS) break;
       if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !ID.test(m.id) || typeof m.kind !== 'string' || !KIND.test(m.kind)) continue;
       out.mascotas.push({ id: m.id, kind: m.kind, nombre: cadena(m.nombre, MAX_NOMBRE) || m.kind,
-        ...(ACCESORIOS.includes(m.accesorio) && m.accesorio !== 'ninguno' ? { accesorio: m.accesorio } : {}), ...(PREMIOS.includes(m.premio) ? { premio: m.premio } : {}) });
+        ...Object.fromEntries([['accesorio', ACCESORIOS], ['cuerpo', CUERPO], ['pies', PIES], ['premio', PREMIOS]].filter(([k, lista]) => m[k] !== 'ninguno' && lista.includes(m[k])).map(([k]) => [k, m[k]])) });
     }
   }
   return out;

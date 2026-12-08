@@ -25,8 +25,8 @@ const tipos = Object.keys(cat.piezas);
   ok('4.5: los muebles nuevos pasan y conservan su fondo', v45.piezas.length === 6 && v45.piezas.every((p) => p.z === 6.4));
   // 4.6: muebles de recámara, colores de la cama y ropa de los compas
   const v46 = sanear({ cuartos: {}, piezas: [{ id: 'c1', tipo: 'camagrande', cuarto: 'dormitorio', sabana: 'rosa', almohada: 'javascript:1' }, { id: 'c2', tipo: 'perchero', cuarto: 'dormitorio' }, { id: 'c3', tipo: 'cajonera', cuarto: 'dormitorio' }],
-    mascotas: [{ id: 'm1', kind: 'capi', nombre: 'a', accesorio: 'bata', premio: 'corona' }, { id: 'm2', kind: 'tibu', nombre: 'b', accesorio: 'constructor', premio: '__proto__' }] });
-  ok('4.6: pasan los muebles nuevos y solo colores y ropa conocidos', v46.piezas.length === 3 && v46.piezas[0].sabana === 'rosa' && !('almohada' in v46.piezas[0]) && v46.mascotas[0].accesorio === 'bata' && v46.mascotas[0].premio === 'corona' && !('accesorio' in v46.mascotas[1]) && !('premio' in v46.mascotas[1]), JSON.stringify(v46.mascotas));
+    mascotas: [{ id: 'm1', kind: 'capi', nombre: 'a', accesorio: 'sombreroJardinero', cuerpo: 'bata', pies: 'pantuflas', premio: 'corona' }, { id: 'm2', kind: 'tibu', nombre: 'b', accesorio: 'constructor', cuerpo: 'pantuflas', pies: 7, premio: '__proto__' }] });
+  ok('4.6: pasan los muebles nuevos y solo colores y ropa conocidos', v46.piezas.length === 3 && v46.piezas[0].sabana === 'rosa' && !('almohada' in v46.piezas[0]) && v46.mascotas[0].accesorio === 'sombreroJardinero' && v46.mascotas[0].cuerpo === 'bata' && v46.mascotas[0].pies === 'pantuflas' && v46.mascotas[0].premio === 'corona' && ['accesorio', 'cuerpo', 'pies', 'premio'].every((k) => !(k in v46.mascotas[1])), JSON.stringify(v46.mascotas));
   // ---------- saneado puro ----------
   const sucia = {
     nombre: 'N'.repeat(500) + '<b>', noche: 'si', extra: 'x', __proto__: { malo: 1 },

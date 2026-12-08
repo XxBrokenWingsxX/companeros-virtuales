@@ -1,6 +1,6 @@
 // 4.6: recámara nueva, clóset que se abre y viste, menú de cada compa y colores de la cama (con fotos).
 const { BrowserWindow } = require('electron');
-const { ACCESORIOS } = require('../src/ajustes');
+const { ACCESORIOS, CUERPO, PIES } = require('../src/ajustes');
 module.exports = async (ctx) => {
   const { foto, js, espera } = ctx, t = require('./lib')(ctx);
   await t.listo(); await t.mascotas(['capi', 'tibu', 'flan']);
@@ -45,14 +45,14 @@ module.exports = async (ctx) => {
   await raton([[-2.4, 1.6, -2.45]]);
   t.ok('un clic en el clóset lo abre', /Clóset/.test(await titulo()), await titulo());
   t.ok('las puertas se abren', await t.hasta(async () => (await apertura()) > 1.5), await apertura());
-  const prendas = await C(`[...document.querySelectorAll('#menu-puerta [data-ropa]')].map((b) => b.dataset.ropa)`);
-  t.ok('muestra toda la ropa elegible', JSON.stringify(prendas) === JSON.stringify(ACCESORIOS), prendas.join());
+  const prendas = await C(`['accesorio', 'cuerpo', 'pies'].map((h) => [...document.querySelectorAll('#menu-puerta [data-hueco="' + h + '"]')].map((b) => b.dataset.ropa))`);
+  t.ok('muestra toda la ropa elegible, por parte del cuerpo', JSON.stringify(prendas) === JSON.stringify([ACCESORIOS, CUERPO, PIES]), JSON.stringify(prendas));
   t.ok('los premios sin nivel salen con candado', await C(`document.querySelector('#menu-puerta [data-premio="aureola"]').disabled`));
   const ids = await C(`[...document.querySelectorAll('#menu-puerta [data-compa]')].map((b) => b.dataset.compa)`);
   const puesto = (id) => C(`(() => { const o = __cuarto.mascotas.get('${id}'), n = []; o?.g.traverse((x) => { if (x.name.startsWith('acc-')) n.push(x.name.slice(4)); }); return n.join(); })()`);
   const ajustes = (id) => t.P(`app.inicio().then((d) => JSON.stringify(d.ajustes.mascotas.find((m) => m.id === '${id}')))`).then(JSON.parse);
   await C(`document.querySelector('#menu-puerta [data-ropa="bata"]').click()`); await espera(2000);
-  t.ok('vestir desde el clóset se guarda en sus ajustes', (await ajustes(ids[0])).accesorio === 'bata');
+  t.ok('vestir desde el clóset se guarda en sus ajustes', (await ajustes(ids[0])).cuerpo === 'bata');
   t.ok('y el compa se ve vestido en la casita', (await puesto(ids[0])) === 'bata', await puesto(ids[0]));
   await foto(cw, 'closet-abierto'); await espera(400); await foto(cw, 'closet-abierto');
   await cerrar();
@@ -66,6 +66,22 @@ module.exports = async (ctx) => {
   t.ok('soltar un compa sobre el clóset lo abre con ese compa', (await C(`document.querySelector('#menu-puerta [data-compa].elegido')?.dataset.compa`)) === ids[1], await titulo());
   await C(`document.querySelector('#menu-puerta [data-ropa="pantuflas"]').click()`); await espera(2000);
   t.ok('le pone las pantuflas a ese', (await puesto(ids[1])) === 'pantuflas');
+  for (const k of ['bata', 'sombreroJardinero']) { await C(`document.querySelector('#menu-puerta [data-ropa="${k}"]').click()`); await espera(2000); }
+  const tres = (s) => ['bata', 'pantuflas', 'sombreroJardinero'].every((k) => s.split(/[+,]/).includes(k));
+  const a1 = await ajustes(ids[1]);
+  t.ok('las tres juntas se guardan cada una en su hueco', a1.accesorio === 'sombreroJardinero' && a1.cuerpo === 'bata' && a1.pies === 'pantuflas', JSON.stringify(a1));
+  t.ok('y se ven las tres en la casita', tres(await puesto(ids[1])), await puesto(ids[1]));
+  await t.O(`__mascotas.disfraz = null; 0`);   // en fechas especiales el disfraz gana al sombrero elegido
+  const enEscritorio = () => t.O(`__mascotas.pets.find((p) => p.cfg.id === '${ids[1]}').ropa().join()`);
+  t.ok('y en el escritorio', await t.hasta(async () => tres(await enEscritorio())), await enEscritorio());
+  await C(`document.querySelector('#menu-puerta [data-hueco="pies"][data-ropa="ninguno"]').click()`); await espera(1500);
+  t.ok('quitar una deja las otras', (await puesto(ids[1])).split(',').sort().join() === 'bata,sombreroJardinero', await puesto(ids[1]));
+  await C(`document.querySelector('#menu-puerta [data-ropa="pantuflas"]').click()`); await espera(1500);
+  // el panel tiene sus tres renglones y la foto de la tarjeta usa las tres
+  await t.P(`document.querySelector('.tarjeta[data-id="${ids[1]}"] .acciones button').click(); 0`); await espera(1500);
+  const renglones = await t.P(`[...document.querySelectorAll('#modal-contenido h3')].map((h) => h.textContent + ':' + (h.nextElementSibling.querySelector('.elegido')?.textContent || '')).join(' | ')`);
+  t.ok('el panel muestra las tres elegidas', /Ropa:.*jardinero.*En el cuerpo:.*Bata.*En los pies:.*Pantuflas/.test(renglones), renglones);
+  await t.P(`document.querySelector('#modal-contenido .pie .suave').click(); 0`);
   await cerrar();
 
   // menú de cada compa
@@ -121,8 +137,9 @@ module.exports = async (ctx) => {
   };
   await cerca(cajonera, 'cerca-cajonera-buro');
 
-  // los 3 accesorios nuevos en los 9 compas, de 3/4 y de cuerpo entero
-  for (const acc of ['pantuflas', 'bata', 'sombreroJardinero']) {
+  // los 3 accesorios nuevos en los 9 compas, de 3/4 y de cuerpo entero: sueltos, juntos y juntos con un premio
+  const juntas = 'sombreroJardinero+bata+pantuflas';
+  for (const [nombre, acc] of [['pantuflas', 'pantuflas'], ['bata', 'bata'], ['sombreroJardinero', 'sombreroJardinero'], ['tres-juntas', juntas], ['tres-y-capita', juntas + '+capita']]) {
     await C(`(async () => {
       const { miniatura } = await import('../panel/miniaturas.js');
       document.querySelector('#hoja-prueba')?.remove();
@@ -131,7 +148,7 @@ module.exports = async (ctx) => {
       for (const k of ${JSON.stringify(t.KINDS)}) { const i = new Image(); i.src = await miniatura(k, '${acc}', 400); i.style.width = '100%'; await i.decode(); h.append(i); }
       document.body.append(h);
     })()`);
-    await espera(600); await foto(cw, 'hoja-' + acc); await espera(400); await foto(cw, 'hoja-' + acc);
+    await espera(600); await foto(cw, 'hoja-' + nombre); await espera(400); await foto(cw, 'hoja-' + nombre);
   }
   await t.P(`app.accion('esconder', false); 0`);
   t.resumen();

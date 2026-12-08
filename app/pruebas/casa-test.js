@@ -318,7 +318,10 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   v.galletas = 0; ok('4.6: sin galletas no come', !!K.darGalleta('m1').error && v.pets.m1.xp === 5);
   for (let i = 0; i < 20; i++) K.mimar('m2');
   ok('4.6: las caricias tienen tope por hora', v.pets.m2.xp === 14, v.pets.m2.xp);
-  const c = cambiosCompa({ quitar: ['bata', 'paraguas'] }, { nombre: '  ' + 'x'.repeat(40), accesorio: 'bata', premio: 'dragon', activo: false }, ['ninguno', 'bata']);
+  const tres = cambiosCompa({}, { accesorio: 'sombreroJardinero', cuerpo: 'bata', pies: 'pantuflas' }, { accesorio: require('../src/ajustes').ACCESORIOS, cuerpo: require('../src/ajustes').CUERPO, pies: require('../src/ajustes').PIES });
+  ok('4.6: cabeza, cuerpo y pies se combinan', tres.accesorio === 'sombreroJardinero' && tres.cuerpo === 'bata' && tres.pies === 'pantuflas', JSON.stringify(tres));
+  ok('4.6: cada prenda solo entra en su hueco', !Object.keys(cambiosCompa({}, { cuerpo: 'pantuflas', pies: 'bata' }, { cuerpo: ['ninguno', 'bata'], pies: ['ninguno', 'pantuflas'] })).length);
+  const c = cambiosCompa({ quitar: ['bata', 'paraguas'] }, { nombre: '  ' + 'x'.repeat(40), accesorio: 'bata', premio: 'dragon', activo: false }, { accesorio: ['ninguno', 'bata'] });
   ok('4.6: del compa solo cambian nombre, ropa y premio válidos', JSON.stringify(Object.keys(c)) === '["nombre","accesorio","quitar"]' && c.nombre.length === 20 && c.quitar.join() === 'paraguas', JSON.stringify(c));
 }
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);

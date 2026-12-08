@@ -8,8 +8,13 @@ export const NOMBRES_ROPA = {
   orejitasGato: '🐱 Orejitas de gato', pantuflas: '🥿 Pantuflas', bata: '🥋 Bata', sombreroJardinero: '👒 Sombrero de jardinero', ninguno: '🚫 Nada',
 };
 export const nombreRopa = (k) => NOMBRES_ROPA[k] || k;
-// lo que se puede elegir a mano (igual que ACCESORIOS de src/ajustes.js; lo revisa pasos-casa-closet.js)
-export const ELEGIBLES = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato', 'pantuflas', 'bata', 'sombreroJardinero'];
+// lo que se puede elegir a mano, un hueco para cada parte (igual que src/ajustes.js; lo revisa pasos-casa-closet.js)
+export const HUECOS = {
+  accesorio: ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato', 'sombreroJardinero'],
+  cuerpo: ['ninguno', 'bata'],
+  pies: ['ninguno', 'pantuflas'],
+};
 // su ropa + su premio, menos lo quitado (la corona no va encima de otro sombrero)
 const SOMBREROS = ['gorrito', 'sombreroJardinero'];
-export const ropaDe = (m) => [m.accesorio, m.premio === 'corona' && SOMBREROS.includes(m.accesorio) ? null : m.premio].filter((x) => x && x !== 'ninguno' && !(m.quitar || []).includes(x)).join('+') || 'ninguno';
+export const ropaDe = (m) => [...new Set([m.accesorio, m.cuerpo, m.pies, m.premio === 'corona' && SOMBREROS.includes(m.accesorio) ? null : m.premio])]
+  .filter((x) => x && x !== 'ninguno' && !(m.quitar || []).includes(x)).join('+') || 'ninguno';

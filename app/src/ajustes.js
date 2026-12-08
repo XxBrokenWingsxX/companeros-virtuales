@@ -8,7 +8,9 @@ const path = require('path');
 const os = require('os');
 const { log } = require('./registro');
 
-const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato', 'pantuflas', 'bata', 'sombreroJardinero'];
+const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato', 'sombreroJardinero'];   // cabeza, cara o cuello (mascota.accesorio)
+// 4.6: se combinan con lo de arriba (mascota.cuerpo y mascota.pies)
+const CUERPO = ['ninguno', 'bata'], PIES = ['ninguno', 'pantuflas'];
 const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', capiScan: 'Capi original', capiScan2: 'Capi nuevo' };
 
 let siguiente = Date.now() % 100000;
@@ -96,4 +98,4 @@ class Almacen {
   }
 }
 
-module.exports = { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, NOMBRES };
+module.exports = { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES, NOMBRES };

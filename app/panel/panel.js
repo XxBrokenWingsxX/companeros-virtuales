@@ -21,7 +21,8 @@ const h = (tag, props = {}, ...hijos) => {
 let A = null, estado = {}, vida = {}, equipos = [];
 const ESPECIES = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'capiScan', 'capiScan2'];
 const DESCRIPCION = { capi: 'castor constructor', capiScan: 'el peluche escaneado (original)', capiScan2: 'el peluche escaneado, nuevo', tibu: 'tiburón', zana: 'zanahoria con osito', cala: 'calabaza', flan: 'Pompompurin', yemita: 'huevito con yemita', bolita: 'ballenita', serpi: 'serpiente de peluche', murloc: 'baby murloc' };
-const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato'], ['pantuflas', '🥿 Pantuflas'], ['bata', '🥋 Bata'], ['sombreroJardinero', '👒 Sombrero de jardinero']];
+const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato'], ['sombreroJardinero', '👒 Sombrero de jardinero']];
+const CUERPO = [['ninguno', '🚫 Nada'], ['bata', '🥋 Bata']], PIES = [['ninguno', '🚫 Nada'], ['pantuflas', '🥿 Pantuflas']];
 const PREMIOS_NOMBRE = { corona: '👑 Corona', capita: '🦸 Capita', alitas: '🪽 Alitas', aureola: '😇 Aureola' };
 const xpDe = (id) => vida?.pets?.[id]?.xp || 0;
 function barraNivel(xp) {
@@ -192,7 +193,7 @@ async function cambiarMascota(id, cambios) {
 async function otroIgual(id) {
   const m = A.mascotas.find((x) => x.id === id);
   const iguales = A.mascotas.filter((x) => x.kind === m.kind).length;
-  await app.nuevaMascota(m.kind, { nombre: `${SPECIES[m.kind].nombre} ${iguales + 1}`, tam: m.tam, accesorio: m.accesorio, personalidad: m.personalidad });   // el premio no se hereda: cada una gana el suyo
+  await app.nuevaMascota(m.kind, { nombre: `${SPECIES[m.kind].nombre} ${iguales + 1}`, tam: m.tam, accesorio: m.accesorio, cuerpo: m.cuerpo, pies: m.pies, personalidad: m.personalidad });   // el premio no se hereda: cada una gana el suyo
   aviso(`¡Llegó otro ${SPECIES[m.kind].nombre}! 🎉`);
 }
 
@@ -257,6 +258,8 @@ async function personalizar(id) {
     h('div', { class: 'nivel grande' }, h('span', { class: 'num' }, `⭐ Nivel ${b.n}`), h('div', { class: 'barra' }, h('i', { style: `width:${b.pct}%` })),
       h('span', { class: 'pista' }, b.falta ? `Le faltan ${b.falta} puntos. Gana puntos jugando, comiendo y con cariño.` : '¡Llegó al nivel máximo! 🏆')),
     h('h3', {}, 'Ropa'), opciones(ACCESORIOS, m.accesorio, (v) => { m.accesorio = v; actualizarPrevia(); }),
+    h('h3', {}, 'En el cuerpo'), opciones(CUERPO, m.cuerpo || 'ninguno', (v) => { m.cuerpo = v; actualizarPrevia(); }),
+    h('h3', {}, 'En los pies'), opciones(PIES, m.pies || 'ninguno', (v) => { m.pies = v; actualizarPrevia(); }),
     h('h3', {}, 'Lo que trae puesto ahora'),
     h('div', { class: 'pista' }, 'Apaga la prenda que no quieras ver (disfraz de Navidad, ropa del clima, premios…). Se queda quitada hasta que la vuelvas a prender.'),
     cajaRopaPuesta(m, puestas, actualizarPrevia),
@@ -381,7 +384,7 @@ function datosEnvio() {
   const para = $('#env-para').value, m = A.mascotas.find((x) => x.id === $('#env-mascota').value);
   if (!para) { aviso('Primero conecta otra compu 🏡'); return null; }
   if (!m) { aviso('Activa una mascota para que lo lleve 🐾'); return null; }
-  return { para, mascota: { id: m.id, kind: m.kind, nombre: m.nombre, accesorio: m.accesorio, tam: m.tam } };
+  return { para, mascota: { id: m.id, kind: m.kind, nombre: m.nombre, accesorio: m.accesorio, cuerpo: m.cuerpo, pies: m.pies, tam: m.tam } };
 }
 $('#btn-carta').onclick = async () => {
   const d = datosEnvio(); const texto = $('#env-texto').value.trim();
@@ -724,7 +727,7 @@ $('#btn-album').onclick = () => app.album.abrir();
 $('#btn-stickers').onclick = async () => {
   aviso('✨ Haciendo stickers…');
   const lista = [];
-  for (const m of A.mascotas.filter((x) => x.activo)) lista.push({ nombre: m.nombre, dataURL: await miniatura(m.kind, m.accesorio, 512) });
+  for (const m of A.mascotas.filter((x) => x.activo)) lista.push({ nombre: m.nombre, dataURL: await miniatura(m.kind, ropaDe({ ...m, premio: null, quitar: null }), 512) });
   await app.stickers(lista);
   aviso(`✨ ${lista.length} stickers listos en la carpeta del álbum`);
 };

@@ -1,7 +1,7 @@
 // Puente Android: hace de window.app (lo que en Windows hace main.js + preload-cuarto.js)
 // usando la misma lógica de la casita (app/src/casa.js) y guardando en localStorage.
 import { crearCasa, cambiosCompa } from '../../app/src/casa.js';
-import { ELEGIBLES } from '../../app/renderer/ropa-nombres.js';
+import { HUECOS } from '../../app/renderer/ropa-nombres.js';
 import { crearCliente } from './red-cliente.js';
 
 const LLAVE = 'cv.vida';
@@ -66,7 +66,7 @@ window.app = {
     regar: async (...a) => conCasa((id) => casa.regar(String(id)))(...a),
     cosechar: async (...a) => conCasa((id) => casa.cosechar(String(id)))(...a),
     banar: async (...a) => conCasa(() => casa.banar())(...a),
-    compa: async (...a) => conCasa((id, c) => { const k = String(id); COMPAS[k] = { ...COMPAS[k], ...cambiosCompa(COMPAS[k] || {}, c, ELEGIBLES) }; try { localStorage.setItem('cv.compas', JSON.stringify(COMPAS)); } catch {} return { ok: true }; })(...a),
+    compa: async (...a) => conCasa((id, c) => { const k = String(id); COMPAS[k] = { ...COMPAS[k], ...cambiosCompa(COMPAS[k] || {}, c, HUECOS) }; try { localStorage.setItem('cv.compas', JSON.stringify(COMPAS)); } catch {} return { ok: true }; })(...a),
     galleta: async (...a) => conCasa((id) => casa.darGalleta(String(id)))(...a),
     mimar: async (...a) => conCasa((id) => casa.mimar(String(id)))(...a),
     alCambiar: (cb) => oyentes.push(cb),
