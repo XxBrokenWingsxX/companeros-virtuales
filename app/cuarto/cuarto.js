@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { crearMueble, crearCuarto, crearPuerta, crearVentana } from './muebles.js';
 import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo } from '../panel/miniaturas.js';
+import { ponerCuadro } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 
 const app = window.app;
@@ -52,7 +53,8 @@ function cuadro(t) {
   pendiente = false;
   const dt = Math.min(0.1, (t - ultimo) / 1000); ultimo = t;
   for (const o of visibles()) {
-    if (o.dormida) o.g.scale.set(o.base * (1 + Math.sin(t / 700 + o.fase) * 0.02), o.base * (1 - Math.sin(t / 700 + o.fase) * 0.03), o.base);
+    if (o.sprite) animarSprite(o, t);
+    else if (o.dormida) o.g.scale.set(o.base * (1 + Math.sin(t / 700 + o.fase) * 0.02), o.base * (1 - Math.sin(t / 700 + o.fase) * 0.03), o.base);
     else o.g.position.y = o.pos.y + (o.moviendo ? Math.abs(Math.sin(t / 110 + o.fase)) * 0.14 : 0);
   }
   for (const [id, z] of zetas) {
@@ -226,6 +228,27 @@ setInterval(() => {
 }, 10000);
 
 // ---------- compas: duermen de noche; si andan en casa de día van de cuarto en cuarto ----------
+// compa 2D: cartel de pie mirando a la cámara; no se ladea ni se aplasta, se voltea y cambia de cuadro
+function animarSprite(o, t) {
+  const hj = o.sprite.hoja;
+  o.g.rotation.set(0, Math.atan2(camara.position.x - o.g.position.x, camara.position.z - o.g.position.z), 0);
+  o.g.scale.set(o.base * o.dir, o.base, o.base);
+  o.g.position.y = o.pos.y + (o.moviendo && !o.dormida && !hj?.caminar ? Math.abs(Math.sin(t / 110 + o.fase)) * 0.14 : 0);
+  if (hj) ponerCuadro({ sp: o.sprite, state: o.dormida ? 'sleep' : o.moviendo ? 'walk' : 'idle', walkPhase: t * 0.006, t: t / 1000, world: { ajustes: estado } }, o);
+}
+function quitarMascota(id) {
+  const o = mascotas.get(id);
+  scene.remove(o.g); if (o.sprite) liberar(o.g);
+  mascotas.delete(id); quitarZ(id);
+}
+let llaveModelos = '';
+function registrarExternos() {   // la lista de modelos propios solo la manda la compu (ni el celular ni una visita)
+  const llave = estado.modelos && JSON.stringify(estado.modelos);
+  if (!llave || llave === llaveModelos) return;
+  llaveModelos = llave;
+  registrarModelosExternos(estado.modelos);
+  for (const [id, o] of mascotas) if (o.kind.startsWith('ext_')) quitarMascota(id);
+}
 const LUGARES = {
   cama: [[-.75, .97, -.2], [.2, .97, .05], [1.1, .97, .3]],
   sillon: [[-.6, .73, .1], [.6, .73, .1]],
@@ -298,9 +321,12 @@ function simular(dt) {
     const falta = paso.pos.clone().sub(o.pos); falta.y = 0;
     const d = falta.length(), avance = 1.7 * dt;
     if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } }
-    else { falta.multiplyScalar(avance / d); o.pos.add(falta); o.moviendo = true; o.giro = Math.atan2(falta.x, falta.z); }
+    else {
+      falta.multiplyScalar(avance / d); o.pos.add(falta); o.moviendo = true; o.giro = Math.atan2(falta.x, falta.z);
+      if (o.sprite) o.dir = falta.dot(new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0)) < 0 ? -1 : 1;
+    }
     o.g.position.x = o.pos.x; o.g.position.z = o.pos.z;
-    if (o.giro !== undefined) o.g.rotation.y += Math.atan2(Math.sin(o.giro - o.g.rotation.y), Math.cos(o.giro - o.g.rotation.y)) * Math.min(1, dt * 8);
+    if (o.giro !== undefined && !o.sprite) o.g.rotation.y += Math.atan2(Math.sin(o.giro - o.g.rotation.y), Math.cos(o.giro - o.g.rotation.y)) * Math.min(1, dt * 8);
   }
   mostrarMascotas();
 }
@@ -317,10 +343,11 @@ setInterval(() => simular(0.1), 100);
 let cargandoMascotas = 0;
 async function ponerMascotas() {
   const turno = ++cargandoMascotas;
+  registrarExternos();
   const enChamba = estado.eco.chamba?.pet;
   const quiero = estado.aqui ? estado.mascotas.filter((m) => m.id !== enChamba) : [];
   const ids = new Set(quiero.map((m) => m.id));
-  for (const [id, o] of mascotas) if (!ids.has(id)) { scene.remove(o.g); mascotas.delete(id); quitarZ(id); }
+  for (const id of mascotas.keys()) if (!ids.has(id)) quitarMascota(id);
   const dormir = estado.noche;
   // de noche todas a dormir: primero en el dormitorio, luego en los otros cuartos, luego en el piso
   const huecos = [];
@@ -334,7 +361,8 @@ async function ponerMascotas() {
       const caja = new THREE.Box3().setFromObject(modeloM), alto = caja.max.y - caja.min.y || 1, ancho = Math.max(caja.max.x - caja.min.x, caja.max.z - caja.min.z) || 1;
       const g = new THREE.Group(); g.add(modeloM); modeloM.position.y = -caja.min.y;
       g.traverse((x) => { if (x.isMesh) x.castShadow = true; });
-      o = { g, modeloM, kind: m.kind, base: Math.min((m.kind === 'serpi' ? 0.75 : 1.0) / alto, (m.kind === 'serpi' ? 1.9 : 1.05) / ancho), fase: Math.random() * 6, cuarto: 'dormitorio', pos: new THREE.Vector3(), ruta: [], espera: 1 + Math.random() * 4, dormida: null };
+      const sprite = modeloM.userData.sprite;
+      o = { g, modeloM, model: modeloM, sprite, dir: 1, kind: m.kind, base: sprite ? 1.0 / alto : Math.min((m.kind === 'serpi' ? 0.75 : 1.0) / alto, (m.kind === 'serpi' ? 1.9 : 1.05) / ancho), fase: Math.random() * 6, cuarto: 'dormitorio', pos: new THREE.Vector3(), ruta: [], espera: 1 + Math.random() * 4, dormida: null };
       mascotas.set(m.id, o); scene.add(g);
     }
     const cambioModo = o.dormida !== dormir; o.dormida = dormir;
@@ -770,7 +798,7 @@ function pintarVisitas() {
 function limpiarEscena() {
   elegir(null);
   for (const [i, g] of muebles) { scene.remove(g); liberar(g); muebles.delete(i); }
-  for (const [id, o] of mascotas) { scene.remove(o.g); mascotas.delete(id); quitarZ(id); }
+  for (const id of mascotas.keys()) quitarMascota(id);
   llaveCuarto = ''; llaveVentana = ''; vistaGente = ''; cargandoMascotas++;
 }
 async function entrarVisita(v) {

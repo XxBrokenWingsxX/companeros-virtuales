@@ -5,11 +5,18 @@ const fs = require('fs'), path = require('path');
 
 const hoyISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+const limpiar = (l) => (Array.isArray(l) ? l : []).map((c) => (typeof c === 'string' ? { texto: c } : c)).filter((c) => c && typeof c.texto === 'string' && c.texto.trim()).map((c) => ({ texto: c.texto.trim().slice(0, 300), fecha: /^\d\d-\d\d$/.test(c.fecha || '') ? c.fecha : '' }));
+
 function leer(archivo) {
-  try {
-    const l = JSON.parse(fs.readFileSync(archivo, 'utf8'));
-    return (Array.isArray(l) ? l : []).map((c) => (typeof c === 'string' ? { texto: c } : c)).filter((c) => c && typeof c.texto === 'string' && c.texto.trim()).map((c) => ({ texto: c.texto.trim().slice(0, 300), fecha: /^\d\d-\d\d$/.test(c.fecha || '') ? c.fecha : '' }));
-  } catch { return []; }
+  try { return limpiar(JSON.parse(fs.readFileSync(archivo, 'utf8'))); } catch { return []; }
+}
+
+const MAX_CARTAS = 60;   // caben holgadas en un solo mensaje de la red
+// cartitas que llegan de la compu emparejada: se limpian y reemplazan las que hubiera; si no trae ninguna válida, no se toca nada
+function recibir(carpeta, lista) {
+  const l = limpiar(lista).slice(0, MAX_CARTAS);
+  if (l.length) fs.writeFileSync(path.join(carpeta, 'cartitas.json'), JSON.stringify(l, null, 2));
+  return l.length;
 }
 
 // elige la cartita de hoy (una sola por día): las de fecha el día que toca; las demás, en orden y sin repetir hasta acabar
@@ -44,4 +51,4 @@ function crearCartitas({ carpeta, activo, avisar, log = () => {} }) {
     },
   };
 }
-module.exports = { crearCartitas, elegir, leer, hoyISO };
+module.exports = { crearCartitas, elegir, leer, recibir, hoyISO, MAX_CARTAS };

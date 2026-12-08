@@ -392,6 +392,13 @@ $('#btn-carta').onclick = async () => {
   if (!texto) { aviso('Escribe algo en la carta ✉️'); return; }
   if (await app.red.mensaje({ ...d, texto })) { $('#env-texto').value = ''; aviso(`✉️ ${d.mascota.nombre} va en camino`); }
 };
+$('#btn-cartitas').onclick = async () => {
+  const para = $('#env-para').value;
+  if (!para) { aviso('Primero conecta otra compu 🏡'); return; }
+  const r = await app.red.cartitas({ para });
+  if (r.ok) aviso(`💌 Mandando ${r.n} cartitas… te aviso cuando lleguen`);
+};
+app.red.cartitas({}).then((r) => { $('#btn-cartitas').hidden = !r.n; });
 $('#btn-archivo').onclick = async () => { const d = datosEnvio(); if (d) enviarArchivos(d, null); };
 $('#btn-visita').onclick = async () => {
   const d = datosEnvio(); if (!d) return;
@@ -413,6 +420,11 @@ zona.addEventListener('drop', (e) => {
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => e.preventDefault());
 $('#btn-ip').onclick = () => { const ip = $('#ip-manual').value.trim(); if (ip) { app.red.emparejar(ip); aviso('Conectando…'); } };
+$('#buzon').ontoggle = async () => {
+  if (!$('#buzon').open) return;
+  const l = await app.buzon(), icono = { mensaje: '✉️', archivo: '📦', cartita: '' };
+  $('#buzon-lista').replaceChildren(...(l.length ? l.map((x) => h('p', {}, h('small', { class: 'pista' }, `${new Date(x.t).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}${x.de ? ' · ' + x.de : ''}`), h('br'), `${icono[x.tipo] ?? ''} ${x.texto}`)) : [h('p', { class: 'pista' }, 'Todavía no hay nada aquí.')]));
+};
 $('#btn-recibidos').onclick = (e) => { e.preventDefault(); app.abrirDescargas(); };
 $('#nombre-equipo').addEventListener('change', (e) => { poner('red.nombreEquipo', e.target.value.trim() || 'Mi compu'); aviso('Nombre guardado. Las otras compus lo verán la próxima vez que se conecten.'); });
 

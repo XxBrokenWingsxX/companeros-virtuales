@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeCapi, makePeluche } from '../renderer/personajes.js';
-import { prepararExterno } from '../renderer/escena3d.js';
+import { prepararExterno, cartelSprite } from '../renderer/escena3d.js';
 import { crearAccesorio, referencias, DE_CABEZA, vaEnCabeza } from '../renderer/accesorios.js';
 
 let renderer = null, scene = null, camara = null, escaneo = {};
@@ -30,21 +30,25 @@ export function olvidarExterno(kind) {
   for (const k of [...cache.keys()]) if (k.startsWith(kind + '|')) cache.delete(k);
 }
 
+async function externo(sp) {
+  const cual = sp.scan;
+  if (sp.sprite) return cartelSprite(await window.app.loadModel(cual), sp.hoja);
+  if (!escaneo[cual]) {
+    const buf = await window.app.loadModel(cual);
+    const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
+    const raiz = gltf.scene; prepararExterno(raiz);
+    const b = new THREE.Box3().setFromObject(raiz);
+    raiz.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+    const g = new THREE.Group(); g.add(raiz); g.rotation.y = THREE.MathUtils.degToRad(sp.giro || 0);
+    escaneo[cual] = g;
+  }
+  const g = new THREE.Group(); g.add(escaneo[cual].clone()); g.userData.cabezaFrac = sp.cabezaFrac; return g;
+}
+
 export async function modelo(kind) {
-  // el cuartito no carga species.js: ahí un modelo propio se ve como una bolita (de todos modos no sabe de sus giros)
-  if (String(kind).startsWith('ext_') && typeof SPECIES === 'undefined') return makePeluche('bolita');
-  if (typeof SPECIES !== 'undefined' && SPECIES[kind]?.ext) {
-    const cual = SPECIES[kind].scan;
-    if (!escaneo[cual]) {
-      const buf = await window.app.loadModel(cual);
-      const gltf = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '');
-      const raiz = gltf.scene; prepararExterno(raiz);
-      const b = new THREE.Box3().setFromObject(raiz);
-      raiz.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
-      const g = new THREE.Group(); g.add(raiz); g.rotation.y = THREE.MathUtils.degToRad(SPECIES[kind].giro || 0);
-      escaneo[cual] = g;
-    }
-    const g = new THREE.Group(); g.add(escaneo[cual].clone()); g.userData.cabezaFrac = SPECIES[kind].cabezaFrac; return g;
+  // modelo propio: bolita solo si no está registrado (celular, visita) o si falta su archivo
+  if (String(kind).startsWith('ext_')) {
+    try { return await externo(globalThis.SPECIES[kind]); } catch { return makePeluche('bolita'); }
   }
   if (kind === 'capi') return makeCapi();
   if (kind === 'capiScan' || kind === 'capiScan2') {
