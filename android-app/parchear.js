@@ -28,3 +28,15 @@ let g = fs.readFileSync(bg, 'utf8');
 if (!g.includes('androidx.webkit')) g = g.replace('dependencies {', 'dependencies {\n    implementation "androidx.webkit:webkit:1.12.1"');
 fs.writeFileSync(bg, g);
 console.log('burbuja nativa lista');
+
+// ---------- icono (Capi), pantalla de inicio y colores de barras ----------
+const res = path.join(base, 'res');
+fs.cpSync(path.join(__dirname, 'iconos', 'res'), res, { recursive: true });
+fs.writeFileSync(path.join(res, 'values', 'ic_launcher_background.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFE4D2</color>\n</resources>\n');
+const barras = (claro) => `        <item name="android:statusBarColor">${claro ? '#FFF8F1' : '#241E27'}</item>\n        <item name="android:navigationBarColor">${claro ? '#FFFDFB' : '#241E27'}</item>\n        <item name="android:windowLightStatusBar">${claro}</item>\n        <item name="android:windowLightNavigationBar">${claro}</item>\n`;
+let st = fs.readFileSync(f, 'utf8');
+if (!st.includes('statusBarColor')) st = st.replace(/(<style name="AppTheme\.NoActionBar"[^>]*>)/, '$1\n' + barras(true));
+fs.writeFileSync(f, st);
+fs.mkdirSync(path.join(res, 'values-night'), { recursive: true });
+fs.writeFileSync(path.join(res, 'values-night', 'styles.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">\n        <item name="windowActionBar">false</item>\n        <item name="windowNoTitle">true</item>\n        <item name="android:background">@null</item>\n${extra}${barras(false)}    </style>\n</resources>\n`);
+console.log('icono y barras listos');

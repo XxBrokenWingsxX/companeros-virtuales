@@ -23,3 +23,7 @@
   li button { min-height: 40px; }
   #aj-btn { top: 8px !important; right: 8px !important; }
 }
+
+/* pulido táctil: sin resaltado azul, sin menú de copiar al mantener pulsado, sin rebote al llegar al borde */
+html, body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior: none; }
+input[type=search], input[type=text] { -webkit-user-select: text; user-select: text; }

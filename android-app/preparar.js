@@ -18,6 +18,7 @@ fs.copyFileSync(path.join(__dirname, 'android.css'), path.join(W, 'cuarto', 'and
 const f = path.join(W, 'cuarto', 'cuarto.html');
 let h = fs.readFileSync(f, 'utf8');
 h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-content">');
+h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="theme-color" content="#FFF8F1">');
 h = h.replace('<link rel="stylesheet" href="cuarto.css">', '<link rel="stylesheet" href="cuarto.css"><link rel="stylesheet" href="android.css">');
 h = h.replace('<script type="module" src="cuarto.js">', '<script src="../puente.js"></script>\n  <script type="module" src="cuarto.js">');
 h = h.replace(/script-src 'self'/, "script-src 'self'");

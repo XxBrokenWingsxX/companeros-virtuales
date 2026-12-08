@@ -32,6 +32,11 @@ const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(
 const conCasa = (fn) => (...a) => { const r = fn(...a); return cambio(r?.error ? { error: r.error } : r && typeof r === 'object' ? { ...r } : {}); };
 const obj = (c) => (c && typeof c === 'object' ? c : {});
 
+// botón "atrás" de Android: cierra la capa de arriba (menú de puerta, ajustes, hoja) y solo al final sale de la app
+const capas = []; let ignorarAtras = 0;
+function abrirCapa(cerrar) { if (capas.includes(cerrar)) return; capas.push(cerrar); history.pushState({ cv: capas.length }, ''); }
+function capaCerrada(cerrar) { const i = capas.indexOf(cerrar); if (i < 0) return; capas.splice(i, 1); ignorarAtras++; history.back(); }
+addEventListener('popstate', () => { if (ignorarAtras > 0) { ignorarAtras--; return; } const c = capas.pop(); if (c) c(); });
 casa.casa();
 setInterval(() => { try { casa.tick(); avisarTodos(); } catch {} }, 20000);
 
@@ -118,9 +123,11 @@ function menuAjustes() {
     for (const k of ['horno', 'chamba', 'spa']) if (c?.eco?.[k]) c.eco[k].fin = Math.min(c.eco[k].fin, t);
     try { casa.tick(); } catch {} cambio();
   };
-  btn.onclick = () => hoja.classList.add('abierto');
-  hoja.querySelector('#aj-cerrar').onclick = () => hoja.classList.remove('abierto');
-  hoja.onclick = (e) => { if (e.target === hoja) hoja.classList.remove('abierto'); };
+  const cierraAj = () => hoja.classList.remove('abierto');
+  const cerrarAj = () => { cierraAj(); capaCerrada(cierraAj); };
+  btn.onclick = () => { hoja.classList.add('abierto'); abrirCapa(cierraAj); };
+  hoja.querySelector('#aj-cerrar').onclick = cerrarAj;
+  hoja.onclick = (e) => { if (e.target === hoja) cerrarAj(); };
   hoja.querySelector('#aj-borrar').onclick = (e) => {
     if (e.target.dataset.seguro !== '1') { e.target.dataset.seguro = '1'; e.target.textContent = 'Toca otra vez para confirmar'; setTimeout(() => { e.target.dataset.seguro = ''; e.target.textContent = 'Borrar mi progreso'; }, 4000); return; }
     localStorage.removeItem(LLAVE); location.reload();
@@ -140,12 +147,13 @@ function interfazMovil() {
   const fuente = document.getElementById('galletas');
   const poner = () => { chip.textContent = '🍪 ' + (fuente?.textContent ?? '0'); };
   poner(); new MutationObserver(poner).observe(fuente, { childList: true, characterData: true, subtree: true });
-  const cerrar = () => { aside.classList.remove('abierta'); pest.classList.remove('hoja-abierta'); };
+  const cierraHoja = () => aside.classList.remove('abierta');
+  const cerrar = () => { cierraHoja(); capaCerrada(cierraHoja); };
   asa.onclick = cerrar; esc.addEventListener('pointerdown', () => { if (aside.classList.contains('abierta')) cerrar(); });
   pest.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (aside.classList.contains('abierta') && b.dataset.p === pest.dataset.ult) { cerrar(); pest.dataset.ult = ''; return; }
-    pest.dataset.ult = b.dataset.p; aside.classList.add('abierta');
+    pest.dataset.ult = b.dataset.p; aside.classList.add('abierta'); abrirCapa(cierraHoja);
   }, true);
 }
 document.addEventListener('DOMContentLoaded', () => setTimeout(interfazMovil, 0));
@@ -203,7 +211,8 @@ if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
   const enganchar = () => {
     const m = document.getElementById('menu-puerta'); if (!m) return;
     let visible = !m.classList.contains('oculto');
-    new MutationObserver(() => { const v = !m.classList.contains('oculto'); if (v && !visible) abiertoEn = Date.now(); visible = v; }).observe(m, { attributes: true, attributeFilter: ['class'] });
+    const cierraMenu = () => m.classList.add('oculto');
+    new MutationObserver(() => { const v = !m.classList.contains('oculto'); if (v && !visible) { abiertoEn = Date.now(); abrirCapa(cierraMenu); } if (!v && visible) capaCerrada(cierraMenu); visible = v; }).observe(m, { attributes: true, attributeFilter: ['class'] });
     const bloquear = (e) => { if (Date.now() - abiertoEn < 450 && m.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } };
     for (const t of ['click', 'pointerup', 'pointerdown', 'mouseup', 'mousedown', 'touchend']) m.addEventListener(t, bloquear, true);
   };
