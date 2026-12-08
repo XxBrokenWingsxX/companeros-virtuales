@@ -2,6 +2,7 @@
 // Todo vive en vida.casa. Este módulo no toca Electron: recibe la vida y una función para guardar.
 const fs = require('fs');
 const path = require('path');
+const { MAX_IMAGENES, fondoDe } = require('./fondos');
 
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cuarto', 'catalogo.json'), 'utf8'));
 const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
@@ -87,7 +88,7 @@ function ventanaValida(v) {
   const w = +clamp(v?.w ?? 1, 0.7, 1.4).toFixed(2), cortina = CAT.cortinas[v?.cortina] ? v.cortina : cortinaBase(estilo);
   const lim = (lado === 'izq' ? 3.5 : 5) - anchoVentana({ estilo, w, cortina }) / 2 - 0.1;
   const n = Number(v?.a); const a = Math.max(-lim, Math.min(lim, Number.isFinite(n) ? n : VENTANA0.a));
-  return { estilo, lado, a: +a.toFixed(2), w, cortina };
+  return { estilo, lado, a: +a.toFixed(2), w, cortina, ...fondoDe(v) };
 }
 // al cambiar de diseño, quien traía las cortinas de fábrica se queda con las de fábrica del nuevo
 function ventanaCambiada(v, cambios) {
@@ -108,6 +109,7 @@ function ventanasAlDia(k) {
   }
   espejoVentana(k);
 }
+const pesoFondos = (c) => Object.values(c.cuartos).reduce((n, k) => n + (k.ventanas || []).reduce((m, v) => m + (v.img?.length || 0), 0), 0);
 // con qué se encimaría la ventana `v` (salvo la número `i`, que es ella misma); solo mira el ancho, no la altura
 function chocaVentana(c, cuarto, v, i) {
   const k = c.cuartos[cuarto], medio = anchoVentana(v) / 2;
@@ -145,6 +147,9 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       c.cuartos[id].puerta = c.cuartos[id].puerta ? puertaValida(c.cuartos[id].puerta) : puertaLibre(c, id);
       ventanasAlDia(c.cuartos[id]);
     }
+    // tope de todas las imágenes juntas (al mezclar compu y celular se pueden juntar de más)
+    let peso = 0;
+    for (const k of Object.values(c.cuartos)) for (const v of k.ventanas || []) if (v.img && (peso += v.img.length) > MAX_IMAGENES) { delete v.img; v.fondo = 'ninguno'; }
     for (const p of c.piezas) if (PIEZAS[p.tipo]?.pared && p.lado !== 'izq') p.lado = 'fondo';
     // iluminación a mano: solo se guarda lo que se sale de lo normal (día/noche forzado y lámparas apagadas)
     if (c.luz !== 'dia' && c.luz !== 'noche') delete c.luz;
@@ -263,7 +268,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     k.puerta = puertaValida(lado === 'izq' ? { lado, z: cambios.z ?? k.puerta.z } : { lado, x: cambios.x ?? k.puerta.x });
     guardar(); return { ok: true };
   }
-  // las ventanas del cuarto: { i, estilo|lado|a|w|cortina } cambia la número i; { agregar: diseño }, { quitar, i } y { deshacer }
+  // las ventanas del cuarto: { i, estilo|lado|a|w|cortina|fondo+img } cambia la número i; { agregar: diseño }, { quitar, i } y { deshacer }
   const antesVentanas = {};   // para deshacer (solo mientras la app está abierta)
   function moverVentana(cuarto, cambios = {}) {
     const c = casa(), k = c.cuartos[cuarto];
@@ -271,7 +276,9 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const pila = (antesVentanas[cuarto] ||= []);
     if (cambios.deshacer) {
       if (!pila.length) return { error: 'No hay nada que deshacer.' };
-      k.ventanas = JSON.parse(pila.pop()); espejoVentana(k); guardar(); return { ok: true };
+      const ahorita = k.ventanas; k.ventanas = JSON.parse(pila[pila.length - 1]);
+      if (pesoFondos(c) > MAX_IMAGENES) { k.ventanas = ahorita; return { error: 'Ya no caben esas imágenes: quita alguna primero 🖼️' }; }
+      pila.pop(); espejoVentana(k); guardar(); return { ok: true };
     }
     for (const e of [cambios.estilo, cambios.agregar]) if (e !== undefined && !VENTANAS[e]) return { error: 'Esa ventana no existe.' };
     if (cambios.cortina !== undefined && !CAT.cortinas[cambios.cortina]) return { error: 'Esas cortinas no existen.' };
@@ -291,8 +298,10 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     } else {
       const v = k.ventanas[i] || (i === 0 ? ventanaValida() : null);
       if (!v) return { error: 'No encontré esa ventana.' };
-      const { estilo, lado, a, w, cortina } = cambios;
-      const n = ventanaCambiada(v, JSON.parse(JSON.stringify({ estilo, lado, a, w, cortina })));   // sin los que no vienen
+      const { estilo, lado, a, w, cortina, fondo, img } = cambios;
+      if (fondo !== undefined && !fondoDe({ fondo, img }).fondo) return { error: 'Ese fondo no sirve (imagen PNG, JPG o WebP chiquita).' };
+      if (img !== undefined && pesoFondos(c) - (v.img?.length || 0) + String(img).length > MAX_IMAGENES) return { error: 'Ya hay muchas imágenes en la casa: quita alguna primero 🖼️' };
+      const n = ventanaCambiada(v, JSON.parse(JSON.stringify({ estilo, lado, a, w, cortina, fondo, img })));   // sin los que no vienen
       const seMueve = n.lado !== v.lado || n.a !== v.a || anchoVentana(n) !== anchoVentana(v);
       const que = editar && seMueve && chocaVentana(c, cuarto, n, i);
       if (que) return { error: `Ahí se encima con ${que} 🪟` };

@@ -32,6 +32,8 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #menu-puerta h2 { margin: 0 0 10px; font-size: 17px; color: var(--tinta); text-transform: none; letter-spacing: 0; }
 #menu-puerta .caja { max-height: 94%; overflow-y: auto; } #menu-puerta .fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
 #menu-puerta .cerrar { position: absolute; right: 10px; top: 10px; padding: 2px 9px; }
+#lienzo-fondo { display: block; width: 100%; aspect-ratio: 4 / 3; border: 2px solid var(--borde); border-radius: 12px; touch-action: none; cursor: crosshair; }
+#menu-puerta .color { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--borde); }
 #menu-puerta .lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #menu-puerta .lugar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; background: var(--tarjeta); }
 #menu-puerta .lugar:hover { outline: 2px solid var(--rosa); }

@@ -421,19 +421,21 @@ export function crearPuerta() {
 }
 // las ventanas (3.11): varios diseños; centradas en x=0, a la altura de y=2.4, mirando a +z (en la pared del fondo);
 // en la pared izquierda las gira cuarto.js. El cristal y el marco se marcan con userData.ventana para poder darles clic.
-export function crearVentana(estilo = 'clasica', noche = false, cortina = null, ancho = 2.9) {
+export function crearVentana(estilo = 'clasica', noche = false, cortina = null, ancho = 2.9, fondo = false) {
   const g = new THREE.Group(), blanco = mat(0xffffff), madera = mat(0x8a5a3c);
-  const vid = (w, h) => planita(w, h, .05, mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 }));
-  const luna = (x, y, r = .2) => { const l = new THREE.Mesh(new THREE.CircleGeometry(r, 10), mat(0xfff5c0, { emissive: 0xfff1a0, emissiveIntensity: 1 })); return en(l, x, y, .04); };
+  const cristal = () => mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 });
+  const vidrio = (m) => { m.userData.vidrio = true; return m; };
+  const vid = (w, h) => vidrio(planita(w, h, .05, cristal()));
+  const luna = (x, y, r = .2) => { if (fondo) return new THREE.Group(); const l = new THREE.Mesh(new THREE.CircleGeometry(r, 10), mat(0xfff5c0, { emissive: 0xfff1a0, emissiveIntensity: 1 })); return en(l, x, y, .04); };
   const Y = 2.4;
   if (estilo === 'redonda') {
-    const c = new THREE.Mesh(new THREE.CircleGeometry(.72, 18), mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 })); g.add(en(c, 0, Y, .01));
+    const c = vidrio(new THREE.Mesh(new THREE.CircleGeometry(.72, 18), cristal())); g.add(en(c, 0, Y, .01));
     g.add(en(new THREE.Mesh(new THREE.TorusGeometry(.76, .08, 6, 20), mat(0xd9a066)), 0, Y, .04));
     g.add(en(caja(1.5, .06, .06, blanco), 0, Y, .05)); g.add(en(caja(.06, 1.5, .06, blanco), 0, Y, .05));
     if (noche) g.add(luna(-.25, Y + .3, .16));
   } else if (estilo === 'arco') {
     g.add(en(vid(1.5, 1.2), 0, Y - .15, 0));
-    const t = new THREE.Mesh(new THREE.CircleGeometry(.75, 16, 0, Math.PI), mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 })); g.add(en(t, 0, Y + .45, .01));
+    const t = vidrio(new THREE.Mesh(new THREE.CircleGeometry(.75, 16, 0, Math.PI), cristal())); g.add(en(t, 0, Y + .45, .01));
     g.add(en(new THREE.Mesh(new THREE.TorusGeometry(.8, .08, 6, 14, Math.PI), blanco), 0, Y + .45, .04));
     for (const x of [-.78, .78]) g.add(en(caja(.1, 1.2, .1, blanco), x, Y - .15, .04));
     g.add(en(caja(1.9, .1, .22, mat(0xcfc4b8)), 0, Y - .8, .1)); g.add(en(caja(.06, 1.95, .06, blanco), 0, Y + .05, .05));
@@ -448,7 +450,8 @@ export function crearVentana(estilo = 'clasica', noche = false, cortina = null, 
   } else if (estilo === 'vitral') {
     const cols = [0xe8577a, 0xffd23f, 0x6dd5ff, 0x7bd88f, 0xb08cff, 0xff9a5a];
     g.add(en(caja(1.75, 2.1, .08, mat(0x5a3a2c)), 0, Y, 0));
-    let k = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const col = cols[k++ % cols.length]; g.add(en(planita(.46, .46, .05, mat(col, { emissive: col, emissiveIntensity: noche ? .15 : .6 })), (i - 1) * .53, Y + (j - 1.5) * .5, .05)); }
+    let k = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const col = cols[k++ % cols.length]; g.add(en(planita(.46, .46, .05, mat(col, { emissive: col, emissiveIntensity: noche ? .15 : .6, ...(fondo ? { transparent: true, opacity: .4 } : {}) })), (i - 1) * .53, Y + (j - 1.5) * .5, .05)); }
+    if (fondo) g.add(en(vidrio(planita(1.6, 1.96, .01, cristal())), 0, Y, .045));
   } else if (estilo === 'persiana') {
     g.add(en(vid(1.9, 1.5), 0, Y, 0));
     for (const y of [Y - .78, Y + .78]) g.add(en(caja(2.05, .08, .1, blanco), 0, y, .04));
@@ -470,6 +473,17 @@ export function crearVentana(estilo = 'clasica', noche = false, cortina = null, 
   g.userData.ventana = true;
   g.traverse((o) => { if (o.isMesh) o.userData.ventana = true; });
   return g;
+}
+// reparte una sola imagen entre los vidrios de la ventana (el arco son dos piezas) y devuelve su ancho / alto
+export function vidriosDe(g) {
+  const vidrios = g.children.filter((o) => o.userData.vidrio), caja3 = new THREE.Box3();
+  for (const o of vidrios) { o.updateMatrix(); o.geometry.computeBoundingBox(); caja3.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)); }
+  const t = caja3.getSize(new THREE.Vector3());
+  for (const o of vidrios) {
+    const p = o.geometry.attributes.position, uv = o.geometry.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + o.position.x - caja3.min.x) / t.x, (p.getY(i) + o.position.y - caja3.min.y) / t.y);
+  }
+  return { vidrios, aspecto: t.x / t.y };
 }
 export function crearCuarto(noche, op = {}) {
   const { papel = { color: '#ffe3d3' }, piso: pisoE = { color: '#e8c39a' }, tipo = 'dormitorio', puerta = null, estiloCuarto } = op;

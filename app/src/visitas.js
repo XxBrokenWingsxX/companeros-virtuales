@@ -9,6 +9,7 @@
 // nuevos (nada de copiar campos desconocidos) antes de dárselo a la interfaz.
 const { EventEmitter } = require('events');
 const path = require('path');
+const { ESCENAS } = require('./fondos');
 
 const MAX_PIEZAS = 150, MAX_MASCOTAS = 12, MAX_NOMBRE = 40;
 const ESPERA_MS = 6000, RITMO_MS = 3000, AVISO_MS = 10 * 60000;
@@ -50,7 +51,7 @@ function sanear(crudo, cat = cargarCatalogo()) {
       ventana: ventanaLimpia(c.ventana, cat),
     };
     // 4.3: varias ventanas (una compu con versión anterior no las manda)
-    if (Array.isArray(c.ventanas)) out.cuartos[id].ventanas = c.ventanas.slice(0, 6).map((v) => ({ ...ventanaLimpia(v, cat), w: redondo(numero(v && v.w, 0.7, 1.4, 1)), ...(v && typeof v.cortina === 'string' && tiene(cat.cortinas, v.cortina) ? { cortina: v.cortina } : {}) }));
+    if (Array.isArray(c.ventanas)) out.cuartos[id].ventanas = c.ventanas.slice(0, 6).map((v) => ({ ...ventanaLimpia(v, cat), w: redondo(numero(v && v.w, 0.7, 1.4, 1)), ...(v && typeof v.cortina === 'string' && tiene(cat.cortinas, v.cortina) ? { cortina: v.cortina } : {}), ...(v && ESCENAS.includes(v.fondo) ? { fondo: v.fondo } : {}) }));   // dibujos y fotos no viajan: son de la casa
   }
 
   const vistos = new Set();
