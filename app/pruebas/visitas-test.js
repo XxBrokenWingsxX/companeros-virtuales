@@ -19,6 +19,10 @@ const cat = require('../cuarto/catalogo.json');
 const tipos = Object.keys(cat.piezas);
 
 (async () => {
+  // 4.5: muebles nuevos y el fondo del jardín viajan en las visitas
+  const n45 = ['inodoro', 'lavabo', 'champu', 'jabon', 'cepillos', 'garrafon'];
+  const v45 = sanear({ cuartos: {}, piezas: n45.map((tipo, i) => ({ id: 'n' + i, tipo, cuarto: 'jardin', x: 0, y: 0, z: 6.4, rot: 0, esc: 1 })) });
+  ok('4.5: los muebles nuevos pasan y conservan su fondo', v45.piezas.length === 6 && v45.piezas.every((p) => p.z === 6.4));
   // ---------- saneado puro ----------
   const sucia = {
     nombre: 'N'.repeat(500) + '<b>', noche: 'si', extra: 'x', __proto__: { malo: 1 },

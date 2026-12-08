@@ -65,7 +65,7 @@ function sanear(crudo, cat = cargarCatalogo()) {
       vistos.add(p.id);
       const n = {
         id: p.id, tipo: p.tipo, cuarto: p.cuarto,
-        x: redondo(numero(p.x, -6, 6, 0)), y: redondo(numero(p.y, 0, 5, 0)), z: redondo(numero(p.z, -6, 6, 0)),
+        x: redondo(numero(p.x, -6, 6, 0)), y: redondo(numero(p.y, 0, 5, 0)), z: redondo(numero(p.z, -6, 7, 0)),
         rot: redondo(numero(p.rot, -7, 7, 0)), esc: redondo(numero(p.esc, 0.7, 1.4, 1)),
         sobre: typeof p.sobre === 'string' && ID.test(p.sobre) ? p.sobre : null,
       };

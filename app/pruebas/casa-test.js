@@ -269,4 +269,35 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   Object.assign(k().ventanas[0], { fondo: 'imagen', img: 'javascript:1' });
   ok('datos raros guardados se limpian', !('img' in k().ventanas[0]) && !('fondo' in k().ventanas[0]));
 }
+// 4.5: jardín más hondo. Un guardado viejo conserva todo, dentro de límites y sin encimarse si antes no lo hacía
+{
+  const par = (i, x, z, extra = {}) => ({ id: i, tipo: 'parcela', cuarto: 'jardin', x, y: 0, z, rot: 0, esc: 1, sobre: null, ...extra });
+  const cultivo = { tipo: 'fresa', inicio: 1, fin: 2, regada: true, avisado: true };
+  const viejas = [
+    ...[[-3, 1.6], [-1.8, 1.6], [-0.6, 1.6], [0.6, 1.6], [1.8, 1.6], [3, 1.6]].map(([x, z], i) => par('p' + i, x, z, { cultivo, esc: i ? 1 : 1.4, ...(i === 5 ? { rot: 0.7854 } : {}) })),
+    { id: 'banca', tipo: 'banca', cuarto: 'jardin', x: 0, y: 0, z: -2.5, rot: 0, esc: 1, sobre: null },
+    { id: 'fuente', tipo: 'fuente', cuarto: 'jardin', x: 0, y: 0, z: -0.8, rot: 0, esc: 1, sobre: null },
+    { id: 'guardada', tipo: 'parcela', cuarto: null, x: 0, y: 0, z: 0, rot: 0, esc: 1, sobre: null },
+    { id: 'raro', tipo: 'delFuturo', cuarto: 'spa', x: 0, y: 0, z: 0, rot: 0, esc: 1, sobre: null },
+  ];
+  const v8 = { galletas: 900, casa: { v: 3, cuartos: {}, estilos: [], piezas: JSON.parse(JSON.stringify(viejas)), setosMovibles: true, spaMovible: true } };
+  v8.casa.cuartos = Object.fromEntries(Object.keys(CAT.cuartos).map((i) => [i, { abierto: true, papel: CAT.cuartos[i].papel, piso: CAT.cuartos[i].piso }]));
+  const K = crearCasa({ vida: () => v8, guardar() {}, ahora: () => new Date(2026, 11, 7, 12) });
+  const p = (i) => K.casa().piezas.find((q) => q.id === i);
+  const caja = (q) => { const d = CAT.piezas[q.tipo]; return [d.ancho * q.esc / 2, d.fondo * q.esc / 2]; };
+  const enJardin = () => K.casa().piezas.filter((q) => q.cuarto === 'jardin');
+  const encimadas = () => enJardin().flatMap((a, i) => enJardin().slice(i + 1).filter((b) => Math.abs(a.x - b.x) < caja(a)[0] + caja(b)[0] - 0.001 && Math.abs(a.z - b.z) < caja(a)[1] + caja(b)[1] - 0.001).map((b) => a.id + '/' + b.id));
+  ok('4.5: no se pierde ninguna pieza ni cultivo', K.casa().piezas.length === viejas.length && viejas.every((q) => p(q.id) && JSON.stringify(p(q.id).cultivo) === JSON.stringify(q.cultivo)));
+  ok('4.5: dentro de los límites y sin encimarse', enJardin().every((q) => Math.abs(q.x) + caja(q)[0] <= 5 && q.z - caja(q)[1] >= -3.5 && q.z + caja(q)[1] <= 7) && !encimadas().length, encimadas().join());
+  ok('4.5: el huerto queda aparte de la decoración (que no se movió)', enJardin().every((q) => (q.tipo === 'parcela') === (q.z > 3.5)) && p('fuente').z === -0.8 && p('banca').z === -2.5);
+  K.mover('p0', { x: -1, z: 6 }); ok('4.5: la mudanza es una sola vez y se puede acomodar al fondo', p('p0').z === 6 && p('p0').x === -1);
+  K.mover('p0', { x: -3.875, z: 4.5 });
+  delete v8.casa.jardinAmplio; K.mover('p1', { z: 6 }); ok('4.5: si ya se usa la zona nueva, no se reacomoda', p('p1').z === 6);
+  v8.galletas = 900; const nuevas = ['arbol', 'estanque', 'columpio', 'flores'].map((tipo) => K.comprar(tipo, 'jardin').nuevo);
+  ok('4.5: lo recién comprado cae en un hueco libre', nuevas.every((i) => p(i).z < 3.5) && !encimadas().length, encimadas().join());
+  K.mover('p1', { cuarto: 'dormitorio' }); ok('4.5: al pasar a otro cuarto no se queda fuera del piso', p('p1').z <= 3.5);
+  ok('4.5: un mueble desconocido se guarda pero no se dibuja ni truena', !K.vista().piezas.some((q) => q.id === 'raro') && !!p('raro') && !!K.banar().error);
+  v8.galletas = 900; const lav = K.comprar('lavabo', 'spa').nuevo, jab = K.comprar('jabon', 'spa').nuevo;
+  ok('4.5: lo chiquito se pone sobre el lavabo', K.mover(jab, { x: 0, z: 0, y: 0.76, sobre: lav }).ok && p(jab).sobre === lav);
+}
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);

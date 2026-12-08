@@ -57,6 +57,19 @@ ok('volver a automático también viaja', !('luz' in mezclar(conLuz('noche'), co
 ok('una luz rara no entra', !('luz' in mezclar(conLuz(), conLuz('disco'), conLuz()).vida.casa));
 ok('la lámpara apagada viaja', mezclar(conLuz(), conLuz(null, pz('a', { apagada: true })), conLuz()).vida.casa.piezas[0].apagada === true);
 
+// 4.5: jardín más hondo y muebles nuevos
+const parc = (extra = {}) => pz('p', { tipo: 'parcela', cuarto: 'jardin', ...extra }), fresa = { tipo: 'fresa', inicio: 1, fin: 9 };
+const movida = mezclar(vida(100, [parc({ z: 4.5 })], { jardinAmplio: true }), vida(100, [parc({ cultivo: fresa })]), vida(100, [parc()])).vida.casa;
+ok('4.5: mudar la parcela de un lado no borra lo sembrado en el otro', movida.piezas[0].z === 4.5 && movida.piezas[0].cultivo?.tipo === 'fresa', JSON.stringify(movida.piezas[0]));
+ok('4.5: lo cosechado no revive', !mezclar(vida(100, [parc({ cultivo: null })]), vida(100, [parc({ cultivo: fresa, z: 1 })]), vida(100, [parc({ cultivo: fresa })])).vida.casa.piezas[0].cultivo);
+ok('4.5: la marca de la mudanza viaja desde el otro lado', mezclar(vida(100, []), vida(100, [], { jardinAmplio: true }), null).vida.casa.jardinAmplio === true);
+const { atender, SABE } = require('../src/sincronizar');
+const pc = vida(100, [pz('a'), pz('wc', { tipo: 'inodoro' })]), cel = vida(100, [pz('a')]);
+const viejo = atender(pc, { t: 'progreso-sync', vida: cel });
+ok('4.5: a un cel sin actualizar no le llegan muebles que no conoce (la PC los conserva)', viejo.respuesta.vida.casa.piezas.length === 1 && viejo.vidaNueva.casa.piezas.length === 2);
+ok('4.5: y a la siguiente no se dan por vendidos', atender(viejo.vidaNueva, { t: 'progreso-sync', vida: viejo.respuesta.vida }, viejo.base).vidaNueva.casa.piezas.length === 2);
+ok('4.5: a un cel actualizado sí le llegan', atender(pc, { t: 'progreso-sync', vida: cel, sabe: SABE }).respuesta.vida.casa.piezas.length === 2);
+
 // no se modifican los originales y es estable
 const A = vida(130, [pz('a')]), snapshot = JSON.stringify(A);
 mezclar(A, vida(70, [pz('a')]), base);

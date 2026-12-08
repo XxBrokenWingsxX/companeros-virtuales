@@ -58,6 +58,9 @@ function cuadro(t) {
     else if (o.dormida) o.g.scale.set(o.base * (1 + Math.sin(t / 700 + o.fase) * 0.02), o.base * (1 - Math.sin(t / 700 + o.fase) * 0.03), o.base);
     else o.g.position.y = o.pos.y + (o.moviendo ? Math.abs(Math.sin(t / 110 + o.fase)) * 0.14 : 0);
   }
+  const usados = new Set();
+  for (const o of mascotas.values()) if (o.uso) { usados.add(o.uso.id); o.globo.visible = o.g.visible; }
+  for (const [id, g] of muebles) g.userData.usar?.(usados.has(id), t);
   for (const [id, z] of zetas) {
     const o = mascotas.get(id);
     z.visible = !!o?.g.visible && o.dormida;
@@ -75,6 +78,7 @@ function cuadro(t) {
 window.__cuarto = {
   get cuadros() { return renderer.info.render.frame; }, camara, scene, muebles, mascotas, CAT,
   get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
+  usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
   get luces() { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; },
@@ -105,11 +109,20 @@ function ponerCuarto() {
   if (cuarto && llave === llaveCuarto) return;
   llaveCuarto = llave;
   if (cuarto) { scene.remove(cuarto); liberar(cuarto); }
-  cuarto = crearCuarto(noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas(), arbustosFijos: false });   // 3.16.1: los setos ya son piezas
+  cuarto = crearCuarto(noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, frente: frente(), ventanaMovible: ventanasNuevas(), arbustosFijos: false });   // 3.16.1: los setos ya son piezas
   scene.add(cuarto);
   hemi.intensity = noche ? 0.55 : actual === 'juegos' ? 0.9 : 1.1;
   sol.intensity = noche ? 0.35 : 1.8;
   sol.color.set(noche ? 0x9aa8ff : 0xffe6c8);
+  const s = frente() > 3.5 ? 10 : 7;
+  Object.assign(sol.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); sol.shadow.camera.updateProjectionMatrix();
+  encuadrar();
+}
+// cuánto llega el piso hacia el frente (el jardín es más hondo); la cámara se corre y se aleja para que quepa
+const frente = (id = actual) => CUARTOS[id].frente || 3.5;
+function encuadrar() {
+  window.cvHondo = frente() - 3.5;
+  if (window.cvCamaraAjustar) { window.cvCamaraAjustar(); camara.updateProjectionMatrix(); } else aplicarCamara();
 }
 function ir(id) {
   cerrarMenuPuerta();
@@ -265,7 +278,7 @@ function ponerMuebles() {
     const luz = alumbran.has(m.id);
     if (g && g.userData.luz !== luz && arrastre?.g !== g) { elegida = seleccion === g; if (elegida) seleccion = null; scene.remove(g); liberar(g); g = null; }
     if (!g) {
-      g = crearMueble(m.tipo, { luz }); g.userData.id = m.id; g.userData.tipo = m.tipo; g.userData.luz = luz; scene.add(g); muebles.set(m.id, g);
+      g = crearMueble(m.tipo, { luz, baja: BAJA }); g.userData.id = m.id; g.userData.tipo = m.tipo; g.userData.luz = luz; scene.add(g); muebles.set(m.id, g);
     }
     g.userData.apagada = apagada(m);
     if (arrastre?.g !== g) colocar(g, m);
@@ -313,7 +326,7 @@ function animarSprite(o, t) {
 }
 function quitarMascota(id) {
   const o = mascotas.get(id);
-  scene.remove(o.g); if (o.sprite) liberar(o.g);
+  dejar(o); scene.remove(o.g); if (o.sprite) liberar(o.g);
   mascotas.delete(id); quitarZ(id);
 }
 let llaveModelos = '';
@@ -334,25 +347,46 @@ const LUGARES = {
 };
 Object.assign(LUGARES, LUGARES_JARDIN_SPA);
 const ORDEN_DORMIR = ['cama', 'nido', 'sillon', 'cojin', 'puf', 'tapete'];
+// un punto del mueble (en sus coordenadas) llevado al cuarto
+const puntoDe = (m, [x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(m.esc || 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.rot || 0).add(new THREE.Vector3(m.x, m.y || 0, m.z));
+// 4.5 (ajuste casa.usanMuebles): muebles que los compas usan de verdad: [globito, hacia dónde miran respecto al mueble]
+const USOS = { sauna: ['♨️', 0], inodoro: ['🙈', 0], lavabo: ['🫧', Math.PI], garrafon: ['💧', Math.PI] };
+const usanMuebles = () => ((propio || estado)?.ajustesCasa || {}).usanMuebles !== false;
+function pasoDeUso(m) {   // null si no se usa o ya está ocupado
+  if (!USOS[m.tipo]) return null;
+  const tomados = new Set([...mascotas.values()].flatMap((o) => [o.uso, ...o.ruta.map((p) => p.uso)]).filter((u) => u?.id === m.id).map((u) => u.i));
+  const i = LUGARES[m.tipo].findIndex((_, n) => !tomados.has(n));
+  return i < 0 ? null : { pos: puntoDe(m, LUGARES[m.tipo][i]), uso: { id: m.id, tipo: m.tipo, i, mira: (m.rot || 0) + USOS[m.tipo][1] } };
+}
+function empezarUso(o, uso) {
+  o.uso = uso; if (!o.sprite) o.g.rotation.y = uso.mira;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 32, 30, 0, Math.PI * 2); x.fill(); x.font = '34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(USOS[uso.tipo][0], 32, 34);
+  o.globo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  o.globo.scale.setScalar(0.42); o.globo.position.copy(o.pos).y += 1.4; scene.add(o.globo);
+}
+function dejar(o) {
+  if (!o.uso) return;
+  o.uso = null; o.pos.y = 0; o.g.position.y = 0;
+  scene.remove(o.globo); o.globo.material.map.dispose(); o.globo.material.dispose(); o.globo = null;
+}
 function lugaresDe(id, tipos = null) {
   const lugares = [];
   const ps = estado.piezas.filter((m) => m.cuarto === id && LUGARES[m.tipo] && (!tipos || tipos.includes(m.tipo))).sort((a, b) => ORDEN_DORMIR.indexOf(a.tipo) - ORDEN_DORMIR.indexOf(b.tipo));
-  for (const m of ps) for (const [x, y, z] of LUGARES[m.tipo]) {
-    const e = m.esc || 1, off = new THREE.Vector3(x * e, y * e, z * e).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.rot || 0);
-    lugares.push(new THREE.Vector3(m.x, m.y || 0, m.z).add(off));
-  }
+  for (const m of ps) for (const p of LUGARES[m.tipo]) lugares.push(puntoDe(m, p));
   return lugares;
 }
 const pisoLibre = (i) => new THREE.Vector3(-3.5 + (i % 6) * 1.4, 0, 1.6 + Math.floor(i / 6) * 1.2);
 const FUNCIONES = { dormitorio: ['cama', 'nido', 'closet', 'buro'], sala: ['sillon', 'tele', 'mesacentro', 'librero'], cocina: ['refri', 'horno', 'mesa', 'estufa'], juegos: ['arcade', 'pantalla', 'consola', 'puf', 'escritorio'], jardin: ['parcela', 'estanque', 'columpio', 'banca', 'fuente', 'flores'], spa: ['tina', 'sauna', 'ducha', 'banquito'] };
-function destinoEn(id) {
-  const fs = estado.piezas.filter((m) => m.cuarto === id && FUNCIONES[id].includes(m.tipo) && !PIEZAS[m.tipo].pared);
+function destinoEn(id) {   // devuelve un paso: { pos, uso? }
+  const fs = estado.piezas.filter((m) => m.cuarto === id && (FUNCIONES[id].includes(m.tipo) || (usanMuebles() && USOS[m.tipo])) && !PIEZAS[m.tipo].pared);
   if (fs.length) {
-    const m = fs[Math.floor(Math.random() * fs.length)], d = PIEZAS[m.tipo];
+    const m = fs[Math.floor(Math.random() * fs.length)], d = PIEZAS[m.tipo], uso = usanMuebles() && pasoDeUso(m);
+    if (uso) return uso;
     const off = new THREE.Vector3((Math.random() - .5) * d.ancho * .6, 0, d.fondo / 2 + .55).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.rot || 0);
-    return new THREE.Vector3(Math.max(-4.4, Math.min(4.4, m.x + off.x)), 0, Math.max(-2.8, Math.min(3.1, m.z + off.z)));
+    return { pos: new THREE.Vector3(Math.max(-4.4, Math.min(4.4, m.x + off.x)), 0, Math.max(-2.8, Math.min(frente(id) - .4, m.z + off.z))) };
   }
-  return new THREE.Vector3((Math.random() - .5) * 7, 0, -1.5 + Math.random() * 3.5);
+  return { pos: new THREE.Vector3((Math.random() - .5) * 7, 0, -1.5 + Math.random() * frente(id)) };
 }
 const puertaPos = (id) => { const p = puertaDe(id); return p.lado === 'izq' ? new THREE.Vector3(-4.3, 0, p.z) : new THREE.Vector3(p.x, 0, -2.9); };
 function rutaA(de, a) {   // todos los cuartos abiertos se conectan por la puerta: sale por la de aquí y entra por la de allá
@@ -364,7 +398,7 @@ function elegirViaje(o) {
   const id = Math.random() < .3 ? o.cuarto : abiertos[Math.floor(Math.random() * abiertos.length)];
   const ruta = id === o.cuarto ? [] : rutaA(o.cuarto, id);
   if (!ruta) { o.espera = 3; return; }
-  o.ruta = [...ruta, { pos: destinoEn(id) }]; o.espera = 0;
+  o.ruta = [...ruta, destinoEn(id)]; o.espera = 0;
 }
 const spaActivo = () => !visita && estado?.eco?.spa && Date.now() < estado.eco.spa.fin;
 let spaVisto = 0;
@@ -377,7 +411,8 @@ function revisarSpa() {          // empieza un baño de burbujas: todos al spa, 
   let i = 0;
   for (const o of mascotas.values()) {
     if (o.dormida) continue;
-    const destino = sitios.length ? sitios[i++ % sitios.length].clone() : destinoEn(s.cuarto), ruta = o.cuarto === s.cuarto ? [] : rutaA(o.cuarto, s.cuarto);
+    dejar(o);
+    const destino = sitios.length ? sitios[i++ % sitios.length].clone() : destinoEn(s.cuarto).pos, ruta = o.cuarto === s.cuarto ? [] : rutaA(o.cuarto, s.cuarto);
     if (!ruta) continue;
     o.ruta = [...ruta, { pos: destino }]; o.espera = 0;
   }
@@ -387,15 +422,15 @@ function simular(dt) {
   const enSpa = spaActivo();
   for (const o of mascotas.values()) {
     if (o.dormida) continue;
-    if (o.pos.y && !enSpa) { o.pos.y = 0; o.g.position.y = 0; }
+    if (o.pos.y && !enSpa && !o.uso) { o.pos.y = 0; o.g.position.y = 0; }
     if (enSpa && !o.ruta[0] && o.cuarto === estado.eco.spa.cuarto) { o.moviendo = false; continue; }
-    if (o.espera > 0) { o.espera -= dt; o.moviendo = false; if (o.espera <= 0) elegirViaje(o); continue; }
+    if (o.espera > 0) { o.espera -= dt; o.moviendo = false; if (o.espera <= 0) { dejar(o); elegirViaje(o); } continue; }
     const paso = o.ruta[0];
     if (!paso) { o.espera = 3 + Math.random() * 8; o.moviendo = false; continue; }
     if (paso.cambia) { o.cuarto = paso.cambia; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta.shift(); continue; }
     const falta = paso.pos.clone().sub(o.pos); falta.y = 0;
     const d = falta.length(), avance = 1.7 * dt;
-    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } }
+    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = 8 + Math.random() * 8; o.moviendo = false; continue; } }
     else {
       falta.multiplyScalar(avance / d); o.pos.add(falta); o.moviendo = true; o.giro = Math.atan2(falta.x, falta.z);
       if (o.sprite) o.dir = falta.dot(new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0)) < 0 ? -1 : 1;
@@ -441,6 +476,7 @@ async function ponerMascotas() {
       mascotas.set(m.id, o); scene.add(g);
     }
     const cambioModo = o.dormida !== dormir; o.dormida = dormir;
+    if (dormir) dejar(o);
     o.modeloM.userData.rig?.eyes?.forEach((e) => e.scale.set(1, dormir ? .15 : 1, 1));
     if (dormir) {
       const h = huecos[i] || { cuarto: 'dormitorio', pos: pisoLibre(i - huecos.length) }; i++;
@@ -736,7 +772,7 @@ function iman(m, x, z) {
   const { hx, hz } = medidas(m); let nx = x, nz = z;
   const cerca = (a, b) => Math.abs(a - b) < 0.25;
   if (cerca(x - hx, -5)) nx = -5 + hx; else if (cerca(x + hx, 5)) nx = 5 - hx;
-  if (cerca(z - hz, -3.5)) nz = -3.5 + hz; else if (cerca(z + hz, 3.5)) nz = 3.5 - hz;
+  if (cerca(z - hz, -3.5)) nz = -3.5 + hz; else if (cerca(z + hz, frente())) nz = frente() - hz;
   for (const o of estado.piezas) {
     if (o.id === m.id || o.cuarto !== actual || PIEZAS[o.tipo].pared || o.sobre) continue;
     const e = medidas(o), solapaZ = Math.abs(nz - o.z) < hz + e.hz + 0.05, solapaX = Math.abs(nx - o.x) < hx + e.hx + 0.05;
@@ -812,7 +848,7 @@ lienzo.addEventListener('pointermove', (e) => {
     colocarPared(arrastre.g, d, m.esc || 1, w.lado, a, y);
     arrastre.final = w.lado === 'izq' ? { lado: 'izq', z: +a.toFixed(2), y } : { lado: 'fondo', x: +a.toFixed(2), y };
   } else {
-    let x = Math.max(-5 + hx + .05, Math.min(5 - hx - .05, p.x)), z = Math.max(-3.5 + hz + .05, Math.min(3.5 - hz - .05, p.z)), y = 0, sobre = null;
+    let x = Math.max(-5 + hx + .05, Math.min(5 - hx - .05, p.x)), z = Math.max(-3.5 + hz + .05, Math.min(frente() - hz - .05, p.z)), y = 0, sobre = null;
     const base = superficieBajo(m, x, z);
     if (base) { sobre = base.id; y = (base.y || 0) + alturaSuperficie(PIEZAS[base.tipo]) * (base.esc || 1); }
     else if (!e.altKey) [x, z] = iman(m, x, z);
@@ -881,14 +917,14 @@ const entre = (v, a, b) => Math.max(a, Math.min(b, v));
 function moverCamara({ zoom = 1, giro = 0, dx = 0, dy = 0 }) {       // dx, dy: píxeles que "se jala" el piso
   const az = Math.atan2(LEJOS.x, LEJOS.z) + vista.giro, k = 2 * LEJOS.length() * vista.zoom * Math.tan(camara.fov * Math.PI / 360) / Math.max(1, lienzo.clientHeight);
   vista.x = entre(vista.x - Math.cos(az) * dx * k - Math.sin(az) * dy * k * 2, -4, 4);
-  vista.z = entre(vista.z + Math.sin(az) * dx * k - Math.cos(az) * dy * k * 2, -3, 3);
+  vista.z = entre(vista.z + Math.sin(az) * dx * k - Math.cos(az) * dy * k * 2, -3, frente() - .5);
   vista.zoom = entre(vista.zoom * zoom, 0.45, 1.5);
   vista.giro = entre(vista.giro + giro, -0.9, 0.8);                  // más allá se vería la casa por detrás de las paredes
   aplicarCamara();
 }
 function aplicarCamara() {
-  const t = MIRA.clone().add(new THREE.Vector3(vista.x, 0, vista.z));
-  camara.position.copy(LEJOS).applyAxisAngle(ARRIBA, vista.giro).multiplyScalar(vista.zoom).add(t);
+  const hondo = frente() - 3.5, t = MIRA.clone().add(new THREE.Vector3(vista.x, 0, hondo / 2 + vista.z));
+  camara.position.copy(LEJOS).applyAxisAngle(ARRIBA, vista.giro).multiplyScalar(vista.zoom * (1 + hondo * .09)).add(t);
   camara.lookAt(t); camara.updateMatrixWorld(); pedirCuadro();
 }
 function restablecerCamara() { Object.assign(vista, VISTA0); aplicarCamara(); }

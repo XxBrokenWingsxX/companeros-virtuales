@@ -15,6 +15,18 @@ function setosDeAntes(puerta) {
   for (const z of [-2.4, -0.3, 1.9, 3.1]) if (pi === null || Math.abs(z - pi) > 1.1) r.push({ x: -4.55, z, esc: esc(0.4) });
   return r;
 }
+// 4.5: el jardín es más hondo (CUARTOS.jardin.frente); el huerto vive en filas al frente, aparte de la decoración
+const frenteDe = (cuarto) => CUARTOS[cuarto]?.frente || 3.5;
+const HUERTO = [4.5, 6.1].flatMap((z) => [0, 1, 2, 3, 4, 5].map((i) => ({ x: +(-3.875 + i * 1.55).toFixed(3), z })));
+// lugar libre del jardín: las parcelas en el huerto; lo demás en la zona de siempre, lo más al centro que se pueda
+function huecoJardin(piezas, tipo) {
+  const d = PIEZAS[tipo];
+  const libre = ({ x, z }) => !piezas.some((o) => { const q = PIEZAS[o.tipo], e = o.esc || 1; return o.cuarto === 'jardin' && q && !q.pared && Math.abs(x - o.x) < (d.ancho + q.ancho * e) / 2 && Math.abs(z - o.z) < (d.fondo + q.fondo * e) / 2; });
+  if (tipo === 'parcela') return HUERTO.find(libre);
+  const sitios = [], mx = 4.9 - d.ancho / 2;
+  for (let z = d.fondo / 2 - 3.4; z <= 3.5 - d.fondo / 2; z += 0.25) for (let x = -mx; x <= mx; x += 0.25) sitios.push({ x: +x.toFixed(2), z: +z.toFixed(2) });
+  return sitios.sort((a, b) => Math.hypot(a.x, a.z - 0.8) - Math.hypot(b.x, b.z - 0.8)).find(libre);
+}
 // 3.3: todo lo que se GANA vale el doble (los precios no cambian); los topes en galletas también se duplican
 const REGALO_315 = 450;
 const CHAMBAS = { 30: 6, 60: 14, 120: 32 };            // minutos -> galletas
@@ -162,6 +174,12 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       c.spaMovible = true;
       for (const [i, tipo, x, y] of [['spa-orquidea', 'orquidea', -4, 2.15], ['spa-toalla', 'toallagancho', 4.55, 2.3]]) if (!pieza(c, i)) c.piezas.push({ id: i, tipo, cuarto: 'spa', x, y, z: 0, lado: 'fondo', rot: 0, esc: 1, sobre: null, spaFijo: true });
     }
+    // 4.5: las parcelas se mudan al huerto nuevo (ahí no había nada); si alguien ya usa esa zona, no se toca nada
+    if (!c.jardinAmplio) {
+      c.jardinAmplio = true;
+      const suelo = c.piezas.filter((p) => p.cuarto === 'jardin' && !PIEZAS[p.tipo]?.pared);
+      if (!suelo.some((p) => p.z > 3.5)) suelo.filter((p) => p.tipo === 'parcela').slice(0, HUERTO.length).forEach((p, i) => Object.assign(p, HUERTO[i], { y: 0, rot: 0, sobre: null }));
+    }
     if (!c.eco.mudanza) { c.eco.mudanza = true; v.galletas = (v.galletas || 0) + 60; ganado(c, 'regalo de la 3.0', 60, true); }
     // 3.15: regalo de 450 galletas, UNA sola vez por instalación (la marca vive en vida.casa.eco, no se repite al actualizar)
     if (!c.eco.regalo315) { c.eco.regalo315 = true; v.galletas = (v.galletas || 0) + REGALO_315; ganado(c, 'regalo de la 3.15', REGALO_315, true); }
@@ -197,6 +215,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function colocarLibre(c, cuarto, tipo) {
     const d = PIEZAS[tipo], n = total(c, cuarto);
     if (d.pared) return { x: ((n % 3) - 1) * 2.5, y: d.alto, z: 0, lado: 'fondo' };
+    const hueco = cuarto === 'jardin' && huecoJardin(c.piezas, tipo);
+    if (hueco) return { ...hueco, y: 0 };
     return { x: ((n % 3) - 1) * 1.6, y: 0, z: (n % 2) ? 1 : -0.5 };
   }
   function comprar(tipo, cuarto) {
@@ -214,7 +234,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const d = PIEZAS[p.tipo], giro = Math.abs(Math.sin(p.rot || 0)) > 0.7071;
     const w = (giro && !d.pared ? d.fondo : d.ancho) * p.esc, f = (giro && !d.pared ? d.ancho : d.fondo) * p.esc;
     if (d.pared) { const lim = Math.max(0, (p.lado === 'izq' ? 3.5 : 5) - w / 2 - 0.1); return { mx: lim, mz: lim }; }
-    return { mx: Math.max(0, 5 - w / 2 - 0.1), mz: Math.max(0, 3.5 - f / 2 - 0.1) };
+    return { mx: Math.max(0, 5 - w / 2 - 0.1), mz: Math.max(0, 3.5 - f / 2 - 0.1), mf: Math.max(0, frenteDe(p.cuarto) - f / 2 - 0.1) };
   }
   function hijos(c, i) { return c.piezas.filter((p) => p.sobre === i); }
   function mover(i, cambios = {}) {
@@ -225,6 +245,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       if (!c.cuartos[cuarto_(cambios.cuarto)]?.abierto) return { error: 'Ese cuarto está cerrado.' };
       if (total(c, cambios.cuarto) >= MAX_POR_CUARTO) return { error: 'Ese cuarto ya está llenito 😅' };
       p.cuarto = cambios.cuarto; p.sobre = null;
+      if (!d.pared) p.z = Math.min(p.z, limites(p).mf);   // venía del fondo del jardín
     }
     if (cambios.apagada === true) p.apagada = true; else if (cambios.apagada === false) delete p.apagada;
     if (cambios.esc !== undefined) p.esc = clamp(cambios.esc, 0.7, 1.4);
@@ -240,7 +261,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     } else {
       const l = limites(p);
       if (cambios.x !== undefined) p.x = clamp(cambios.x, -l.mx, l.mx);
-      if (cambios.z !== undefined) p.z = clamp(cambios.z, -l.mz, l.mz);
+      if (cambios.z !== undefined) p.z = clamp(cambios.z, -l.mz, l.mf);
       if (cambios.y !== undefined) p.y = clamp(cambios.y, 0, 3);
     }
     if (cambios.sobre !== undefined) p.sobre = cambios.sobre && pieza(c, cambios.sobre) && esApilable(d) && alturaSuperficie(PIEZAS[pieza(c, cambios.sobre).tipo]) && !pieza(c, cambios.sobre).sobre && cambios.sobre !== p.id ? cambios.sobre : null;
@@ -343,7 +364,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     e.racha = e.ultimoDia === diaTexto(ayer) ? e.racha + 1 : 1;
     e.ultimoDia = hoy; e.dia = hoy;
     e.hoy = { fuentes: {}, total: 0 }; e.topes = {}; e.pomodoros = 0;
-    const tiene = { horno: (p) => p.tipo === 'horno', parcela: (p) => p.tipo === 'parcela', spa: (p) => PIEZAS[p.tipo].funcion === 'spa' };
+    const tiene = { horno: (p) => p.tipo === 'horno', parcela: (p) => p.tipo === 'parcela', spa: (p) => PIEZAS[p.tipo]?.funcion === 'spa' };
     const azar = semilla(hoy), pool = MISIONES.filter((m) => !m.req || c.piezas.some((p) => p.cuarto && tiene[m.req](p))), sel = [];
     while (sel.length < 3) sel.push(pool.splice(Math.floor(azar() * pool.length), 1)[0]);
     e.misiones = sel.map(({ req, ...m }) => ({ ...m, n: 0, hecha: false }));
@@ -475,7 +496,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function banar() {
     nuevoDia();
     const c = casa(), e = c.eco;
-    const tina = c.piezas.find((p) => p.cuarto && PIEZAS[p.tipo].funcion === 'spa');
+    const tina = c.piezas.find((p) => p.cuarto && PIEZAS[p.tipo]?.funcion === 'spa');
     if (!tina) return { error: 'Primero necesitas una tina o una saunita en el spa 🛁' };
     if (e.spa && ahora().getTime() < e.spa.fin) return { error: 'Ya se están dando su baño 🫧' };
     e.spa = { inicio: ahora().getTime(), fin: ahora().getTime() + SEG_SPA * 1000, cuarto: tina.cuarto, pieza: tina.id, avisado: false };
@@ -488,7 +509,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function vista() {
     const c = casa(), e = c.eco;
     return {
-      cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas, luz: c.luz || 'auto',
+      cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas.filter((p) => PIEZAS[p.tipo]), luz: c.luz || 'auto',
       eco: { racha: e.racha, misiones: e.misiones, chamba: e.chamba, horno: e.horno, spa: e.spa && ahora().getTime() < e.spa.fin ? e.spa : null, hoy: e.hoy, topes: { minijuegos: e.topes.minijuego || 0, chambaPagado: e.topes.chambaPagado || 0, horneadas: e.topes.horno || 0, huerto: e.topes.huertoBruto || 0 } },
       topeChamba: TOPE_CHAMBA, topeHuerto: TOPE_HUERTO,
       deshacerVentanas: Object.keys(antesVentanas).filter((q) => antesVentanas[q].length),

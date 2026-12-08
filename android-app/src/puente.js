@@ -16,7 +16,7 @@ const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbu
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
-const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true };
+const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
 const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
 const oyentes = [];
@@ -82,6 +82,7 @@ const OPCIONES = [
   ['fondosVentana', 'Fondos en las ventanas', 'Paisajes animados, tus dibujos o fotos.'],
   ['lucesManuales', 'Elegir la iluminación', 'Día o noche a mano y apagar cada lámpara.'],
   ['objetosSpa', 'Repisa y toalla del spa', 'Quítalas si prefieres el spa despejado.'],
+  ['usanMuebles', 'Los compas usan los muebles', 'Sauna, baño y garrafón de agua.'],
 ];
 function menuAjustes() {
   const css = document.createElement('style');
@@ -182,8 +183,9 @@ if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
     if (!cam) return;
     const V = cam.position.constructor, asp = cam.aspect || 1;
     const dir = new V(P0[0] - T0[0], P0[1] - T0[1], P0[2] - T0[2]);
-    const ajuste = lim(1.25 / asp, 1, 2) * vista.zoom;           // en vertical se aleja para que quepa todo el cuarto
-    const t = new V(T0[0] + vista.x, T0[1], T0[2] + vista.z);
+    const hondo = window.cvHondo || 0;                          // el jardín es más profundo (lo pone cuarto.js)
+    const ajuste = lim(1.25 / asp, 1, 2) * vista.zoom * (1 + hondo * 0.09);   // en vertical se aleja para que quepa todo el cuarto
+    const t = new V(T0[0] + vista.x, T0[1], T0[2] + hondo / 2 + vista.z);
     cam.position.copy(t).addScaledVector(dir, ajuste); cam.lookAt(t);
     cam.fov = asp < 1.5 ? Math.min(46, 34 * 1.5 / asp) : 34;
   }
@@ -301,7 +303,7 @@ async function sincronizarConPC(eq) {
   try {
     const respuesta = new Promise((ok, mal) => { esperando = ok; setTimeout(() => mal(new Error('La PC no contestó. ¿Tiene la app abierta?')), 20000); });
     const mia = {}; for (const k of PARTES_SYNC) if (vida[k] !== undefined) mia[k] = JSON.parse(JSON.stringify(vida[k]));
-    await c.enviar({ t: 'progreso-sync', vida: mia });
+    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 450 });   // = SABE de app/src/sincronizar.js
     const r = await respuesta;
     if (r.error) throw new Error(r.error.includes('apagada') ? 'En la PC activa «Sincronizar el progreso con mi celular» en Ajustes (red).' : r.error);
     localStorage.setItem('cv.vida.respaldo', JSON.stringify(vida));   // copia de seguridad antes de aplicar lo mezclado
