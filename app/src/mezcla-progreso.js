@@ -63,16 +63,15 @@ function fondosAlDia(ventanas, ...lados) {
   });
 }
 
-// 4.8: el tope de lo que juntan solos los compas es UNO entre las dos compus: se suma lo nuevo de cada lado y lo que se pase se descuenta.
-// shortcut: solo se vigila el día más reciente, si hiciera falta se guardaría la cuenta de varios días
-const TOPE_AUTO = 24;
+// 4.8: la cuenta del día de lo que juntan solos los compas suma lo nuevo de cada lado (es solo informativa).
+// shortcut: solo se lleva el día más reciente, si hiciera falta se guardaría la cuenta de varios días
 function mezclarAuto(l, r, b, hayBase) {
   const lados = [l, r].filter((a) => a?.dia);
   if (!lados.length) return null;
   const dia = lados.map((a) => a.dia).sort().at(-1), hoy = lados.filter((a) => a.dia === dia), antes = b?.dia === dia ? Number(b.n) || 0 : 0;
   const n = hayBase ? hoy.reduce((s, a) => s + Math.max(0, (Number(a.n) || 0) - antes), antes) : Math.max(...hoy.map((a) => Number(a.n) || 0));
   const ultimo = hoy.map((a) => a.ultimo).filter(Boolean).sort((x, y) => y.t - x.t)[0];
-  return { auto: { dia, n: Math.min(TOPE_AUTO, n), ...(ultimo ? { ultimo: copia(ultimo) } : {}) }, exceso: Math.max(0, n - TOPE_AUTO) };
+  return { dia, n, ...(ultimo ? { ultimo: copia(ultimo) } : {}) };
 }
 
 function mezclarCasa(l, r, b, pref) {
@@ -95,8 +94,8 @@ function mezclarCasa(l, r, b, pref) {
   const dl = l.eco?.ultimoDia || '', dr = r.eco?.ultimoDia || '';
   const eco = copia(dr > dl ? r.eco : dr < dl ? l.eco : (pref === 'remoto' ? r.eco : l.eco));
   const a = mezclarAuto(l.eco?.auto, r.eco?.auto, b.eco?.auto, hayBase);
-  if (a && eco) eco.auto = a.auto;
-  const casa = { ...copia(l), cuartos, estilos, piezas, eco, _resumen: { quitadas, nuevas, exceso: hayBase ? a?.exceso || 0 : 0 } };
+  if (a && eco) eco.auto = a;
+  const casa = { ...copia(l), cuartos, estilos, piezas, eco, _resumen: { quitadas, nuevas } };
   if (l.jardinAmplio || r.jardinAmplio) casa.jardinAmplio = true;   // la mudanza al huerto nuevo no se repite
   const luz = elegir(l.luz, r.luz, b.luz, pref);   // día/noche a mano: gana quien lo cambió
   if (luz === 'dia' || luz === 'noche') casa.luz = luz; else delete casa.luz;
@@ -110,7 +109,6 @@ function mezclar(local, remoto, base, { preferir = 'local' } = {}) {
   const g = (v) => Number(v?.galletas) || 0;
   let galletas = base ? Math.max(0, Math.round(g(base) + (g(L) - g(base)) + (g(R) - g(base)))) : Math.max(g(L), g(R));
   const casa = mezclarCasa(L.casa, R.casa, base?.casa, preferir);
-  galletas = Math.max(0, galletas - (casa?._resumen?.exceso || 0));
   const resumen = { galletas: { local: g(L), remoto: g(R), final: galletas }, mueblesNuevos: casa?._resumen?.nuevas || 0, mueblesQuitados: casa?._resumen?.quitadas || 0 };
   if (casa) delete casa._resumen;
   const vida = { ...copia(L), galletas, amistad: mayor(L.amistad, R.amistad), juegos: mayor(L.juegos, R.juegos) };
@@ -118,4 +116,4 @@ function mezclar(local, remoto, base, { preferir = 'local' } = {}) {
   return { vida, resumen };
 }
 
-module.exports = { mezclar, TOPE_AUTO };
+module.exports = { mezclar };
