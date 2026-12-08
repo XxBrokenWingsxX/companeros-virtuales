@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('app', {
   compu: { estado: (completo) => ipcRenderer.invoke('compu:estado', completo), accion: (tipo) => ipcRenderer.invoke('compu:accion', tipo) },
   rutaDe: (file) => webUtils.getPathForFile(file),
   guardian: { plan: () => ipcRenderer.invoke('guardian:plan'), limpiar: (n) => ipcRenderer.invoke('guardian:limpiar', n) },
+  buzon: () => ipcRenderer.invoke('buzon:lista'),
   abrirDescargas: () => ipcRenderer.send('abrir-descargas'),
   actualizar: () => ipcRenderer.send('app:actualizar'),
   bitacora: () => ipcRenderer.send('app:bitacora'),

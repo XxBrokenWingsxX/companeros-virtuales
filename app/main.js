@@ -18,6 +18,7 @@ const salud = require('./src/salud');
 const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
+const { crearBuzon } = require('./src/buzon');
 const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos } = require('./src/avisos');
 const { crearCartitas, leer: leerCartitas, recibir: recibirCartitas, MAX_CARTAS } = require('./src/cartitas');
@@ -651,7 +652,9 @@ function mensajesNuevos(titulos) {
 // Calendario: la dirección secreta vive solo en esta compu
 const calendario = crearCalendario({ ajustes: () => A().avisos.calendario, avisar: (r) => recordar(r), fetcher: (u, o) => require('electron').net.fetch(u, o), log });
 // Cartitas sorpresa: una al día, desde un archivo que solo vive en esta compu
-const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => recordar(r), log });
+const buzon = crearBuzon({ carpeta: CARPETA, activo: () => A().avisos.buzon !== false, log });
+// la cartita entra al buzón hasta que ya salió (no antes: es sorpresa)
+const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => { buzon.guardar('cartita', '', r.texto); recordar(r); }, log });
 // Descargas: la mascota te la trae y, si ya hay muchas sueltas, ofrece ordenarlas (siempre preguntando)
 const deshacerOrden = () => path.join(CARPETA, 'ordenar-deshacer.json');
 function alDescargar(d) {
@@ -765,12 +768,12 @@ function iniciarRed() {
   red.on('aviso', (t) => { send('aviso', t); aPanel('aviso', t); });
   red.on('emparejar', (d) => { abrirPanel('red'); setTimeout(() => aPanel('red:emparejar', d), 600); });
   red.on('emparejado', (d) => { aPanel('red:emparejado', d); send('aviso', d.ok ? `¡Ya somos amigos de ${d.nombre}! 🤝` : 'No se emparejaron.'); });
-  red.on('mensaje', (d) => send('red:mensaje', d));
+  red.on('mensaje', (d) => { buzon.guardar('mensaje', d.de.nombre, d.texto); send('red:mensaje', d); });
   red.on('visita', (d) => send('red:visita', d));
   red.on('regreso', (d) => send('red:regreso', d));
   red.on('oferta', (d) => send('red:oferta', d));
   red.on('progreso', (d) => { send('red:progreso', d); aPanel('red:progreso', d); });
-  red.on('archivo-recibido', (d) => send('red:recibido', d));
+  red.on('archivo-recibido', (d) => { buzon.guardar('archivo', d.de?.nombre, d.nombre); send('red:recibido', d); });
   red.on('archivo-enviado', (d) => { send('red:enviado', d); aPanel('aviso', `${d.nombre} llegó a ${d.de.nombre} ✔`); });
   red.on('archivo-rechazado', (d) => send('aviso', `${d.de.nombre} no quiso ${d.nombre} por ahora`));
   red.on('en-espera', (d) => send('red:en-espera', d));
@@ -1139,6 +1142,7 @@ function registrarIPC() {
     if (hechos.length) send('red:sale', { mascotaId: mascota.id, que: 'archivo', para: nombreDe(para), nombre: hechos.map((h) => h.nombre).join(', ') });
     return hechos;
   });
+  ipcMain.handle('buzon:lista', () => buzon.lista());
   ipcMain.on('abrir-descargas', () => { const d = path.join(app.getPath('downloads'), 'Compañeros'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
   ipcMain.on('app:actualizar', () => buscarActualizaciones(true));
   ipcMain.on('app:bitacora', () => shell.openPath(path.join(CARPETA, 'logs')));

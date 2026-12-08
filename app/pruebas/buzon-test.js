@@ -1,0 +1,13 @@
+const { crearBuzon, MAX } = require('../src/buzon');
+const fs = require('fs'), os = require('os'), path = require('path');
+let mal = 0; const ok = (n, c) => { console.log((c ? '✔ ' : '✘ ') + n); if (!c) mal++; };
+let activo = true;
+const b = crearBuzon({ carpeta: fs.mkdtempSync(path.join(os.tmpdir(), 'buzon-')), activo: () => activo });
+ok('arranca vacío', b.lista().length === 0);
+b.guardar('mensaje', 'David', 'uno'); b.guardar('archivo', 'David', 'foto.png');
+ok('lo más nuevo primero', b.lista()[0].texto === 'foto.png' && b.lista()[1].texto === 'uno');
+for (let i = 0; i < MAX + 20; i++) b.guardar('mensaje', 'x', 'y'.repeat(900));
+ok('con topes', b.lista().length === MAX && b.lista()[0].texto.length === 500);
+activo = false; b.guardar('mensaje', 'x', 'no');
+ok('apagado no muestra ni guarda', b.lista().length === 0 && ((activo = true), b.lista()[0].texto !== 'no'));
+process.exit(mal ? 1 : 0);

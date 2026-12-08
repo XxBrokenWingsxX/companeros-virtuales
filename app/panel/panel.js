@@ -420,6 +420,11 @@ zona.addEventListener('drop', (e) => {
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => e.preventDefault());
 $('#btn-ip').onclick = () => { const ip = $('#ip-manual').value.trim(); if (ip) { app.red.emparejar(ip); aviso('Conectando…'); } };
+$('#buzon').ontoggle = async () => {
+  if (!$('#buzon').open) return;
+  const l = await app.buzon(), icono = { mensaje: '✉️', archivo: '📦', cartita: '' };
+  $('#buzon-lista').replaceChildren(...(l.length ? l.map((x) => h('p', {}, h('small', { class: 'pista' }, `${new Date(x.t).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}${x.de ? ' · ' + x.de : ''}`), h('br'), `${icono[x.tipo] ?? ''} ${x.texto}`)) : [h('p', { class: 'pista' }, 'Todavía no hay nada aquí.')]));
+};
 $('#btn-recibidos').onclick = (e) => { e.preventDefault(); app.abrirDescargas(); };
 $('#nombre-equipo').addEventListener('change', (e) => { poner('red.nombreEquipo', e.target.value.trim() || 'Mi compu'); aviso('Nombre guardado. Las otras compus lo verán la próxima vez que se conecten.'); });
 
