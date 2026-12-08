@@ -7,11 +7,11 @@ V=$1 TITULO=$2 NOTAS=$3
 [ -n "$V" ] && [ -n "$TITULO" ] && [ -f "$NOTAS" ] || { echo 'uso: version.sh X.Y.Z "Título" notas.txt'; exit 1; }
 cd "$(dirname "$0")/../.."
 CVD=herramientas/windows/cv-docker.sh
-sh $CVD subir "$V" --titulo "$TITULO"
+grep -q "\"version\": \"$V\"" app/package.json || sh $CVD subir "$V" --titulo "$TITULO"
 { printf 'Versión %s: %s\n\n' "$V" "$TITULO"; cat "$NOTAS"; } | MSYS_NO_PATHCONV=1 docker run --rm -i -v cv-trabajo:/t cv-linux sh -c "cat > /t/notas-$V.md"
 git add app/package.json app/package-lock.json
 git diff --cached --quiet || git commit -qm "$V: $TITULO" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
-sh $CVD pruebas
+sh $CVD pruebas --jobs 2   # con más a la vez las pruebas de tiempos fallan en falso
 sh $CVD armar
 sh $CVD preparar --version "$V"
 CV_COMMIT_TRAILER="Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" \
