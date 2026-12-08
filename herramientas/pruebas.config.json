@@ -10,8 +10,7 @@
     "pasos-habitat.js": "intermitente también en 3.7.1",
     "pasos-puzles.js": "falla ~1 de cada 3 en el contenedor",
     "pasos-barra.js": "'agarrar tras esconder' es intermitente en el contenedor",
-    "pasos-ui.js": "unas ~6 fallas de entorno (temporales/tamaño) sin relación",
-    "pasos-ia.js": "depende de tiempos reales: pasa sola en ~105 s y falla en máquinas lentas (choques/saltos); pasa casi siempre al repetir"
+    "pasos-ui.js": "unas ~6 fallas de entorno (temporales/tamaño) sin relación"
   },
   "env": {
     "pasos-ui.js": {
