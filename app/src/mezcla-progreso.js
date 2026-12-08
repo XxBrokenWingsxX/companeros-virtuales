@@ -64,7 +64,10 @@ function mezclarCasa(l, r, b, pref) {
   // la economía diaria (misiones, racha, horno, chamba) viene entera del lado que jugó más recientemente
   const dl = l.eco?.ultimoDia || '', dr = r.eco?.ultimoDia || '';
   const eco = copia(dr > dl ? r.eco : dr < dl ? l.eco : (pref === 'remoto' ? r.eco : l.eco));
-  return { ...copia(l), cuartos, estilos, piezas, eco, _resumen: { quitadas, nuevas } };
+  const casa = { ...copia(l), cuartos, estilos, piezas, eco, _resumen: { quitadas, nuevas } };
+  const luz = elegir(l.luz, r.luz, b.luz, pref);   // día/noche a mano: gana quien lo cambió
+  if (luz === 'dia' || luz === 'noche') casa.luz = luz; else delete casa.luz;
+  return casa;
 }
 
 const mayor = (a = {}, b = {}) => { const o = { ...copia(a) }; for (const [k, v] of Object.entries(b || {})) o[k] = typeof v === 'number' && typeof o[k] === 'number' ? Math.max(o[k], v) : (k in o ? o[k] : copia(v)); return o; };

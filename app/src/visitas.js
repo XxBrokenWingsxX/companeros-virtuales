@@ -34,6 +34,8 @@ function sanear(crudo, cat = cargarCatalogo()) {
   if (!crudo || typeof crudo !== 'object' || Array.isArray(crudo)) return null;
   const out = { nombre: cadena(crudo.nombre, MAX_NOMBRE) || 'Casita', noche: crudo.noche === true, cuartos: {}, piezas: [], mascotas: [] };
 
+  if (crudo.luz === 'dia' || crudo.luz === 'noche') out.luz = crudo.luz;
+
   const cu = crudo.cuartos && typeof crudo.cuartos === 'object' ? crudo.cuartos : {};
   for (const id of Object.keys(cat.cuartos)) {
     if (!tiene(cu, id) || !cu[id] || typeof cu[id] !== 'object') continue;
@@ -67,6 +69,7 @@ function sanear(crudo, cat = cargarCatalogo()) {
         sobre: typeof p.sobre === 'string' && ID.test(p.sobre) ? p.sobre : null,
       };
       if (p.lado === 'izq') n.lado = 'izq';
+      if (p.apagada === true) n.apagada = true;
       const cv = p.cultivo;
       if (cv && typeof cv === 'object' && typeof cv.tipo === 'string' && tiene(cat.cultivos || {}, cv.tipo) && [0, 1, 2].includes(cv.etapa)) {
         n.cultivo = { tipo: cv.tipo, etapa: cv.etapa };

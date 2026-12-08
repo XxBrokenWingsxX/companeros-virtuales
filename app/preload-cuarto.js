@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('app', {
     mover: (id, cambios) => ipcRenderer.invoke('cuarto:mover', id, cambios),
     puerta: (cuarto, cambios) => ipcRenderer.invoke('cuarto:puerta', cuarto, cambios),
     ventana: (cuarto, cambios) => ipcRenderer.invoke('cuarto:ventana', cuarto, cambios),
+    luz: (modo) => ipcRenderer.invoke('cuarto:luz', modo),
     guardar: (id, guardado) => ipcRenderer.invoke('cuarto:guardar', id, guardado),
     poner: (id, cuarto) => ipcRenderer.invoke('cuarto:poner', id, cuarto),
     vender: (id) => ipcRenderer.invoke('cuarto:vender', id),

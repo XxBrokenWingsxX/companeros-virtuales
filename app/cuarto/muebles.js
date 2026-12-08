@@ -165,6 +165,23 @@ const FABRICAS = {
     for (const [c, x, z, r] of [[0xe8333a, -.1, .02, .12], [0x8bd24a, .12, -.04, .11], [0xff9a2e, .02, .12, .11]]) g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(c, { roughness: .7 })), x, .2, z));
     const pl = new THREE.Mesh(new THREE.TorusGeometry(.14, .035, 4, 8, Math.PI * .7), mat(0xffd23f)); pl.rotation.set(-1.2, 0, .6); g.add(en(pl, .02, .22, -.1));
   },
+  // aplique: placa dorada, brazo y pantalla abierta (va en la pared; la espalda queda en z = -fondo/2)
+  aplique(g, op = {}) {
+    const oro = mat(0xe8c36a, { roughness: .4, metalness: .3 });
+    g.add(en(caja(.22, .4, .05, oro), 0, -.1, -.15)); g.add(en(planita(.05, .05, .22, oro), 0, -.12, -.03));
+    const pantalla = new THREE.Mesh(new THREE.CylinderGeometry(.18, .28, .32, 8, 1, true), mat(0xfff1c9, { emissive: 0xffd98a, emissiveIntensity: .7, side: THREE.DoubleSide }));
+    pantalla.userData.pantalla = true; g.add(en(pantalla, 0, .08, .08));
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xffd59a, 2.0, 5.5, 1.6), 0, .1, .35));
+  },
+  // foco de pared: reflector oscuro que apunta hacia abajo
+  foco(g, op = {}) {
+    const negro = mat(0x2b2b33, { roughness: .5 });
+    g.add(en(cil(.12, .12, .05, negro, 10), 0, 0, -.22).rotateX(Math.PI / 2)); g.add(en(planita(.06, .06, .3, negro), 0, 0, -.07));
+    const cabeza = en(cil(.11, .22, .32, negro, 10), 0, -.04, .08); cabeza.rotation.x = -.7; g.add(cabeza);
+    const vidrio = new THREE.Mesh(new THREE.CircleGeometry(.19, 10), mat(0xfff6d8, { emissive: 0xffe9a8, emissiveIntensity: .7 }));
+    vidrio.userData.pantalla = true; vidrio.rotation.x = Math.PI / 2 - .7; g.add(en(vidrio, 0, -.165, .183));
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xfff0c8, 2.4, 6, 1.6), 0, -.35, .45));
+  },
 };
 
 

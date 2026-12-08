@@ -10,6 +10,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   let cw = null; for (let i = 0; i < 40 && !cw; i++) { await espera(250); cw = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('cuarto.html')); }
   ok('se abre la ventana de la casita', !!cw);
   await espera(2500);
+  for (let i = 0; i < 60 && !(await js(cw, `!!window.__cuarto?.estado`).catch(() => false)); i++) await espera(250);   // con la máquina cargada tarda más
   const C = (c) => js(cw, c);
   const e0 = await C(`__cuarto.estado`);
   ok('empieza con el regalo de la 3.0 (12 + 60 + 450, y el regalo del día)', e0.galletas >= 532 && e0.galletas <= 542, e0.galletas);

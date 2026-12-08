@@ -239,4 +239,16 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   const g0 = v4.galletas; ok('se quitan sin dar galletas y no regresan', K.vender('spa-toalla').ganado === 0 && v4.galletas === g0 && spa().length === 1);
   v4.casa.cuartos.spa.abierto = true; ok('se compran más (y también arbustos)', !!K.comprar('toallagancho', 'spa').nuevo && !!K.comprar('orquidea', 'spa').nuevo && !!K.comprar('arbusto', 'dormitorio').nuevo);
 }
+// iluminación a mano: día/noche y cada lámpara
+{
+  const t = new Date(2026, 11, 7, 12), v6 = { galletas: 500 };
+  const K = crearCasa({ vida: () => v6, guardar() {}, ahora: () => t });
+  const id = K.comprar('aplique', 'dormitorio').nuevo, p = () => K.casa().piezas.find((q) => q.id === id);
+  ok('el aplique es de pared', p().lado === 'fondo' && p().y === 2.5);
+  ok('la luz arranca en automático', K.vista().luz === 'auto');
+  ok('se fuerza y se regresa a automático', K.luz('noche').ok && K.vista().luz === 'noche' && !!K.luz('disco').error && K.luz('auto').ok && !('luz' in v6.casa));
+  ok('apaga y prende una lámpara sin moverla', K.mover(id, { apagada: true }).ok && p().apagada === true && p().y === 2.5 && K.mover(id, { apagada: false }).ok && !('apagada' in p()));
+  v6.casa.luz = 'x'; p().apagada = 'si';
+  ok('datos raros de luz se sanean', K.vista().luz === 'auto' && !('apagada' in p()));
+}
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);

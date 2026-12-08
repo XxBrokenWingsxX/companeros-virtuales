@@ -352,7 +352,7 @@ function vistaCasa() { const v = casa.vista(), a = A().casa || {}; return { ...v
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
@@ -827,15 +827,16 @@ function etapaCultivoLocal(c, ahora) { const p = (ahora - c.inicio) / ((c.fin - 
 function snapshotCasa() {
   let etapa = etapaCultivoLocal;
   try { const f = require('./src/casa').etapaCultivo; if (typeof f === 'function') etapa = f; } catch {}
-  const v = casa.vista(), ahora = Date.now();
+  const v = casa.vista(), ahora = Date.now(), aMano = (A().casa || {}).lucesManuales !== false;
   const cuartos = {};
   for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta, ventana: c.ventana, ventanas: (A().casa || {}).ventanasEditables !== false ? c.ventanas : undefined };
   const piezas = (v.piezas || []).filter((p) => p.cuarto).map((p) => {
     const o = { id: p.id, tipo: p.tipo, cuarto: p.cuarto, x: p.x, y: p.y, z: p.z, rot: p.rot, esc: p.esc, sobre: p.sobre || null, lado: p.lado === 'izq' ? 'izq' : undefined };
+    if (aMano && p.apagada) o.apagada = true;
     if (p.cultivo?.tipo) { try { o.cultivo = { tipo: p.cultivo.tipo, etapa: etapa(p.cultivo, ahora) }; } catch {} }
     return o;
   });
-  return { nombre: (A().diario?.firma || '').trim() || A().red.nombreEquipo, noche: horaPiyama(), cuartos, piezas, mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })) };
+  return { nombre: (A().diario?.firma || '').trim() || A().red.nombreEquipo, noche: horaPiyama(), luz: aMano ? v.luz : undefined, cuartos, piezas, mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })) };
 }
 let diario = null, ultimoAvisoDiario = 0;
 const diarioLista = () => (diario ? diario.lista().map((e) => ({ ...e, foto: e.foto ? require('url').pathToFileURL(e.foto).href : null })) : []);
@@ -1049,6 +1050,7 @@ function registrarIPC() {
   ipcMain.handle('cuarto:mover', conCasa((id, cambios) => { const r = casa.mover(String(id), cambios && typeof cambios === 'object' ? cambios : {}); if (cambios && cambios.contar) casa.evento('decorar'); return r; }));
   ipcMain.handle('cuarto:puerta', conCasa((cuarto, cambios) => casa.moverPuerta(String(cuarto), cambios && typeof cambios === 'object' ? cambios : {})));
   ipcMain.handle('cuarto:ventana', conCasa((cuarto, cambios) => casa.moverVentana(String(cuarto), cambios && typeof cambios === 'object' ? cambios : {})));
+  ipcMain.handle('cuarto:luz', conCasa((modo) => casa.luz(String(modo))));
   ipcMain.handle('cuarto:guardar', conCasa((id, si) => casa.guardarEnBaul(String(id), !!si)));
   ipcMain.handle('cuarto:poner', conCasa((id, cuarto) => casa.ponerDesdeBaul(String(id), String(cuarto))));
   ipcMain.handle('cuarto:vender', conCasa((id) => casa.vender(String(id))));

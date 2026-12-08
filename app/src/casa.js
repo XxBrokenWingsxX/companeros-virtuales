@@ -146,6 +146,9 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       ventanasAlDia(c.cuartos[id]);
     }
     for (const p of c.piezas) if (PIEZAS[p.tipo]?.pared && p.lado !== 'izq') p.lado = 'fondo';
+    // iluminación a mano: solo se guarda lo que se sale de lo normal (día/noche forzado y lámparas apagadas)
+    if (c.luz !== 'dia' && c.luz !== 'noche') delete c.luz;
+    for (const p of c.piezas) if (p.apagada !== true) delete p.apagada;
     c.eco ||= casaNueva().eco;
     // 3.16.1: los setos fijos del jardín pasan a ser piezas «Arbusto» (seto:true) que se mueven o se quitan una por una; ajuste casa.arbustosFijos las oculta todas
     if (!c.setosMovibles) { c.setosMovibles = true; for (const q of setosDeAntes(c.cuartos.jardin?.puerta)) c.piezas.push({ id: id(), tipo: 'arbusto', cuarto: 'jardin', ...q, y: 0, rot: 0, sobre: null, seto: true }); }
@@ -218,6 +221,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       if (total(c, cambios.cuarto) >= MAX_POR_CUARTO) return { error: 'Ese cuarto ya está llenito 😅' };
       p.cuarto = cambios.cuarto; p.sobre = null;
     }
+    if (cambios.apagada === true) p.apagada = true; else if (cambios.apagada === false) delete p.apagada;
     if (cambios.esc !== undefined) p.esc = clamp(cambios.esc, 0.7, 1.4);
     if (cambios.rot !== undefined) p.rot = clamp(cambios.rot, -7, 7);
     if (d.pared) {
@@ -245,6 +249,12 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     guardar(); return { ok: true };
   }
   function cuarto_(x) { return x; }
+  // día o noche en la casita: 'auto' (según el reloj), 'dia' o 'noche'
+  function luz(modo) {
+    if (!['auto', 'dia', 'noche'].includes(modo)) return { error: 'Esa luz no existe.' };
+    const c = casa(); if (modo === 'auto') delete c.luz; else c.luz = modo;
+    guardar(); return { ok: true };
+  }
   // la puerta del cuarto: se arrastra por la pared del fondo o por la lateral
   function moverPuerta(cuarto, cambios = {}) {
     const c = casa(), k = c.cuartos[cuarto];
@@ -469,14 +479,14 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function vista() {
     const c = casa(), e = c.eco;
     return {
-      cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas,
+      cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas, luz: c.luz || 'auto',
       eco: { racha: e.racha, misiones: e.misiones, chamba: e.chamba, horno: e.horno, spa: e.spa && ahora().getTime() < e.spa.fin ? e.spa : null, hoy: e.hoy, topes: { minijuegos: e.topes.minijuego || 0, chambaPagado: e.topes.chambaPagado || 0, horneadas: e.topes.horno || 0, huerto: e.topes.huertoBruto || 0 } },
       topeChamba: TOPE_CHAMBA, topeHuerto: TOPE_HUERTO,
       deshacerVentanas: Object.keys(antesVentanas).filter((q) => antesVentanas[q].length),
       temporadas: Object.entries(TEMPORADAS).map(([id, t]) => ({ id, nombre: t.nombre, emoji: t.emoji, activa: enTemporada(id, ahora()), faltan: diasPara(id, ahora()) })),
     };
   }
-  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, catalogo: CAT };
+  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, luz, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, catalogo: CAT };
 }
 
 module.exports = { crearCasa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };

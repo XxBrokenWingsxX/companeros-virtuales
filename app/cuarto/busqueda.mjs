@@ -28,7 +28,7 @@ export const ETIQUETAS = {
   osito: 'peluche oso amor regalo', 'globos-corazon': 'san valentin amor fiesta', tulipanes: 'primavera flores', cometa: 'papalote volar viento primavera', picnic: 'comer parque canasta manta',
   sombrilla: 'sol playa verano sombra', chapoteadero: 'alberca piscina agua verano nadar', 'tabla-surf': 'playa verano olas', hojas: 'otono hojarasca', 'cesta-manzanas': 'otono manzanas fruta canasta',
   arbusto: 'seto setos planta verde jardin cerca hojas', 'pecera-mediana': 'peces pez acuario agua pescados nadar mascota', 'pecera-grande': 'peces pez acuario agua pescados nadar mascota enorme',
-  foquitos: 'luces luz guirnalda iluminar foquito noche', farolito: 'luz linterna iluminar noche faro', candelabro: 'velas luz elegante iluminar',
+  foquitos: 'luces luz guirnalda iluminar foquito noche', farolito: 'luz linterna iluminar noche faro', candelabro: 'velas luz elegante iluminar', aplique: 'luz lampara de pared iluminar foco noche', foco: 'luz reflector de pared iluminar spot lampara noche',
   cocineta: 'cocina cocinar mueble fregadero', isla: 'cocina barra mesa cocinar', taburete: 'sentarse banco cocina', microondas: 'calentar comida recalentar', cafetera: 'cafe bebida desayuno', campana: 'extractor humo cocina', frutero: 'fruta manzanas platano comer',
 };
 
