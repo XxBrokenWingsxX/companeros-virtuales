@@ -17,7 +17,9 @@ module.exports = ({ ventanas, foto, js, espera }) => {
     resumen() { console.log(res.every(Boolean) ? 'TODO BIEN' : 'HAY FALLAS', res.filter(Boolean).length + '/' + res.length); return res.every(Boolean); },
     async hasta(cond, ms = 15000, cada = 150) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await cond()) return true; await espera(cada); } return false; },
     async bienvenida() { for (let i = 0; i < 4; i++) { await t.P(`document.querySelector('.bienvenida .primario')?.click()`).catch(() => {}); await espera(150); } },
-    async listo(ms = 1500) { await espera(ms); await t.bienvenida(); },
+    async listo(ms = 1500) { await espera(ms); await t.bienvenida(); await t.sinDisfrazDeTemporada(); },
+    // en diciembre (Santa), Halloween, etc. el disfraz de fecha tapa ropa y premios: las pruebas lo apagan para no depender del calendario
+    async sinDisfrazDeTemporada() { await t.P(`app.poner('fechas.disfraces', false).then(() => 0)`).catch(() => {}); await t.O(`(__mascotas.disfraz = null, 0)`).catch(() => {}); },
     // pone mascotas: kinds = lista de especies; extra = campos para todas (tam, accesorio, personalidad…)
     async mascotas(kinds = KINDS, extra = {}) {
       await t.P(`(async () => { const d = await app.inicio(); await app.poner('rutinas.activo', false); const base = d.ajustes.mascotas[0]; await app.poner('mascotas', ${JSON.stringify(kinds)}.map((k, i) => ({ ...base, id: 'h' + i, kind: k, nombre: k, activo: true, tam: 'mediano', accesorio: 'ninguno', ...${JSON.stringify(extra)} }))); await app.poner('juguetes', { pelota: false, camita: false, comedero: false, pos: {} }); })(); 0`);
