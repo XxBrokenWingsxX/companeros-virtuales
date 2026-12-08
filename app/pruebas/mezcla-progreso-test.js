@@ -1,0 +1,45 @@
+// Mezcla de progreso PC <-> Android (sin Electron).  node app/pruebas/mezcla-progreso-test.js
+const { mezclar } = require('../src/mezcla-progreso');
+let fallas = 0; const ok = (n, c, x = '') => { if (!c) fallas++; console.log(c ? 'OK   ' : 'FALLA', n, x); };
+const pz = (id, extra = {}) => ({ id, tipo: 'cama', cuarto: 'dormitorio', x: 0, z: 0, rot: 0, esc: 1, ...extra });
+const cuartos = () => ({ dormitorio: { abierto: true, papel: 'a' }, sala: { abierto: false, papel: 'a' } });
+const vida = (galletas, piezas, extra = {}) => ({ galletas, amistad: { capi: 3 }, juegos: { carrerasGanadas: 1 }, casa: { v: 3, cuartos: cuartos(), estilos: [], piezas, eco: { ultimoDia: '2026-12-01' }, ...extra } });
+const base = vida(100, [pz('a'), pz('b')]);
+
+// galletas: cada lado ganó y gastó distinto
+let r = mezclar(vida(130, [pz('a'), pz('b')]), vida(70, [pz('a'), pz('b')]), base);
+ok('galletas = base + cambios de cada lado (100 +30 -30)', r.vida.galletas === 100, r.vida.galletas);
+r = mezclar(vida(150, [pz('a'), pz('b')]), vida(120, [pz('a'), pz('b')]), base);
+ok('las ganancias de los dos lados se suman (100 +50 +20)', r.vida.galletas === 170, r.vida.galletas);
+ok('primera vez sin base: gana la mayor, no se duplica', mezclar(vida(50, []), vida(80, []), null).vida.galletas === 80);
+ok('nunca queda en negativo', mezclar(vida(0, []), vida(0, []), vida(500, [])).vida.galletas === 0);
+
+// muebles
+r = mezclar(vida(100, [pz('a'), pz('b'), pz('c')]), vida(100, [pz('a'), pz('b'), pz('d')]), base);
+ok('un mueble nuevo en cada lado: se quedan los dos', r.vida.casa.piezas.map((p) => p.id).sort().join() === 'a,b,c,d' && r.resumen.mueblesNuevos === 2);
+r = mezclar(vida(100, [pz('a', { x: 3 }), pz('b')]), vida(100, [pz('a'), pz('b', { x: 2 })]), base);
+ok('cada lado movió uno distinto: se respetan los dos', r.vida.casa.piezas.find((p) => p.id === 'a').x === 3 && r.vida.casa.piezas.find((p) => p.id === 'b').x === 2);
+r = mezclar(vida(100, [pz('a', { x: 3 }), pz('b')]), vida(100, [pz('a', { x: 9 }), pz('b')]), base, { preferir: 'remoto' });
+ok('si los dos movieron el mismo, gana quien se prefiere', r.vida.casa.piezas.find((p) => p.id === 'a').x === 9);
+r = mezclar(vida(100, [pz('a'), pz('b')]), vida(100, [pz('a')]), base);
+ok('si el otro lado lo vendió y este no lo tocó, se va', r.vida.casa.piezas.map((p) => p.id).join() === 'a' && r.resumen.mueblesQuitados === 1);
+r = mezclar(vida(100, [pz('a'), pz('b', { x: 5 })]), vida(100, [pz('a')]), base);
+ok('si lo vendió el otro pero este lo movió, se conserva', r.vida.casa.piezas.some((p) => p.id === 'b'));
+
+// huerto, cuartos, estilos, amistad
+r = mezclar(vida(100, [pz('h', { cultivo: { tipo: 'zanahoria', fin: 2000 } })]), vida(100, [pz('h', { cultivo: { tipo: 'zanahoria', fin: 1000 } })]), vida(100, [pz('h')]));
+ok('el cultivo más avanzado gana', r.vida.casa.piezas[0].cultivo.fin === 1000);
+const L = vida(100, [], { cuartos: { dormitorio: { abierto: true }, sala: { abierto: true } }, estilos: ['x'] }), R = vida(100, [], { cuartos: { dormitorio: { abierto: true }, sala: { abierto: false }, cocina: { abierto: true } }, estilos: ['y'] });
+r = mezclar(L, R, vida(100, []));
+ok('los cuartos abiertos se suman', r.vida.casa.cuartos.sala.abierto && r.vida.casa.cuartos.cocina.abierto);
+ok('los estilos comprados se unen', r.vida.casa.estilos.join() === 'x,y');
+ok('amistad y juegos: el mayor', mezclar({ ...vida(1, []), amistad: { capi: 9 }, juegos: { carrerasGanadas: 2 } }, vida(1, []), null).vida.amistad.capi === 9);
+
+// no se modifican los originales y es estable
+const A = vida(130, [pz('a')]), snapshot = JSON.stringify(A);
+mezclar(A, vida(70, [pz('a')]), base);
+ok('no modifica lo que recibe', JSON.stringify(A) === snapshot);
+const m1 = mezclar(vida(130, [pz('a'), pz('c')]), vida(70, [pz('a'), pz('d')]), base).vida;
+ok('mezclar otra vez con el resultado no cambia nada (idempotente)', JSON.stringify(mezclar(m1, m1, m1).vida) === JSON.stringify(m1));
+console.log(fallas ? 'HAY FALLAS ' + fallas : 'TODO BIEN');
+process.exit(fallas ? 1 : 0);
