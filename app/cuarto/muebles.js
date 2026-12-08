@@ -2,6 +2,7 @@
 // Medidas en "metros del cuarto": el piso mide 10 × 7 y una mascota mide ~1.2 de alto.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FABRICAS_JARDIN_SPA, CUARTOS_EXTRA } from './muebles-jardin-spa.js';
 import { FABRICAS_TEMPORADA } from './muebles-temporada.js';
 
@@ -579,12 +580,45 @@ Object.assign(FABRICAS, {
 
 Object.assign(FABRICAS, FABRICAS_JARDIN_SPA, FABRICAS_TEMPORADA);
 
+// 4.9 (rendimiento): las partes quietas que se ven igual (tablas de la cerca, florecitas, arbustos…) se juntan en una sola
+// malla = una llamada de dibujo. Se quedan aparte lo marcado (userData o nombre), lo transparente y lo escondido.
+function fusionar(g, porMaterial = false) {
+  g.updateMatrixWorld(true);
+  const sueltas = [], marcados = new Set(), grupos = new Map();
+  g.traverseVisible((o) => {
+    if (!o.isMesh) return;
+    if (o.isInstancedMesh || o.name || o.children.length || Object.keys(o.userData).length || o.material.transparent || o.matrixWorld.determinant() < 0) marcados.add(o.material);
+    else sueltas.push(o);
+  });
+  for (const o of sueltas) {
+    const m = o.material;
+    // un material que cambia después (cama, pantalla) no se cambia por otro idéntico
+    const aspecto = porMaterial || marcados.has(m) ? m.uuid : [m.type, m.color.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.side, m.flatShading, m.toneMapped, m.map?.uuid].join();
+    const llave = [aspecto, o.castShadow, o.receiveShadow].join();
+    if (!grupos.has(llave)) grupos.set(llave, []);
+    grupos.get(llave).push(o);
+  }
+  const aLocal = g.matrixWorld.clone().invert();
+  for (const lista of grupos.values()) {
+    if (lista.length < 2) continue;
+    const partes = lista.map((o) => (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(aLocal.clone().multiply(o.matrixWorld)));
+    const junta = new THREE.Mesh(mergeGeometries(partes), lista[0].material);
+    junta.castShadow = lista[0].castShadow; junta.receiveShadow = lista[0].receiveShadow;
+    for (const p of partes) p.dispose();
+    for (const o of lista) { o.removeFromParent(); o.geometry.dispose(); }
+    g.add(junta);
+  }
+  return g;
+}
+
 export function crearMueble(tipo, op = {}) {
   const g = new THREE.Group();
   FABRICAS[tipo]?.(g, op);
   g.userData.tipo = tipo;
   g.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.sinSombra; o.receiveShadow = true; } });
-  return g;
+  // lo que se mueve o se reconstruye (animar, abrir, plantar…) se queda en piezas sueltas
+  const u = g.userData;
+  return u.animar || u.usar || u.abrir || u.plantar ? g : fusionar(g, !!u.colorear);
 }
 
 // el cuarto: piso, paredes (papel tapiz), zoclo y ventana (la puerta es aparte: crearPuerta)
@@ -717,5 +751,5 @@ export function crearCuarto(noche, op = {}) {
     g.add(en(caja(.12, .08, 2.9, mat(0x8a5a3c)), -4.9, 3.45, -.6));
     if (noche) { const luna = en(new THREE.Mesh(new THREE.CircleGeometry(.22, 10), mat(0xfff5c0, { emissive: 0xfff1a0, emissiveIntensity: 1 })), -4.94, 2.8, -1.1); luna.rotation.y = Math.PI / 2; g.add(luna); }
   }
-  return g;
+  return fusionar(g);
 }

@@ -23,6 +23,7 @@ const comandos = {
   'verificar-release': 'Compara el Release publicado con publicar/X.Y.Z/ (huella, archivos, latest.yml)',
   'mensaje-esposa': 'Escribe el mensaje con los pasos para instalar a mano en la PC de su esposa',
   'medir-windows': 'Imprime el comando de PowerShell para medir RAM/GPU/VRAM en Windows',
+  rendimiento: 'Mide la casita por cuarto con muchos muebles (dibujados, triángulos, luces, ms) y compara con --etiqueta antes',
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',
   repomix: 'Empaqueta el repo en 1 archivo comprimido para una IA (repomix fijo vía npx); --tokens = árbol de tokens',
   hooks: 'Prueba los hooks de Claude Code (.claude/hooks): guardia, resumen de salida, chequeo al editar, inicio',

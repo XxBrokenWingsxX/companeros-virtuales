@@ -114,7 +114,7 @@ function menuAjustes() {
   const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
   const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🏠 Quién vive en la casita</h2><div id="aj-compas"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
 <label><span>Mostrar un compa sobre otras apps<small id="aj-b-txt">Se arrastra con el dedo y un toque abre la app. Apagado por omisión.</small></span><input type="checkbox" id="aj-b"></label>
-<label><span>¿Cuál compa?</span><select id="aj-b-kind"><option value="capi">Capi</option><option value="tibu">Tibu</option><option value="zana">Zana</option></select></label>
+<label><span>¿Cuál compa?</span><select id="aj-b-kind"></select></label>
 <div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
 <p class="pista">Si tu teléfono es Huawei: en Batería → Inicio de aplicaciones elige esta app y deja "Administrar manualmente" con todo activado, para que Android no cierre al compa.</p>
 <h2 style="margin-top:14px">💻 Mi PC</h2>
@@ -306,6 +306,7 @@ async function burbujaSincronizar(pedirSiFalta) {
 }
 function burbujaUI(hoja) {
   const chk = hoja.querySelector('#aj-b'), sel = hoja.querySelector('#aj-b-kind'), txt = hoja.querySelector('#aj-b-txt');
+  sel.append(...MASCOTAS.map((m) => new Option(m.nombre, m.id)));
   chk.checked = !!MOVIL.burbuja; sel.value = MOVIL.burbujaKind;
   const pinta = (r) => { txt.textContent = r === 'sin-permiso' ? 'Falta un permiso: activa "Mostrar sobre otras apps" para esta app y vuelve aquí.' : r === 'activa' ? 'Flotando. Arrástralo; un toque abre la app.' : 'Se arrastra con el dedo y un toque abre la app. Apagado por omisión.'; };
   if (!Burbuja()) { chk.disabled = sel.disabled = true; txt.textContent = 'Solo disponible en la app instalada en el teléfono.'; return; }
