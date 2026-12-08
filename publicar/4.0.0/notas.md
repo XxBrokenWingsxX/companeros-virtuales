@@ -4,5 +4,5 @@ Versión 4.0.0 — Los compas se meten en tu compu 🎉
 - 🖥️ Escritorio con vida: juegan con tus íconos, posan cuando sacas una captura y te avisan de archivos repetidos en Descargas (siempre te preguntan y todo va a la Papelera).
 - 👀 David y Lizbeth (imagen) parpadean.
 - 🔎 La búsqueda de la tienda entiende más cosas: prueba «donde duerme mi compa», «preparar la cena» o «quiero relajarme».
-- 🐱 Orejitas de gato lilas y cartitas sorpresa de cariño.
+- 🐱 Orejitas de gato lilas y un secreto 🤫
 - ⚙️ Todo lo nuevo se puede apagar en Ajustes.
