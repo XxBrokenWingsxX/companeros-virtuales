@@ -165,6 +165,23 @@ const FABRICAS = {
     for (const [c, x, z, r] of [[0xe8333a, -.1, .02, .12], [0x8bd24a, .12, -.04, .11], [0xff9a2e, .02, .12, .11]]) g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat(c, { roughness: .7 })), x, .2, z));
     const pl = new THREE.Mesh(new THREE.TorusGeometry(.14, .035, 4, 8, Math.PI * .7), mat(0xffd23f)); pl.rotation.set(-1.2, 0, .6); g.add(en(pl, .02, .22, -.1));
   },
+  // aplique: placa dorada, brazo y pantalla abierta (va en la pared; la espalda queda en z = -fondo/2)
+  aplique(g, op = {}) {
+    const oro = mat(0xe8c36a, { roughness: .4, metalness: .3 });
+    g.add(en(caja(.22, .4, .05, oro), 0, -.1, -.15)); g.add(en(planita(.05, .05, .22, oro), 0, -.12, -.03));
+    const pantalla = new THREE.Mesh(new THREE.CylinderGeometry(.18, .28, .32, 8, 1, true), mat(0xfff1c9, { emissive: 0xffd98a, emissiveIntensity: .7, side: THREE.DoubleSide }));
+    pantalla.userData.pantalla = true; g.add(en(pantalla, 0, .08, .08));
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xffd59a, 2.0, 5.5, 1.6), 0, .1, .35));
+  },
+  // foco de pared: reflector oscuro que apunta hacia abajo
+  foco(g, op = {}) {
+    const negro = mat(0x2b2b33, { roughness: .5 });
+    g.add(en(cil(.12, .12, .05, negro, 10), 0, 0, -.22).rotateX(Math.PI / 2)); g.add(en(planita(.06, .06, .3, negro), 0, 0, -.07));
+    const cabeza = en(cil(.11, .22, .32, negro, 10), 0, -.04, .08); cabeza.rotation.x = -.7; g.add(cabeza);
+    const vidrio = new THREE.Mesh(new THREE.CircleGeometry(.19, 10), mat(0xfff6d8, { emissive: 0xffe9a8, emissiveIntensity: .7 }));
+    vidrio.userData.pantalla = true; vidrio.rotation.x = Math.PI / 2 - .7; g.add(en(vidrio, 0, -.165, .183));
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xfff0c8, 2.4, 6, 1.6), 0, -.35, .45));
+  },
 };
 
 
@@ -404,7 +421,7 @@ export function crearPuerta() {
 }
 // las ventanas (3.11): varios diseños; centradas en x=0, a la altura de y=2.4, mirando a +z (en la pared del fondo);
 // en la pared izquierda las gira cuarto.js. El cristal y el marco se marcan con userData.ventana para poder darles clic.
-export function crearVentana(estilo = 'clasica', noche = false) {
+export function crearVentana(estilo = 'clasica', noche = false, cortina = null, ancho = 2.9) {
   const g = new THREE.Group(), blanco = mat(0xffffff), madera = mat(0x8a5a3c);
   const vid = (w, h) => planita(w, h, .05, mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 }));
   const luna = (x, y, r = .2) => { const l = new THREE.Mesh(new THREE.CircleGeometry(r, 10), mat(0xfff5c0, { emissive: 0xfff1a0, emissiveIntensity: 1 })); return en(l, x, y, .04); };
@@ -439,14 +456,16 @@ export function crearVentana(estilo = 'clasica', noche = false) {
     for (let i = 0; i < 6; i++) g.add(en(caja(1.8, .07, .05, mat(0xf3e2c4)), 0, Y + .7 - i * .12, .08));
     g.add(en(caja(.02, .5, .02, mat(0xa87049)), .85, Y - .1, .1)); g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), mat(0xa87049)), .85, Y - .38, .1));
     if (noche) g.add(luna(.2, Y - .25, .16));
-  } else {   // clásica: la de siempre, con cortinas
+  } else {   // clásica: la de siempre
     g.add(en(vid(1.9, 1.5), 0, Y, 0));
     for (const y of [1.62, 3.18]) g.add(en(caja(2.05, .08, .1, blanco), 0, y, .03));
     for (const x of [-1, 1, 0]) g.add(en(caja(.08, 1.6, .1, blanco), x, Y, .03));
-    const tela = mat(noche ? 0x6f63a8 : 0xffb4c8, { roughness: 1 });
-    for (const x of [-1.25, 1.25]) { const c = caja(.38, 2.1, .12, tela); c.rotation.x = x > 0 ? -.06 : .06; g.add(en(c, x, 2.35, .08)); }
-    g.add(en(caja(2.9, .08, .12, madera), 0, 3.45, .08));
     if (noche) g.add(luna(-.5, 2.8, .22));
+  }
+  if (cortina?.color) {   // ancho = lo que ocupa la ventana con todo y cortinas
+    const tela = mat(noche ? cortina.noche : cortina.color, { roughness: 1 });
+    for (const lado of [-1, 1]) { const c = caja(.38, 2.1, .12, tela); c.rotation.x = -lado * .06; g.add(en(c, lado * (ancho / 2 - .2), 2.35, .12)); }
+    g.add(en(caja(ancho, .08, .12, madera), 0, 3.45, .12));
   }
   g.userData.ventana = true;
   g.traverse((o) => { if (o.isMesh) o.userData.ventana = true; });

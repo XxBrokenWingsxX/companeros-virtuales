@@ -35,6 +35,20 @@ ok('los cuartos abiertos se suman', r.vida.casa.cuartos.sala.abierto && r.vida.c
 ok('los estilos comprados se unen', r.vida.casa.estilos.join() === 'x,y');
 ok('amistad y juegos: el mayor', mezclar({ ...vida(1, []), amistad: { capi: 9 }, juegos: { carrerasGanadas: 2 } }, vida(1, []), null).vida.amistad.capi === 9);
 
+// ventanas: la lista viaja entera, también si el otro lado es una versión anterior (solo conoce `ventana`)
+const conV = (c) => vida(100, [], { cuartos: { dormitorio: { abierto: true, ...c } } });
+const v1 = { estilo: 'clasica', lado: 'izq', a: -0.6 }, lista = [v1, { estilo: 'arco', lado: 'fondo', a: -3 }];
+ok('la lista nueva de ventanas viaja', mezclar(conV({ ventana: v1 }), conV({ ventana: v1, ventanas: lista }), conV({ ventana: v1 })).vida.casa.cuartos.dormitorio.ventanas.length === 2);
+const mv = mezclar(conV({ ventana: v1, ventanas: lista }), conV({ ventana: { ...v1, a: 1 } }), conV({ ventana: v1 })).vida.casa.cuartos.dormitorio;
+ok('una versión anterior que movió la suya no borra la lista', mv.ventanas.length === 2 && mv.ventana.a === 1, JSON.stringify(mv));
+
+// iluminación: el día/noche a mano lo gana quien lo cambió; la lámpara apagada viaja con su pieza
+const conLuz = (luz, p = pz('a')) => vida(100, [p], luz ? { luz } : {});
+ok('el día/noche a mano viaja desde el otro lado', mezclar(conLuz(), conLuz('noche'), conLuz()).vida.casa.luz === 'noche');
+ok('volver a automático también viaja', !('luz' in mezclar(conLuz('noche'), conLuz(), conLuz('noche')).vida.casa));
+ok('una luz rara no entra', !('luz' in mezclar(conLuz(), conLuz('disco'), conLuz()).vida.casa));
+ok('la lámpara apagada viaja', mezclar(conLuz(), conLuz(null, pz('a', { apagada: true })), conLuz()).vida.casa.piezas[0].apagada === true);
+
 // no se modifican los originales y es estable
 const A = vida(130, [pz('a')]), snapshot = JSON.stringify(A);
 mezclar(A, vida(70, [pz('a')]), base);

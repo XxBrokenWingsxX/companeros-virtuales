@@ -44,6 +44,8 @@ const tipos = Object.keys(cat.piezas);
   ok('no hay campos desconocidos en cuartos', Object.keys(s.cuartos.dormitorio).sort().join() === 'abierto,papel,piso,puerta,ventana');
   ok('la ventana de la visita se sanea', JSON.stringify(s.cuartos.dormitorio.ventana) === JSON.stringify({ estilo: 'clasica', lado: 'izq', a: -0.6 }), JSON.stringify(s.cuartos.dormitorio.ventana));
   ok('la puerta de la visita se sanea (lado y límites)', s.cuartos.dormitorio.puerta.lado === 'fondo' && Math.abs(s.cuartos.dormitorio.puerta.x) <= 4.15 && sanear({ cuartos: { dormitorio: { abierto: true, puerta: { lado: 'izq', z: 99 } } }, piezas: [{ id: 'abc1', tipo: 'cuadro', cuarto: 'dormitorio', lado: 'izq', z: 1 }] }, cat).cuartos.dormitorio.puerta.z === 2.65);
+  const sv = sanear({ cuartos: { dormitorio: { ventanas: [{ estilo: 'arco', lado: 'fondo', a: 99, w: 50, cortina: 'menta', hack: 1 }, null, ...Array(20).fill({ cortina: 'zzz' })] } } }, cat).cuartos.dormitorio.ventanas;
+  ok('la lista de ventanas de la visita se sanea', sv.length === 6 && JSON.stringify(sv[0]) === JSON.stringify({ estilo: 'arco', lado: 'fondo', a: 4.15, w: 1.4, cortina: 'menta' }) && sv[1].estilo === 'clasica' && !('cortina' in sv[2]), JSON.stringify(sv.slice(0, 3)));
   const a1 = s.piezas.find((p) => p.id === 'a1');
   ok('números acotados', a1 && a1.x === 6 && a1.y === 0 && a1.z === 0 && a1.rot === 0 && a1.esc === 1.4, JSON.stringify(a1));
   ok('sobre inexistente se descarta', a1.sobre === null && !('hack' in a1));
@@ -56,6 +58,8 @@ const tipos = Object.keys(cat.piezas);
   const muchas = { nombre: 'x', cuartos: {}, piezas: Array.from({ length: 500 }, (_, i) => ({ id: 'p' + i, tipo: tipos[0], cuarto: 'sala', x: 1, y: 0, z: 1, rot: 0, esc: 1 })), mascotas: [] };
   ok('500 piezas -> 150', sanear(muchas).piezas.length === 150);
   ok('150 piezas pesan poco para la red (< 60 KB)', JSON.stringify(sanear(muchas)).length < 60000, JSON.stringify(sanear(muchas)).length + ' bytes');
+  const sl = sanear({ luz: 'noche', piezas: [{ id: 'abc1', tipo: 'aplique', cuarto: 'dormitorio', apagada: true }, { id: 'abc2', tipo: 'foco', cuarto: 'dormitorio', apagada: 'si' }] }, cat);
+  ok('la iluminación de la visita viaja saneada', sl.luz === 'noche' && sl.piezas[0].apagada === true && !('apagada' in sl.piezas[1]) && !('luz' in sanear({ luz: '<b>' }, cat)));
   ok('basura total -> null', sanear(null) === null && sanear('x') === null && sanear([]) === null);
 
   // ---------- con red de verdad ----------

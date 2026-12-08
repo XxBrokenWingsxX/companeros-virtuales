@@ -16,7 +16,7 @@ const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbu
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
-const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true };
+const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
 const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
 const oyentes = [];
@@ -25,7 +25,7 @@ const casa = crearCasa({ vida: () => vida, guardar, avisar: () => setTimeout(avi
 const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; };
 function datos(extra = {}) {
   const v = casa.vista();
-  const piezas = AJUSTES.arbustosFijos === false ? v.piezas.filter((p) => !p.seto) : v.piezas;
+  const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
   return { ...v, piezas, ajustesCasa: { ...AJUSTES }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: MASCOTAS, ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
@@ -48,6 +48,7 @@ window.app = {
     mover: async (...a) => conCasa((id, c) => { const r = casa.mover(String(id), obj(c)); if (c && c.contar) casa.evento('decorar'); return r; })(...a),
     puerta: async (...a) => conCasa((c, x) => casa.moverPuerta(String(c), obj(x)))(...a),
     ventana: async (...a) => conCasa((c, x) => casa.moverVentana(String(c), obj(x)))(...a),
+    luz: async (...a) => conCasa((m) => casa.luz(String(m)))(...a),
     guardar: async (...a) => conCasa((id, si) => casa.guardarEnBaul(String(id), !!si))(...a),
     poner: async (...a) => conCasa((id, c) => casa.ponerDesdeBaul(String(id), String(c)))(...a),
     vender: async (...a) => conCasa((id) => casa.vender(String(id)))(...a),
@@ -77,6 +78,9 @@ const OPCIONES = [
   ['arbustosFijos', 'Setos del jardín', 'Quítalos si prefieres el jardín despejado.'],
   ['busquedaTienda', 'Buscador en la tienda', 'Busca muebles escribiendo, por ejemplo «algo para dormir».'],
   ['ranaViva', 'Ranita con vida', 'La ranita del jardín se mueve sola.'],
+  ['ventanasEditables', 'Editar las ventanas', 'Agrega, quita, ensancha y pon cortinas; apagado: una por cuarto.'],
+  ['lucesManuales', 'Elegir la iluminación', 'Día o noche a mano y apagar cada lámpara.'],
+  ['objetosSpa', 'Repisa y toalla del spa', 'Quítalas si prefieres el spa despejado.'],
 ];
 function menuAjustes() {
   const css = document.createElement('style');

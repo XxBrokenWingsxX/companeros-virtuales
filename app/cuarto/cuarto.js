@@ -34,7 +34,7 @@ Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near:
 scene.add(sol);
 
 const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍' };
-const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro']);   // 3.13: más muebles que alumbran (solo de noche)
+const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro', 'aplique', 'foco']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
 let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
 let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
@@ -72,8 +72,8 @@ function cuadro(t) {
   if ((visibles().length || animados) && !document.hidden) setTimeout(pedirCuadro, 66);
 }
 window.__cuarto = {
-  get cuadros() { return renderer.info.render.frame; }, scene, muebles, mascotas, CAT,
-  get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
+  get cuadros() { return renderer.info.render.frame; }, camara, scene, muebles, mascotas, CAT,
+  get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
   get luces() { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; },
@@ -99,13 +99,13 @@ function liberar(o) {
 const estiloDe = (tipo, clave) => CAT.estilos[tipo][clave] || Object.values(CAT.estilos[tipo])[0];
 function ponerCuarto() {
   const c = estado.cuartos[actual], pu = puertaDe(actual);
-  const llave = [actual, estado.noche, c.papel, c.piso, ventanasNuevas(), arbustosFijos(), actual === 'jardin' ? pu.lado + (pu.x ?? pu.z) : ''].join('|');   // la cerca del jardín deja hueco donde cae la puerta
+  const noche = nocheLuz();
+  const llave = [actual, noche, c.papel, c.piso, ventanasNuevas(), arbustosFijos(), actual === 'jardin' ? pu.lado + (pu.x ?? pu.z) : ''].join('|');   // la cerca del jardín deja hueco donde cae la puerta
   if (cuarto && llave === llaveCuarto) return;
   llaveCuarto = llave;
   if (cuarto) { scene.remove(cuarto); liberar(cuarto); }
-  cuarto = crearCuarto(estado.noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas(), arbustosFijos: false });   // 3.16.1: los setos ya son piezas
+  cuarto = crearCuarto(noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: actual, puerta: pu, ventanaMovible: ventanasNuevas(), arbustosFijos: false });   // 3.16.1: los setos ya son piezas
   scene.add(cuarto);
-  const noche = estado.noche;
   hemi.intensity = noche ? 0.55 : actual === 'juegos' ? 0.9 : 1.1;
   sol.intensity = noche ? 0.35 : 1.8;
   sol.color.set(noche ? 0x9aa8ff : 0xffe6c8);
@@ -152,38 +152,65 @@ function ponerPuerta() {
 const arbustosFijos = () => ((propio || estado)?.ajustesCasa || {}).arbustosFijos !== false;
 const ventanasNuevas = () => ((propio || estado)?.ajustesCasa || {}).ventanasNuevas !== false;
 const apilarLibre = () => (estado?.ajustesCasa || {}).apilarLibre !== false;
-const ventanaDe = (id) => {
-  const v = estado?.cuartos?.[id]?.ventana || {}, estilo = CAT.ventanas?.[v.estilo] ? v.estilo : 'clasica', lado = v.lado === 'fondo' ? 'fondo' : 'izq';
-  return { estilo, lado, a: Number.isFinite(Number(v.a)) && v.a !== null ? Number(v.a) : -0.6 };
+// iluminación a mano (apagable): día o noche forzados y cada lámpara con su interruptor. De visita manda lo que mandó la anfitriona.
+const lucesManuales = () => ((propio || estado)?.ajustesCasa || {}).lucesManuales !== false;
+const modoLuz = () => (visita || lucesManuales() ? estado?.luz : null);
+const nocheLuz = () => modoLuz() === 'noche' || (modoLuz() !== 'dia' && !!estado?.noche);   // solo la luz: los compas siguen el reloj
+const apagada = (m) => (visita || lucesManuales()) && m?.apagada === true;
+const ventanasEditables = () => ((propio || estado)?.ajustesCasa || {}).ventanasEditables !== false;
+const ventanaLista = (v = {}) => {
+  const estilo = CAT.ventanas[v.estilo] ? v.estilo : 'clasica', lado = v.lado === 'fondo' ? 'fondo' : 'izq';
+  const cortina = CAT.cortinas[v.cortina] ? v.cortina : estilo === 'clasica' ? 'rosa' : 'ninguna';
+  return { estilo, lado, cortina, w: Number(v.w) || 1, a: Number.isFinite(Number(v.a)) && v.a !== null ? Number(v.a) : -0.6 };
 };
-const limVentana = (lado, estilo) => (lado === 'izq' ? 3.5 : 5) - (CAT.ventanas?.[estilo]?.ancho || 2) / 2 - .1;
-let ventanaG = null, llaveVentana = '';
+// apagado casa.ventanasEditables: una sola, como antes (lo guardado de las demás no se pierde)
+const ventanasDe = (id) => { const c = estado?.cuartos?.[id] || {}; return ventanasEditables() && Array.isArray(c.ventanas) ? c.ventanas.map(ventanaLista) : [ventanaLista(c.ventana)]; };
+const anchoBase = (v) => CAT.ventanas[v.estilo].ancho + (v.estilo !== 'clasica' && v.cortina !== 'ninguna' ? 0.7 : 0);   // igual que casa.js
+const limVentana = (lado, v) => (lado === 'izq' ? 3.5 : 5) - anchoBase(v) * v.w / 2 - .1;
+let ventanasG = [], llaveVentana = '';
 function colocarVentana(g, lado, a) {
   if (lado === 'izq') { g.position.set(-4.98, 0, a); g.rotation.y = Math.PI / 2; }
   else { g.position.set(a, 0, -3.48); g.rotation.y = 0; }
 }
-function ponerVentana() {
-  const v = ventanaDe(actual), llave = [actual, estado.noche, v.estilo, ventanasNuevas() && !cuarto?.userData.sinVentana].join('|');
-  if (ventanaG && arrastre?.g === ventanaG) return;
+function ponerVentanas() {
+  if (ventanasG.includes(arrastre?.g)) return;
+  const lista = ventanasNuevas() && !cuarto?.userData.sinVentana ? ventanasDe(actual) : [];
+  const llave = [actual, nocheLuz(), ...lista.map((v) => v.estilo + v.cortina)].join('|');
   if (llave !== llaveVentana) {
     llaveVentana = llave;
-    if (ventanaG) { scene.remove(ventanaG); liberar(ventanaG); ventanaG = null; }
-    if (ventanasNuevas() && !cuarto?.userData.sinVentana) { ventanaG = crearVentana(v.estilo, estado.noche); scene.add(ventanaG); }
+    for (const g of ventanasG) { scene.remove(g); liberar(g); }
+    ventanasG = lista.map((v, i) => { const g = crearVentana(v.estilo, nocheLuz(), CAT.cortinas[v.cortina], anchoBase(v)); g.userData.i = i; scene.add(g); return g; });
   }
-  if (ventanaG) colocarVentana(ventanaG, v.lado, Math.max(-limVentana(v.lado, v.estilo), Math.min(limVentana(v.lado, v.estilo), v.a)));
+  lista.forEach((v, i) => { const lim = limVentana(v.lado, v); ventanasG[i].scale.x = v.w; colocarVentana(ventanasG[i], v.lado, Math.max(-lim, Math.min(lim, v.a))); });
 }
-function abrirMenuVentana() {
-  const m = $('#menu-puerta'), v = ventanaDe(actual);
+async function cambiarVentana(cambios) { const r = await app.cuarto.ventana(actual, cambios); if (r.error) avisar(r.error); actualizar(r); return r; }
+function abrirMenuVentana(i = 0) {
+  const m = $('#menu-puerta'), lista = ventanasDe(actual), v = lista[i];
+  if (!v) { cerrarMenuPuerta(); return; }
   const botones = Object.entries(CAT.ventanas).map(([id, d]) => {
     const b = document.createElement('button'); b.className = 'lugar'; b.dataset.ventana = id;
     b.innerHTML = '<span class="emo"></span><span class="n"></span><span class="gente"></span>';
     b.querySelector('.emo').textContent = d.emoji; b.querySelector('.n').textContent = d.nombre; b.querySelector('.gente').textContent = id === v.estilo ? '✔ puesta' : '';
-    b.onclick = async () => { const r = await app.cuarto.ventana(actual, { estilo: id }); if (r.error) avisar(r.error); actualizar(r); cerrarMenuPuerta(); };
+    b.onclick = async () => { await cambiarVentana({ i, estilo: id }); cerrarMenuPuerta(); };
     return b;
   });
   const x = Object.assign(document.createElement('button'), { className: 'cerrar', textContent: '✕', title: 'Cerrar', onclick: cerrarMenuPuerta });
   const caja = Object.assign(document.createElement('div'), { className: 'caja' });
-  caja.append(x, Object.assign(document.createElement('h2'), { textContent: '🪟 Cambiar ventana' }), Object.assign(document.createElement('div'), { className: 'lista' }), Object.assign(document.createElement('p'), { className: 'pista', textContent: 'Tip: arrastra la ventana para ponerla donde quieras, en la pared del fondo o en la de al lado.' }));
+  caja.append(x, Object.assign(document.createElement('h2'), { textContent: '🪟 Cambiar ventana' }), Object.assign(document.createElement('div'), { className: 'lista' }));
+  if (ventanasEditables()) {
+    const accion = (nombre, texto, cambios, sigue = i, off = false) => {
+      const b = Object.assign(document.createElement('button'), { textContent: texto, disabled: off, onclick: async () => { const r = await cambiarVentana(cambios); if (!r.error) abrirMenuVentana(sigue); } });
+      b.dataset.accion = nombre; return b;
+    };
+    const cortinas = Object.assign(document.createElement('select'), { id: 'sel-cortina', ariaLabel: 'Cortinas', onchange: async () => { await cambiarVentana({ i, cortina: cortinas.value }); abrirMenuVentana(i); } });
+    for (const [id, d] of Object.entries(CAT.cortinas)) cortinas.append(new Option(d.nombre, id, false, id === v.cortina));
+    const filaV = Object.assign(document.createElement('div'), { className: 'fila' });
+    filaV.append(accion('angosta', '➖ Angosta', { i, w: +(v.w - .1).toFixed(2) }, i, v.w <= .7), accion('ancha', '➕ Ancha', { i, w: +(v.w + .1).toFixed(2) }, i, v.w >= 1.4), cortinas,
+      accion('agregar', '🪟 Otra igual', { agregar: v.estilo, w: v.w, cortina: v.cortina }, lista.length), accion('quitar', '🗑️ Quitar', { quitar: true, i }, -1),
+      accion('deshacer', '↩️ Deshacer', { deshacer: true }, i, !estado.deshacerVentanas?.includes(actual)));
+    caja.append(filaV);
+  }
+  caja.append(Object.assign(document.createElement('p'), { className: 'pista', textContent: 'Tip: arrastra la ventana para ponerla donde quieras, en la pared del fondo o en la de al lado.' }));
   caja.querySelector('.lista').append(...botones);
   m.replaceChildren(caja); m.classList.remove('oculto');
   m.onpointerdown = (e) => { if (e.target === m) cerrarMenuPuerta(); };
@@ -191,27 +218,36 @@ function abrirMenuVentana() {
 const delCuarto = () => estado.piezas.filter((m) => m.cuarto === actual);
 function ponerMuebles() {
   const vistos = new Set();
-  let luces = [...muebles.values()].filter((g) => g.userData.luz).length;
+  // las luces reales son de las primeras lámparas prendidas: apagar una le cede la suya a otra
+  const alumbran = new Set(delCuarto().filter((m) => LUCES.has(m.tipo) && !apagada(m)).slice(0, MAX_LUCES).map((m) => m.id));
   for (const m of delCuarto()) {
     vistos.add(m.id);
-    let g = muebles.get(m.id);
+    let g = muebles.get(m.id), elegida = false;
+    const luz = alumbran.has(m.id);
+    if (g && g.userData.luz !== luz && arrastre?.g !== g) { elegida = seleccion === g; if (elegida) seleccion = null; scene.remove(g); liberar(g); g = null; }
     if (!g) {
-      const luz = LUCES.has(m.tipo) && luces < MAX_LUCES; if (luz) luces++;
       g = crearMueble(m.tipo, { luz }); g.userData.id = m.id; g.userData.tipo = m.tipo; g.userData.luz = luz; scene.add(g); muebles.set(m.id, g);
     }
+    g.userData.apagada = apagada(m);
     if (arrastre?.g !== g) colocar(g, m);
     if (m.tipo === 'parcela') plantarVisual(g, m);
+    if (elegida) elegir(g);
   }
   for (const [id, g] of muebles) if (!vistos.has(id)) { scene.remove(g); liberar(g); muebles.delete(id); if (seleccion === g) elegir(null); }
-  encenderLamparas();
+  encenderLamparas(); pintarBotonLuz();
+}
+function pintarBotonLuz() {
+  const b = $('#btn-luz'), si = !!seleccion && !visita && lucesManuales() && LUCES.has(seleccion.userData.tipo);
+  b.classList.toggle('oculto', !si);
+  if (si) b.textContent = seleccion.userData.apagada ? '💡 Encender' : '🌑 Apagar';
 }
 // 3.12: las lámparas solo alumbran de noche, según el reloj de la app (el mismo de la piyama de los compas)
 function encenderLamparas() {
-  const noche = !!estado?.noche || ((propio || estado)?.ajustesCasa || {}).lamparasSoloNoche === false;   // apagado el ajuste: prenden siempre como antes
-  for (const g of muebles.values()) g.traverse((o) => {
-    if (o.isPointLight) o.visible = noche;
-    if (o.userData.pantalla) o.material.emissiveIntensity = noche ? .7 : .08;
-  });
+  const noche = nocheLuz() || ((propio || estado)?.ajustesCasa || {}).lamparasSoloNoche === false;   // apagado el ajuste: prenden siempre como antes
+  for (const g of muebles.values()) { const si = noche && !g.userData.apagada; g.traverse((o) => {
+    if (o.isPointLight) o.visible = si;
+    if (o.userData.pantalla) o.material.emissiveIntensity = si ? .7 : .08;
+  }); }
 }
 
 // ---------- huerto: la planta se ve según el tiempo que lleva ----------
@@ -474,6 +510,17 @@ function pintarBaul() {
 }
 function pintarEstilo() {
   const s = $('#p-estilo'), c = estado.cuartos[actual]; s.replaceChildren();
+  if (ventanasNuevas() && ventanasEditables() && !cuarto?.userData.sinVentana) {
+    const f = Object.assign(document.createElement('div'), { className: 'fila' });
+    f.append(boton('🪟 Agregar ventana', () => app.cuarto.ventana(actual, { agregar: 'clasica' })), boton('↩️ Deshacer', () => app.cuarto.ventana(actual, { deshacer: true }), { off: !estado.deshacerVentanas?.includes(actual) }));
+    s.append(Object.assign(document.createElement('h2'), { textContent: 'Ventanas' }), f, Object.assign(document.createElement('p'), { className: 'pista', textContent: 'Toca una ventana para cambiar diseño, ancho y cortinas, o quitarla.' }));
+  }
+  if (lucesManuales()) {
+    const sel = Object.assign(document.createElement('select'), { id: 'sel-luz', ariaLabel: 'Iluminación de la casita', onchange: async () => actualizar(await app.cuarto.luz(sel.value)) });
+    for (const [id, n] of [['auto', '🕒 Automático (según la hora)'], ['dia', '☀️ Día'], ['noche', '🌙 Noche']]) sel.append(new Option(n, id, false, id === (estado.luz || 'auto')));
+    const f = Object.assign(document.createElement('div'), { className: 'fila' }); f.append(sel);
+    s.append(Object.assign(document.createElement('h2'), { textContent: 'Iluminación' }), f, Object.assign(document.createElement('p'), { className: 'pista', textContent: 'Toca una lámpara o foco para apagarlo o encenderlo.' }));
+  }
   s.append(Object.assign(document.createElement('p'), { className: 'pista', textContent: `Pared y piso de: ${CUARTOS[actual].nombre}. Lo que compras se puede usar en todos los cuartos.` }));
   for (const tipo of ['papel', 'piso']) {
     s.append(Object.assign(document.createElement('h2'), { textContent: tipo === 'papel' ? 'Papel tapiz' : 'Piso' }));
@@ -621,10 +668,10 @@ function aRayo(e) {
 }
 function objetoEn(e) {
   aRayo(e);
-  const hits = rayo.intersectObjects([...muebles.values(), ...(puertaG ? [puertaG] : []), ...(ventanaG ? [ventanaG] : []), ...(cuarto ? [cuarto] : [])], true);
+  const hits = rayo.intersectObjects([...muebles.values(), ...(puertaG ? [puertaG] : []), ...ventanasG, ...(cuarto ? [cuarto] : [])], true);
   for (const h of hits) {
     if (h.object.userData.puerta) return { puerta: true };
-    if (h.object.userData.ventana) return { ventana: true };
+    if (h.object.userData.ventana) { let g = h.object; while (g.userData.i === undefined && g.parent) g = g.parent; return { ventana: g }; }
     let o = h.object; while (o && !o.userData.id) o = o.parent;
     if (o) return { mueble: o };
   }
@@ -642,6 +689,7 @@ function elegir(g) {
     for (const b of ['#btn-girar', '#btn-izq']) $(b).classList.toggle('oculto', !!c.pared);
     for (const b of ['#btn-sube', '#btn-baja']) $(b).classList.toggle('oculto', !c.pared);
   }
+  pintarBotonLuz();
   pedirCuadro();
 }
 // el imán: paredes y vecinos (se apaga con Alt)
@@ -674,6 +722,7 @@ function superficieBajo(m, x, z) {
   return mejor;
 }
 lienzo.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 && camaraLibre()) return;                     // derecho y medio son de la cámara
   const o = objetoEn(e);
   if (o?.puerta) {                                                  // clic = menú "Desplazarte a…"; arrastrar = acomodarla
     elegir(null);
@@ -686,7 +735,7 @@ lienzo.addEventListener('pointerdown', (e) => {
     elegir(null);
     if (visita) return;
     lienzo.setPointerCapture(e.pointerId);
-    arrastre = { g: ventanaG, ventana: true, movio: false, ini: [e.clientX, e.clientY] };
+    arrastre = { g: o.ventana, ventana: true, movio: false, ini: [e.clientX, e.clientY] };
     return;
   }
   cerrarMenuPuerta();
@@ -710,9 +759,9 @@ lienzo.addEventListener('pointermove', (e) => {
   }
   if (arrastre.ventana) {
     const w = puntoPared(); if (!w) return;
-    const est = ventanaDe(actual).estilo, lim = limVentana(w.lado, est), a = Math.max(-lim, Math.min(lim, Math.round(w.a * 10) / 10));
+    const i = arrastre.g.userData.i, lim = limVentana(w.lado, ventanasDe(actual)[i]), a = Math.max(-lim, Math.min(lim, Math.round(w.a * 10) / 10));
     colocarVentana(arrastre.g, w.lado, a);
-    arrastre.final = { lado: w.lado, a };
+    arrastre.final = { i, lado: w.lado, a };
     arrastre.movio = true; lienzo.style.cursor = 'grabbing'; pedirCuadro(); return;
   }
   const m = datos(arrastre.g), d = PIEZAS[m.tipo], p = new THREE.Vector3();
@@ -739,10 +788,8 @@ lienzo.addEventListener('pointerup', async () => {
   const a = arrastre; arrastre = null;
   if (a?.ventana) {
     lienzo.style.cursor = 'pointer';
-    if (!a.movio) { abrirMenuVentana(); return; }
-    const r = await app.cuarto.ventana(actual, a.final);
-    if (r.error) avisar(r.error);
-    actualizar(r); return;
+    if (!a.movio) { abrirMenuVentana(a.g.userData.i); return; }
+    await cambiarVentana(a.final); return;
   }
   if (a?.puerta) {
     lienzo.style.cursor = 'pointer';
@@ -765,6 +812,12 @@ $('#btn-mas').onclick = () => cambiar({ esc: +((datos(seleccion).esc || 1) + .1)
 $('#btn-menos').onclick = () => cambiar({ esc: +((datos(seleccion).esc || 1) - .1).toFixed(2) });
 $('#btn-sube').onclick = () => cambiar({ y: +((datos(seleccion).y || 0) + .2).toFixed(2) });
 $('#btn-baja').onclick = () => cambiar({ y: +((datos(seleccion).y || 0) - .2).toFixed(2) });
+$('#btn-luz').onclick = async () => {
+  if (!seleccion) return;
+  const prender = seleccion.userData.apagada;
+  await cambiar({ apagada: !prender });
+  if (prender && !nocheLuz() && estado.ajustesCasa?.lamparasSoloNoche !== false) avisar('💡 Quedó encendida: se verá cuando sea de noche.');
+};
 $('#btn-guardar').onclick = async () => { if (!seleccion) return; const id = seleccion.userData.id; elegir(null); actualizar(await app.cuarto.guardar(id, true)); };
 $('#btn-vender').onclick = async () => {
   if (!seleccion) return;
@@ -779,6 +832,48 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') elegir(null);
 });
 
+
+// ---------- cámara de escritorio: arrastrar el fondo (o botón medio) mueve, botón derecho gira, la rueda acerca ----------
+// En Android la pone puente.js con los dedos (window.cvCamaraListo): aquí no se duplica.
+const camaraLibre = () => !window.cvCamaraListo && ((propio || estado)?.ajustesCasa || {}).camaraLibre !== false;
+const MIRA = new THREE.Vector3(-0.3, 1, -0.6), LEJOS = new THREE.Vector3(6.5, 7.2, 10.5).sub(MIRA), ARRIBA = new THREE.Vector3(0, 1, 0);
+const VISTA0 = { zoom: 1, giro: 0, x: 0, z: 0 }, vista = { ...VISTA0 };
+const entre = (v, a, b) => Math.max(a, Math.min(b, v));
+function moverCamara({ zoom = 1, giro = 0, dx = 0, dy = 0 }) {       // dx, dy: píxeles que "se jala" el piso
+  const az = Math.atan2(LEJOS.x, LEJOS.z) + vista.giro, k = 2 * LEJOS.length() * vista.zoom * Math.tan(camara.fov * Math.PI / 360) / Math.max(1, lienzo.clientHeight);
+  vista.x = entre(vista.x - Math.cos(az) * dx * k - Math.sin(az) * dy * k * 2, -4, 4);
+  vista.z = entre(vista.z + Math.sin(az) * dx * k - Math.cos(az) * dy * k * 2, -3, 3);
+  vista.zoom = entre(vista.zoom * zoom, 0.45, 1.5);
+  vista.giro = entre(vista.giro + giro, -0.9, 0.8);                  // más allá se vería la casa por detrás de las paredes
+  aplicarCamara();
+}
+function aplicarCamara() {
+  const t = MIRA.clone().add(new THREE.Vector3(vista.x, 0, vista.z));
+  camara.position.copy(LEJOS).applyAxisAngle(ARRIBA, vista.giro).multiplyScalar(vista.zoom).add(t);
+  camara.lookAt(t); camara.updateMatrixWorld(); pedirCuadro();
+}
+function restablecerCamara() { Object.assign(vista, VISTA0); aplicarCamara(); }
+function pintarCamara() {
+  $('#camara').classList.toggle('oculto', !camaraLibre());
+  if (!camaraLibre() && !window.cvCamaraListo && Object.keys(VISTA0).some((k) => vista[k] !== VISTA0[k])) restablecerCamara();
+}
+const PASOS_CAMARA = { izq: { giro: -0.2 }, der: { giro: 0.2 }, mas: { zoom: 0.85 }, menos: { zoom: 1 / 0.85 }, arriba: { dy: 40 }, abajo: { dy: -40 }, oeste: { dx: 60 }, este: { dx: -60 } };
+for (const b of document.querySelectorAll('#camara button')) b.onclick = () => (PASOS_CAMARA[b.dataset.cam] ? moverCamara(PASOS_CAMARA[b.dataset.cam]) : restablecerCamara());
+let jalon = null;
+lienzo.addEventListener('pointerdown', (e) => {                       // va después del de arriba: si agarró algo, `arrastre` ya está puesto
+  if (!camaraLibre() || arrastre || e.button > 2) return;
+  e.preventDefault(); lienzo.setPointerCapture(e.pointerId);
+  jalon = { gira: e.button === 2, x: e.clientX, y: e.clientY };
+});
+lienzo.addEventListener('pointermove', (e) => {
+  if (!jalon) return;
+  const dx = e.clientX - jalon.x, dy = e.clientY - jalon.y;
+  jalon.x = e.clientX; jalon.y = e.clientY; lienzo.style.cursor = 'move';
+  moverCamara(jalon.gira ? { giro: -dx * 0.006 } : { dx, dy });
+});
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) lienzo.addEventListener(t, () => { jalon = null; });
+lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
+lienzo.addEventListener('wheel', (e) => { if (!camaraLibre()) return; e.preventDefault(); moverCamara({ zoom: Math.exp(e.deltaY * 0.0012) }); }, { passive: false });
 
 // ---------- visitas a la casita del otro (solo mirar) ----------
 let listaVisitas = [];
@@ -812,7 +907,7 @@ async function mostrarVisita(v, c) {
   for (const id of Object.keys(CUARTOS)) c.cuartos[id] ||= { abierto: false, papel: CUARTOS[id].papel, piso: CUARTOS[id].piso };
   visita = { id: v.id, nombre: c.nombre || v.nombre };
   limpiarEscena();
-  estado = { cuartos: c.cuartos, piezas: c.piezas || [], estilos: [], galletas: propio.galletas, noche: !!c.noche, escondidos: false, aqui: true, temporadas: [],
+  estado = { cuartos: c.cuartos, piezas: c.piezas || [], estilos: [], galletas: propio.galletas, noche: !!c.noche, luz: c.luz, escondidos: false, aqui: true, temporadas: [],
     mascotas: (c.mascotas || []).map((m) => ({ ...m, id: 'v:' + m.id })), eco: { racha: 0, misiones: [], hoy: { fuentes: {}, total: 0 }, topes: {} }, topeHuerto: 0 };
   actual = estado.cuartos.sala?.abierto ? 'sala' : 'dormitorio';
   pintarTodo(); await ponerMascotas(); pedirCuadro();
@@ -826,7 +921,7 @@ function salirVisita() {
 
 // ---------- estado ----------
 iniciarBuscador();
-function pintarTodo() { pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerCuarto(); ponerPuerta(); ponerVentana(); ponerMuebles(); }
+function pintarTodo() { ponerCuarto(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
 function actualizar(d) {
   if (!d || !d.piezas) return;
   if (visita) { propio = d; $('#galletas').textContent = d.galletas; return; }      // de visita no se repinta nada de la casa propia
