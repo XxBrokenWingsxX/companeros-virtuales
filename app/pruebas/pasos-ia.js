@@ -1,6 +1,7 @@
 // IA de convivencia (2.2): choques, saltos, cuidado con la caída y apartarse del cursor.
 // Corre con:  PASOS=./pasos-ia.js node prueba.js  (dentro de electron, ver prueba.js). FOTOS=1 saca capturas.
 module.exports = async ({ ventanas, foto, js, espera }) => {
+  const LENTO = Number(process.env.CV_LENTO) || 2.5;   // los bucles esperan hasta LENTO veces más de lo normal (cortan al cumplirse): en máquinas lentas el juego avanza menos por segundo
   await espera(1500);
   const { overlay, panel } = ventanas(); const P = (c) => js(panel, c), O = (c) => js(overlay, c);
   for (let i = 0; i < 4; i++) { await P(`document.querySelector('.bienvenida .primario')?.click()`); await espera(150); }
@@ -47,7 +48,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await parquea(); await ajusta('capi', 300); await ajusta('flan', 640, 'trabajo');
   await O(`__t.camina(__t.K('capi'), 1000)`);
   let maxArriba = 0, cruzo = false, foto1 = false, flanQuieta = true;
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < Math.round(120 * LENTO); i++) {
     await espera(120);
     const s = await S(), c = de(s, 'capi'), f = de(s, 'flan');
     maxArriba = Math.max(maxArriba, 0 + (await O(`__t.W.ground`)) - c.y);
@@ -67,7 +68,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await ajusta('capi', 300); await ajusta('flan', 640);
   await O(`__t.camina(__t.K('capi'), 1000)`);
   let dijo = '', maxX = 0, respondio = '', foto2 = false;
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < Math.round(45 * LENTO); i++) {
     await espera(120);
     s = await S(); c = de(s, 'capi'); const f = de(s, 'flan');
     maxX = Math.max(maxX, c.x);
@@ -85,7 +86,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await ajusta('capi', 300); await ajusta('flan', 640);
   await O(`__t.camina(__t.K('capi'), 1000)`);
   let dijoQ = false, flanSalto = false, foto3 = false;
-  for (let i = 0; i < 140; i++) {
+  for (let i = 0; i < Math.round(140 * LENTO); i++) {
     await espera(120);
     s = await S(); c = de(s, 'capi'); const f = de(s, 'flan');
     if (/quítate|muévete|ábrete/i.test(c.say)) dijoQ = true;
@@ -111,7 +112,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await ajusta('capi', 300); await ajusta('flan', 640);
   await O(`__t.K('flan').sleep(''); __t.camina(__t.K('capi'), 1000)`);
   let sigueDormida = true, cruzo5 = false, shh = false;
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < Math.round(80 * LENTO); i++) {
     await espera(120); s = await S(); c = de(s, 'capi'); const f = de(s, 'flan');
     if (f.st !== 'sleep') sigueDormida = false;
     if (/shh/.test(c.say)) shh = true;
@@ -199,7 +200,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await lejos();
   await O(`__t.limpia(); __t.W.iaForzar = 'x'; __t.ia.sinCuriosidad = false; 0`); await ajusta('capi', 200); await ajusta('flan', 1200);
   let curiosa = false, cercaOk = false;
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < Math.round(70 * LENTO); i++) {
     await O(`__t.mueve(900, ${cy})`); await espera(300);
     s = await S(); c = de(s, 'flan');          // la más cercana al cursor (a 300 px) es El Pomposo
     if (/👀|qué haces|en qué andas|puedo ver/.test(c.say)) curiosa = true;
