@@ -394,9 +394,11 @@ function pcUI(hoja) {
     const N = window.Capacitor?.Plugins?.Descubrir; if (!N) { txt.textContent = 'Buscar solo funciona en la app instalada. Escribe la IP a mano.'; return; }
     e.target.textContent = 'Buscando…'; lista.innerHTML = '';
     try {
-      const { equipos } = await N.buscar();
-      if (!equipos.length) lista.textContent = 'No encontré ninguna PC. ¿La app está abierta y en la misma Wi-Fi? Puedes escribir la IP a mano.';
-      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host + ':' + q.puerto }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
+      let { equipos, error } = await N.buscar();
+      let escaneo = false;
+      if (!equipos.length) { e.target.textContent = 'Buscando en toda la red…'; const r2 = await N.escanear({ puerto: 47821 }); equipos = r2.equipos || []; escaneo = true; error = error || r2.error; }
+      if (!equipos.length) lista.textContent = 'No encontré ninguna PC' + (error ? ' (' + error + ')' : '') + '. Revisa que la app de la PC esté abierta, que estén en la MISMA Wi-Fi y que sea la versión 4.1.0 o más nueva. Puedes escribir la IP a mano.';
+      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host + ':' + q.puerto + (escaneo ? ' (por escaneo)' : '') }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
     } catch (err) { lista.textContent = 'No pude buscar: ' + (err.message || err); }
     e.target.textContent = '🔎 Buscar mi PC';
   };
