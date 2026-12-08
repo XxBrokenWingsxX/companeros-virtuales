@@ -36,7 +36,9 @@ function mezclarPiezas(L = [], R = [], B = [], pref) {
     let p;
     if (pl && pr) {
       p = copia(elegir(pl, pr, pb, pref));
-      if (pl.cultivo && pr.cultivo && pl.cultivo.tipo === pr.cultivo.tipo) p.cultivo = copia(pl.cultivo.fin <= pr.cultivo.fin ? pl.cultivo : pr.cultivo);   // el más avanzado
+      // el cultivo se decide aparte: mover la parcela de un lado no debe borrar lo sembrado en el otro
+      const a = pl.cultivo || null, c = pr.cultivo || null, cv = a && c && a.tipo === c.tipo ? (a.fin <= c.fin ? a : c) : elegir(a, c, pb?.cultivo || null, pref);   // el más avanzado
+      if (cv) p.cultivo = copia(cv); else if (p.cultivo) p.cultivo = null;
     } else {
       const unico = pl || pr, otroLoBorro = !!pb;
       if (otroLoBorro && igual(unico, pb)) { quitadas++; continue; }   // lo vendió el otro lado y este no lo tocó
@@ -78,6 +80,7 @@ function mezclarCasa(l, r, b, pref) {
   const dl = l.eco?.ultimoDia || '', dr = r.eco?.ultimoDia || '';
   const eco = copia(dr > dl ? r.eco : dr < dl ? l.eco : (pref === 'remoto' ? r.eco : l.eco));
   const casa = { ...copia(l), cuartos, estilos, piezas, eco, _resumen: { quitadas, nuevas } };
+  if (l.jardinAmplio || r.jardinAmplio) casa.jardinAmplio = true;   // la mudanza al huerto nuevo no se repite
   const luz = elegir(l.luz, r.luz, b.luz, pref);   // día/noche a mano: gana quien lo cambió
   if (luz === 'dia' || luz === 'noche') casa.luz = luz; else delete casa.luz;
   return casa;

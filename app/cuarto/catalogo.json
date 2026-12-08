@@ -34,7 +34,8 @@
       "precio": 100,
       "papel": "cielo-dia",
       "piso": "pasto",
-      "exterior": true
+      "exterior": true,
+      "frente": 7
     },
     "spa": {
       "nombre": "Spa",
@@ -1076,6 +1077,64 @@
       "cat": "deco",
       "pared": true,
       "alto": 3
+    },
+    "inodoro": {
+      "nombre": "Inodoro",
+      "emoji": "🚽",
+      "precio": 30,
+      "ancho": 0.9,
+      "fondo": 1.1,
+      "cat": "spa",
+      "nueva": 450
+    },
+    "lavabo": {
+      "nombre": "Lavabo",
+      "emoji": "🚰",
+      "precio": 35,
+      "ancho": 1.4,
+      "fondo": 0.8,
+      "cat": "spa",
+      "superficie": 0.76,
+      "nueva": 450
+    },
+    "champu": {
+      "nombre": "Champú",
+      "emoji": "🧴",
+      "precio": 8,
+      "ancho": 0.4,
+      "fondo": 0.3,
+      "cat": "spa",
+      "apilable": true,
+      "nueva": 450
+    },
+    "jabon": {
+      "nombre": "Jabón",
+      "emoji": "🧼",
+      "precio": 6,
+      "ancho": 0.4,
+      "fondo": 0.3,
+      "cat": "spa",
+      "apilable": true,
+      "nueva": 450
+    },
+    "cepillos": {
+      "nombre": "Cepillos de dientes",
+      "emoji": "🪥",
+      "precio": 7,
+      "ancho": 0.3,
+      "fondo": 0.3,
+      "cat": "spa",
+      "apilable": true,
+      "nueva": 450
+    },
+    "garrafon": {
+      "nombre": "Garrafón de agua",
+      "emoji": "💧",
+      "precio": 25,
+      "ancho": 0.8,
+      "fondo": 0.8,
+      "cat": "cocina",
+      "nueva": 450
     }
   },
   "cultivos": {
