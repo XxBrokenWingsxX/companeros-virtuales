@@ -347,12 +347,12 @@ function horaPiyama() {
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = min(r.piyama || '22:00'), b = min(r.desayuno || '08:00');
   return a <= b ? m >= a && m < b : m >= a || m < b;
 }
-// 3.16.1: con el ajuste casa.arbustosFijos apagado se ocultan los setos del jardín (piezas con seto:true)
-function vistaCasa() { const v = casa.vista(); return (A().casa || {}).arbustosFijos === false ? { ...v, piezas: v.piezas.filter((p) => !p.seto) } : v; }
+// 3.16.1: con el ajuste casa.arbustosFijos apagado se ocultan los setos del jardín (piezas con seto:true); 4.3: casa.objetosSpa, lo mismo con spaFijo
+function vistaCasa() { const v = casa.vista(), a = A().casa || {}; return { ...v, piezas: v.piezas.filter((p) => !(p.seto && a.arbustosFijos === false) && !(p.spaFijo && a.objetosSpa === false)) }; }
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
@@ -829,7 +829,7 @@ function snapshotCasa() {
   try { const f = require('./src/casa').etapaCultivo; if (typeof f === 'function') etapa = f; } catch {}
   const v = casa.vista(), ahora = Date.now();
   const cuartos = {};
-  for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta, ventana: c.ventana };
+  for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta, ventana: c.ventana, ventanas: (A().casa || {}).ventanasEditables !== false ? c.ventanas : undefined };
   const piezas = (v.piezas || []).filter((p) => p.cuarto).map((p) => {
     const o = { id: p.id, tipo: p.tipo, cuarto: p.cuarto, x: p.x, y: p.y, z: p.z, rot: p.rot, esc: p.esc, sobre: p.sobre || null, lado: p.lado === 'izq' ? 'izq' : undefined };
     if (p.cultivo?.tipo) { try { o.cultivo = { tipo: p.cultivo.tipo, etapa: etapa(p.cultivo, ahora) }; } catch {} }

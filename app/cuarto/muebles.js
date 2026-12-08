@@ -404,7 +404,7 @@ export function crearPuerta() {
 }
 // las ventanas (3.11): varios diseños; centradas en x=0, a la altura de y=2.4, mirando a +z (en la pared del fondo);
 // en la pared izquierda las gira cuarto.js. El cristal y el marco se marcan con userData.ventana para poder darles clic.
-export function crearVentana(estilo = 'clasica', noche = false) {
+export function crearVentana(estilo = 'clasica', noche = false, cortina = null, ancho = 2.9) {
   const g = new THREE.Group(), blanco = mat(0xffffff), madera = mat(0x8a5a3c);
   const vid = (w, h) => planita(w, h, .05, mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .5 }));
   const luna = (x, y, r = .2) => { const l = new THREE.Mesh(new THREE.CircleGeometry(r, 10), mat(0xfff5c0, { emissive: 0xfff1a0, emissiveIntensity: 1 })); return en(l, x, y, .04); };
@@ -439,14 +439,16 @@ export function crearVentana(estilo = 'clasica', noche = false) {
     for (let i = 0; i < 6; i++) g.add(en(caja(1.8, .07, .05, mat(0xf3e2c4)), 0, Y + .7 - i * .12, .08));
     g.add(en(caja(.02, .5, .02, mat(0xa87049)), .85, Y - .1, .1)); g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.05, 6, 5), mat(0xa87049)), .85, Y - .38, .1));
     if (noche) g.add(luna(.2, Y - .25, .16));
-  } else {   // clásica: la de siempre, con cortinas
+  } else {   // clásica: la de siempre
     g.add(en(vid(1.9, 1.5), 0, Y, 0));
     for (const y of [1.62, 3.18]) g.add(en(caja(2.05, .08, .1, blanco), 0, y, .03));
     for (const x of [-1, 1, 0]) g.add(en(caja(.08, 1.6, .1, blanco), x, Y, .03));
-    const tela = mat(noche ? 0x6f63a8 : 0xffb4c8, { roughness: 1 });
-    for (const x of [-1.25, 1.25]) { const c = caja(.38, 2.1, .12, tela); c.rotation.x = x > 0 ? -.06 : .06; g.add(en(c, x, 2.35, .08)); }
-    g.add(en(caja(2.9, .08, .12, madera), 0, 3.45, .08));
     if (noche) g.add(luna(-.5, 2.8, .22));
+  }
+  if (cortina?.color) {   // ancho = lo que ocupa la ventana con todo y cortinas
+    const tela = mat(noche ? cortina.noche : cortina.color, { roughness: 1 });
+    for (const lado of [-1, 1]) { const c = caja(.38, 2.1, .12, tela); c.rotation.x = -lado * .06; g.add(en(c, lado * (ancho / 2 - .2), 2.35, .12)); }
+    g.add(en(caja(ancho, .08, .12, madera), 0, 3.45, .12));
   }
   g.userData.ventana = true;
   g.traverse((o) => { if (o.isMesh) o.userData.ventana = true; });

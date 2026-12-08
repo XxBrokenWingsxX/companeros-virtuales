@@ -9,7 +9,7 @@ const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () =>
 
 let c = C.casa();
 const setos = c.piezas.filter((p) => p.seto);
-ok('migra los muebles de antes', c.piezas.length === 2 + setos.length && c.piezas[0].cuarto === 'dormitorio' && c.piezas[1].cuarto === null);
+ok('migra los muebles de antes', c.piezas.length === 2 + setos.length + 2 && c.piezas[0].cuarto === 'dormitorio' && c.piezas[1].cuarto === null);
 ok('3.16.1: los setos del jardín son piezas arbusto movibles', setos.length >= 10 && setos.every((p) => p.tipo === 'arbusto' && p.cuarto === 'jardin' && p.esc >= 0.7 && p.esc <= 1.4));
 ok('los setos no se duplican', (C.casa(), C.casa().piezas.filter((p) => p.seto).length === setos.length));
 ok('un seto se puede quitar uno por uno', C.vender(setos[0].id).ok !== false && C.casa().piezas.filter((p) => p.seto).length === setos.length - 1);
@@ -195,6 +195,7 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   ok('cada cuarto tiene su ventana clásica en la pared lateral', Object.values(K.casa().cuartos).every((q) => q.ventana.estilo === 'clasica' && q.ventana.lado === 'izq'), JSON.stringify(k()));
   ok('cambia de diseño', K.moverVentana('dormitorio', { estilo: 'arco' }).ok && k().estilo === 'arco');
   ok('diseño inexistente falla', !!K.moverVentana('dormitorio', { estilo: 'zzz' }).error && k().estilo === 'arco');
+  K.moverPuerta('dormitorio', { x: -2 });
   K.moverVentana('dormitorio', { lado: 'fondo', a: 99 });
   ok('se pasa a la pared del fondo y se limita por su ancho', k().lado === 'fondo' && k().a < 4.1 && k().a > 3.5, JSON.stringify(k()));
   K.moverVentana('dormitorio', { estilo: 'grande', lado: 'izq', a: -99 });
@@ -202,5 +203,40 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   ok('cuarto cerrado no se toca', !!K.moverVentana('cocina', { estilo: 'redonda' }).error);
   v2.casa.cuartos.sala.ventana = { estilo: 'basura', lado: 'techo', a: 'x' };
   ok('datos raros se sanean', (K.casa(), JSON.stringify(v2.casa.cuartos.sala.ventana) === JSON.stringify({ estilo: 'clasica', lado: 'izq', a: -0.6 })), JSON.stringify(v2.casa.cuartos.sala.ventana));
+}
+// 4.3: ventanas editables (varias, ancho, cortinas, deshacer) y lo del spa como piezas
+{
+  const v4 = { galletas: 900 }; let aj = {};
+  const K = crearCasa({ vida: () => v4, guardar() {}, ahora: () => t, ajuste: () => aj });
+  const k = () => K.casa().cuartos.dormitorio, V = (x) => K.moverVentana('dormitorio', x);
+  ok('estrena la lista con su ventana de siempre', k().ventanas.length === 1 && k().ventanas[0].cortina === 'rosa' && k().ventanas[0].a === -0.6);
+  ok('agrega otra sin encimarse con la puerta', V({ agregar: 'redonda' }).ok && k().ventanas.length === 2 && k().ventanas[1].lado === 'fondo' && k().ventanas[1].a + 0.8 <= 2.55, JSON.stringify(k().ventanas[1]));
+  ok('no se mueve encima de la puerta', /puerta/.test(V({ i: 1, a: 3.3 }).error));
+  ok('ni encima de otra ventana', /otra ventana/.test(V({ i: 1, lado: 'izq', a: -0.6 }).error) && k().ventanas[1].lado === 'fondo');
+  const cd = K.comprar('cuadro', 'dormitorio').nuevo; K.mover(cd, { x: 0.5, y: 2.9 });
+  V({ i: 1, a: -3 });
+  ok('ni encima de un cuadro', /pared/.test(V({ i: 1, a: 0.5 }).error) && k().ventanas[1].a === -3);
+  ok('ensancha y angosta con tope', V({ i: 1, w: 9 }).ok && k().ventanas[1].w === 1.4 && V({ i: 1, w: 0.1 }).ok && k().ventanas[1].w === 0.7);
+  ok('ensanchar hasta encimarse se rechaza', V({ i: 1, w: 1, a: -1.1 }).ok && !!V({ i: 1, w: 1.4 }).error);
+  ok('unas cortinas que no caben se rechazan', !!V({ i: 1, cortina: 'menta' }).error);
+  V({ i: 1, a: -3 });
+  ok('pone cortinas', V({ i: 1, cortina: 'menta' }).ok && k().ventanas[1].cortina === 'menta' && !!V({ i: 1, cortina: 'zzz' }).error);
+  ok('deshace el último cambio', V({ deshacer: true }).ok && k().ventanas[1].cortina === 'ninguna');
+  ok('quita una y la vuelve con deshacer', V({ quitar: true, i: 0 }).ok && k().ventanas.length === 1 && V({ deshacer: true }).ok && k().ventanas.length === 2 && K.vista().deshacerVentanas.includes('dormitorio'));
+  V({ quitar: true, i: 1 }); V({ quitar: true, i: 0 });
+  ok('sin ventanas se queda sin ventanas', k().ventanas.length === 0 && k().ventana === undefined && k().ventanas.length === 0);
+  k().ventana = { estilo: 'clasica', lado: 'izq', a: -0.6 };
+  ok('una versión anterior no las resucita', k().ventanas.length === 0);
+  v4.casa.cuartos.dormitorio.ventanas = [{ estilo: 'arco', lado: 'izq', a: 0, w: 1.2, cortina: 'lila' }]; delete v4.casa.cuartos.dormitorio.ventana; K.casa();
+  v4.casa.cuartos.dormitorio.ventana = { estilo: 'arco', lado: 'izq', a: 1 };
+  ok('si una versión anterior la mueve, se respeta sin perder ancho ni cortinas', k().ventanas[0].a === 1 && k().ventanas[0].w === 1.2 && k().ventanas[0].cortina === 'lila', JSON.stringify(k().ventanas));
+  const v5 = { galletas: 0, casa: JSON.parse(JSON.stringify(v4.casa)) }; delete v5.casa.cuartos.sala.ventanas; v5.casa.cuartos.sala.ventana = { estilo: 'vitral', lado: 'fondo', a: -2 };
+  ok('migra la ventana que ya tenía cada cuarto', (() => { const q = crearCasa({ vida: () => v5, guardar() {}, ahora: () => t }).casa().cuartos.sala.ventanas; return q.length === 1 && q[0].estilo === 'vitral' && q[0].lado === 'fondo' && q[0].a === -2; })());
+
+  const spa = () => K.casa().piezas.filter((p) => p.spaFijo);
+  ok('la orquídea y la toalla del spa son piezas', spa().map((p) => p.tipo).join() === 'orquidea,toallagancho' && spa()[0].x === -4 && spa()[1].x === 4.55);
+  ok('se mueven', K.mover('spa-orquidea', { x: 1 }).ok && spa()[0].x === 1);
+  const g0 = v4.galletas; ok('se quitan sin dar galletas y no regresan', K.vender('spa-toalla').ganado === 0 && v4.galletas === g0 && spa().length === 1);
+  v4.casa.cuartos.spa.abierto = true; ok('se compran más (y también arbustos)', !!K.comprar('toallagancho', 'spa').nuevo && !!K.comprar('orquidea', 'spa').nuevo && !!K.comprar('arbusto', 'dormitorio').nuevo);
 }
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);

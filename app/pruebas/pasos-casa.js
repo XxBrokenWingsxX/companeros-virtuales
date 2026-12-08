@@ -22,7 +22,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   for (const t of ['cama', 'tapete', 'mesita', 'taza', 'planta', 'cuadro', 'closet', 'nido', 'buro', 'espejo']) { const r = await C(`app.cuarto.comprar('${t}', 'dormitorio')`); nuevos[t] = r.nuevo; if (r.error) console.log('  error', t, r.error); }
   await espera(600);
   const e1 = await C(`app.cuarto.inicio()`);
-  ok('compró 10 piezas', e1.piezas.filter((p) => !p.seto).length === 10, e1.piezas.filter((p) => !p.seto).length);
+  ok('compró 10 piezas', e1.piezas.filter((p) => !p.seto && !p.spaFijo).length === 10, e1.piezas.filter((p) => !p.seto && !p.spaFijo).length);
   await C(`app.cuarto.mover('${nuevos.cama}', { x: -2.6, z: -2.2 })`); await C(`app.cuarto.mover('${nuevos.tapete}', { x: 1.2, z: 1.2 })`);
   await C(`app.cuarto.mover('${nuevos.mesita}', { x: 1.5, z: -2.6 })`);
   await C(`app.cuarto.mover('${nuevos.taza}', { x: 1.5, z: -2.6, y: .76, sobre: '${nuevos.mesita}' })`);

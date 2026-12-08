@@ -27,6 +27,7 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #menu-puerta { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(58, 46, 57, .3); }
 #menu-puerta .caja { position: relative; background: var(--panel); border-radius: 20px; padding: 14px 16px 12px; box-shadow: 0 10px 34px rgba(60, 30, 40, .3); width: min(430px, 92%); }
 #menu-puerta h2 { margin: 0 0 10px; font-size: 17px; color: var(--tinta); text-transform: none; letter-spacing: 0; }
+#menu-puerta .caja { max-height: 94%; overflow-y: auto; } #menu-puerta .fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
 #menu-puerta .cerrar { position: absolute; right: 10px; top: 10px; padding: 2px 9px; }
 #menu-puerta .lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #menu-puerta .lugar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; background: var(--tarjeta); }

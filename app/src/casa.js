@@ -76,13 +76,46 @@ function puertaLibre(c, cuarto) {
   for (const x of [PUERTA_X0, -2.2, 0.6, -4.1, 4.1]) if (!ocupa.some(([a, b]) => x + PUERTA_MITAD > a && x - PUERTA_MITAD < b)) return { lado: 'fondo', x };
   return { lado: 'fondo', x: PUERTA_X0 };
 }
-// la ventana (3.11): una por cuarto, con varios diseños; se acomoda en la pared lateral (z) o en la del fondo (x)
+// las ventanas (3.11; 4.3: varias por cuarto): cada una con diseño, ancho (w) y cortinas; van en la pared lateral (z) o en la del fondo (x)
 const VENTANA0 = { estilo: 'clasica', lado: 'izq', a: -0.6 };
-const limVentana = (lado, estilo) => (lado === 'izq' ? 3.5 : 5) - (VENTANAS[estilo]?.ancho || 2) / 2 - 0.1;
+const MAX_VENTANAS = 6;
+const cortinaBase = (estilo) => (estilo === 'clasica' ? 'rosa' : 'ninguna');   // la clásica siempre trajo cortinas rosas
+// el ancho de la clásica ya cuenta sus cortinas; a las demás, ponérselas las ensancha
+const anchoVentana = (v) => (VENTANAS[v.estilo].ancho + (v.estilo !== 'clasica' && v.cortina !== 'ninguna' ? 0.7 : 0)) * v.w;
 function ventanaValida(v) {
-  const estilo = VENTANAS[v?.estilo] ? v.estilo : 'clasica', lado = v?.lado === 'fondo' ? 'fondo' : 'izq', lim = limVentana(lado, estilo);
+  const estilo = VENTANAS[v?.estilo] ? v.estilo : 'clasica', lado = v?.lado === 'fondo' ? 'fondo' : 'izq';
+  const w = +clamp(v?.w ?? 1, 0.7, 1.4).toFixed(2), cortina = CAT.cortinas[v?.cortina] ? v.cortina : cortinaBase(estilo);
+  const lim = (lado === 'izq' ? 3.5 : 5) - anchoVentana({ estilo, w, cortina }) / 2 - 0.1;
   const n = Number(v?.a); const a = Math.max(-lim, Math.min(lim, Number.isFinite(n) ? n : VENTANA0.a));
-  return { estilo, lado, a: +a.toFixed(2) };
+  return { estilo, lado, a: +a.toFixed(2), w, cortina };
+}
+// al cambiar de diseño, quien traía las cortinas de fábrica se queda con las de fábrica del nuevo
+function ventanaCambiada(v, cambios) {
+  const n = { ...v, ...cambios };
+  if (cambios.estilo && cambios.cortina === undefined && v.cortina === cortinaBase(v.estilo)) delete n.cortina;
+  return ventanaValida(n);
+}
+// `ventana` es el espejo de la primera, como la entienden las versiones anteriores (celular o compu sin actualizar)
+function ventanaVieja(v) { const { estilo, lado, a } = ventanaValida({ estilo: v?.estilo, lado: v?.lado, a: v?.a }); return { estilo, lado, a }; }
+function espejoVentana(k) { if (k.ventanas[0]) k.ventana = ventanaVieja(k.ventanas[0]); else delete k.ventana; }
+function ventanasAlDia(k) {
+  if (!Array.isArray(k.ventanas)) k.ventanas = [ventanaValida(k.ventana)];
+  else {
+    k.ventanas = k.ventanas.slice(0, MAX_VENTANAS).map(ventanaValida);
+    const v = k.ventanas[0];
+    // si el espejo ya no coincide, una versión anterior movió la ventana
+    if (v && k.ventana && JSON.stringify(ventanaVieja(k.ventana)) !== JSON.stringify(ventanaVieja(v))) k.ventanas[0] = ventanaCambiada(v, ventanaVieja(k.ventana));
+  }
+  espejoVentana(k);
+}
+// con qué se encimaría la ventana `v` (salvo la número `i`, que es ella misma); solo mira el ancho, no la altura
+function chocaVentana(c, cuarto, v, i) {
+  const k = c.cuartos[cuarto], medio = anchoVentana(v) / 2;
+  const toca = (centro, ancho) => v.a + medio > centro - ancho / 2 && v.a - medio < centro + ancho / 2;
+  if (k.puerta.lado === v.lado && toca(v.lado === 'izq' ? k.puerta.z : k.puerta.x, PUERTA_MITAD * 2)) return 'la puerta';
+  if (k.ventanas.some((o, j) => j !== i && o.lado === v.lado && toca(o.a, anchoVentana(o)))) return 'otra ventana';
+  if (c.piezas.some((p) => p.cuarto === cuarto && PIEZAS[p.tipo]?.pared && (p.lado === 'izq' ? 'izq' : 'fondo') === v.lado && toca(v.lado === 'izq' ? p.z : p.x, PIEZAS[p.tipo].ancho * (p.esc || 1)))) return 'algo colgado en la pared';
+  return null;
 }
 function casaNueva() {
   return {
@@ -110,12 +143,17 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     for (const id of Object.keys(CUARTOS)) {
       c.cuartos[id] ||= cuartoNuevo(id);
       c.cuartos[id].puerta = c.cuartos[id].puerta ? puertaValida(c.cuartos[id].puerta) : puertaLibre(c, id);
-      c.cuartos[id].ventana = ventanaValida(c.cuartos[id].ventana);
+      ventanasAlDia(c.cuartos[id]);
     }
     for (const p of c.piezas) if (PIEZAS[p.tipo]?.pared && p.lado !== 'izq') p.lado = 'fondo';
     c.eco ||= casaNueva().eco;
     // 3.16.1: los setos fijos del jardín pasan a ser piezas «Arbusto» (seto:true) que se mueven o se quitan una por una; ajuste casa.arbustosFijos las oculta todas
     if (!c.setosMovibles) { c.setosMovibles = true; for (const q of setosDeAntes(c.cuartos.jardin?.puerta)) c.piezas.push({ id: id(), tipo: 'arbusto', cuarto: 'jardin', ...q, y: 0, rot: 0, sobre: null, seto: true }); }
+    // 4.3: la repisa con orquídea y la toalla del spa pasan a ser piezas (ids fijos: así no se duplican al mezclar compu y celular); ajuste casa.objetosSpa las oculta
+    if (!c.spaMovible) {
+      c.spaMovible = true;
+      for (const [i, tipo, x, y] of [['spa-orquidea', 'orquidea', -4, 2.15], ['spa-toalla', 'toallagancho', 4.55, 2.3]]) if (!pieza(c, i)) c.piezas.push({ id: i, tipo, cuarto: 'spa', x, y, z: 0, lado: 'fondo', rot: 0, esc: 1, sobre: null, spaFijo: true });
+    }
     if (!c.eco.mudanza) { c.eco.mudanza = true; v.galletas = (v.galletas || 0) + 60; ganado(c, 'regalo de la 3.0', 60, true); }
     // 3.15: regalo de 450 galletas, UNA sola vez por instalación (la marca vive en vida.casa.eco, no se repite al actualizar)
     if (!c.eco.regalo315) { c.eco.regalo315 = true; v.galletas = (v.galletas || 0) + REGALO_315; ganado(c, 'regalo de la 3.15', REGALO_315, true); }
@@ -215,13 +253,43 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     k.puerta = puertaValida(lado === 'izq' ? { lado, z: cambios.z ?? k.puerta.z } : { lado, x: cambios.x ?? k.puerta.x });
     guardar(); return { ok: true };
   }
-  // la ventana del cuarto: cambia de diseño y se arrastra por la pared del fondo o por la lateral
+  // las ventanas del cuarto: { i, estilo|lado|a|w|cortina } cambia la número i; { agregar: diseño }, { quitar, i } y { deshacer }
+  const antesVentanas = {};   // para deshacer (solo mientras la app está abierta)
   function moverVentana(cuarto, cambios = {}) {
     const c = casa(), k = c.cuartos[cuarto];
     if (!k?.abierto) return { error: 'Ese cuarto está cerrado.' };
-    if (cambios.estilo !== undefined && !VENTANAS[cambios.estilo]) return { error: 'Esa ventana no existe.' };
-    k.ventana = ventanaValida({ ...k.ventana, ...cambios });
-    guardar(); return { ok: true };
+    const pila = (antesVentanas[cuarto] ||= []);
+    if (cambios.deshacer) {
+      if (!pila.length) return { error: 'No hay nada que deshacer.' };
+      k.ventanas = JSON.parse(pila.pop()); espejoVentana(k); guardar(); return { ok: true };
+    }
+    for (const e of [cambios.estilo, cambios.agregar]) if (e !== undefined && !VENTANAS[e]) return { error: 'Esa ventana no existe.' };
+    if (cambios.cortina !== undefined && !CAT.cortinas[cambios.cortina]) return { error: 'Esas cortinas no existen.' };
+    const antes = JSON.stringify(k.ventanas), editar = ajuste().ventanasEditables !== false, i = Number(cambios.i) || 0;
+    if (cambios.agregar !== undefined) {
+      if (k.ventanas.length >= MAX_VENTANAS) return { error: 'Ya hay muchas ventanas aquí 🪟' };
+      let nueva = null;
+      for (const lado of ['fondo', 'izq']) for (let a = -50; a <= 50 && !nueva; a++) {
+        const v = ventanaValida({ estilo: cambios.agregar, w: cambios.w, cortina: cambios.cortina, lado, a: a / 10 });
+        if (!chocaVentana(c, cuarto, v, -1)) nueva = v;
+      }
+      if (!nueva) return { error: 'No cabe otra ventana 😅 Haz las demás más angostas o mueve cosas de la pared.' };
+      k.ventanas.push(nueva);
+    } else if (cambios.quitar) {
+      if (!k.ventanas[i]) return { error: 'No encontré esa ventana.' };
+      k.ventanas.splice(i, 1);
+    } else {
+      const v = k.ventanas[i] || (i === 0 ? ventanaValida() : null);
+      if (!v) return { error: 'No encontré esa ventana.' };
+      const { estilo, lado, a, w, cortina } = cambios;
+      const n = ventanaCambiada(v, JSON.parse(JSON.stringify({ estilo, lado, a, w, cortina })));   // sin los que no vienen
+      const seMueve = n.lado !== v.lado || n.a !== v.a || anchoVentana(n) !== anchoVentana(v);
+      const que = editar && seMueve && chocaVentana(c, cuarto, n, i);
+      if (que) return { error: `Ahí se encima con ${que} 🪟` };
+      k.ventanas[i] = n;
+    }
+    if (JSON.stringify(k.ventanas) !== antes) { pila.push(antes); if (pila.length > 20) pila.shift(); }
+    espejoVentana(k); guardar(); return { ok: true };
   }
   function soltarHijos(c, i) { for (const h of hijos(c, i)) { h.sobre = null; h.y = 0; } }
   function guardarEnBaul(i, si) {
@@ -243,7 +311,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     if (!p) return { error: 'No encontré ese mueble.' };
     if (p.cultivo) return { error: 'Primero cosecha esa parcela 🌱' };
     soltarHijos(c, i);
-    const n = p.seto ? 0 : Math.floor(PIEZAS[p.tipo].precio / 2);   // los setos de regalo no dan galletas (no se pueden «vender» para ganar)
+    const n = p.seto || p.spaFijo ? 0 : Math.floor(PIEZAS[p.tipo].precio / 2);   // los setos y cosas del spa de regalo no dan galletas (no se pueden «vender» para ganar)
     c.piezas.splice(c.piezas.indexOf(p), 1);
     ganado(c, 'venta de muebles', n); guardar(); return { ok: true, ganado: n };
   }
@@ -404,6 +472,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas,
       eco: { racha: e.racha, misiones: e.misiones, chamba: e.chamba, horno: e.horno, spa: e.spa && ahora().getTime() < e.spa.fin ? e.spa : null, hoy: e.hoy, topes: { minijuegos: e.topes.minijuego || 0, chambaPagado: e.topes.chambaPagado || 0, horneadas: e.topes.horno || 0, huerto: e.topes.huertoBruto || 0 } },
       topeChamba: TOPE_CHAMBA, topeHuerto: TOPE_HUERTO,
+      deshacerVentanas: Object.keys(antesVentanas).filter((q) => antesVentanas[q].length),
       temporadas: Object.entries(TEMPORADAS).map(([id, t]) => ({ id, nombre: t.nombre, emoji: t.emoji, activa: enTemporada(id, ahora()), faltan: diasPara(id, ahora()) })),
     };
   }

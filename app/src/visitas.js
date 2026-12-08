@@ -47,6 +47,8 @@ function sanear(crudo, cat = cargarCatalogo()) {
         : { lado: 'fondo', x: redondo(numero(c.puerta && c.puerta.x, -4.15, 4.15, 3.3)) },
       ventana: ventanaLimpia(c.ventana, cat),
     };
+    // 4.3: varias ventanas (una compu con versión anterior no las manda)
+    if (Array.isArray(c.ventanas)) out.cuartos[id].ventanas = c.ventanas.slice(0, 6).map((v) => ({ ...ventanaLimpia(v, cat), w: redondo(numero(v && v.w, 0.7, 1.4, 1)), ...(v && typeof v.cortina === 'string' && tiene(cat.cortinas, v.cortina) ? { cortina: v.cortina } : {}) }));
   }
 
   const vistos = new Set();

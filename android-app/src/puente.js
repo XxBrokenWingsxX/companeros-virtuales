@@ -16,7 +16,7 @@ const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbu
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
-const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true };
+const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
 const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
 const oyentes = [];
@@ -25,7 +25,7 @@ const casa = crearCasa({ vida: () => vida, guardar, avisar: () => setTimeout(avi
 const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; };
 function datos(extra = {}) {
   const v = casa.vista();
-  const piezas = AJUSTES.arbustosFijos === false ? v.piezas.filter((p) => !p.seto) : v.piezas;
+  const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
   return { ...v, piezas, ajustesCasa: { ...AJUSTES }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: MASCOTAS, ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
@@ -77,6 +77,8 @@ const OPCIONES = [
   ['arbustosFijos', 'Setos del jardín', 'Quítalos si prefieres el jardín despejado.'],
   ['busquedaTienda', 'Buscador en la tienda', 'Busca muebles escribiendo, por ejemplo «algo para dormir».'],
   ['ranaViva', 'Ranita con vida', 'La ranita del jardín se mueve sola.'],
+  ['ventanasEditables', 'Editar las ventanas', 'Agrega, quita, ensancha y pon cortinas; apagado: una por cuarto.'],
+  ['objetosSpa', 'Repisa y toalla del spa', 'Quítalas si prefieres el spa despejado.'],
 ];
 function menuAjustes() {
   const css = document.createElement('style');

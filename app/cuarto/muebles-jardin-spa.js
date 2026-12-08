@@ -392,9 +392,31 @@ function patito(g) {
   for (const x of [-.14, .14]) g.add(en(esc(ico(.07, mat(0xffc934)), .5, 1, 1.4), x, .17, -.02));
 }
 
+// 4.3: antes eran parte fija del spa; origen al centro de la pieza, la pared queda en -fondo/2
+function orquidea(g) {
+  const madera = mat(0xc98a5a);
+  g.add(en(caja(1.3, .08, .4, madera), 0, 0, -.05));
+  for (const x of [-.55, .55]) g.add(en(caja(.08, .25, .3, madera), x, -.15, -.1));
+  g.add(en(cil(.13, .1, .2, mat(0xfdf8f2), 8), -.3, .14, -.05));
+  g.add(en(rot(cil(.01, .01, .45, mat(0x5aa65a), 4), 0, 0, -.2), -.27, .4, -.05));
+  const flor = mat(0xffb3d9);
+  for (const [dx, dy] of [[-.02, .78], [.04, .66], [-.08, .56]]) { g.add(en(esc(ico(.07, flor), 1, .6, 1), -.3 + dx, dy - .05, -.01)); g.add(en(ico(.025, mat(0xffd23f)), -.3 + dx, dy - .05, .05)); }
+  g.add(en(esc(ico(.1, mat(0x4caf6a)), 1.6, .3, 1), -.38, .25, -.05));
+  g.add(en(cil(.08, .085, .14, mat(0xf3d3c9), 8), .3, .11, -.05));
+  g.add(en(esc(ico(.025, brillo(0xffb347, 1.2)), 1, 1.7, 1), .3, .23, -.05));
+}
+function toallagancho(g) {
+  const toalla = mat(0xffc0d2, { roughness: 1 }), metal = mat(0xe8c36a);
+  g.add(rot(cil(.03, .03, .7, metal, 6), 0, 0, Math.PI / 2));
+  for (const x of [-.3, .3]) g.add(en(rot(cil(.025, .025, .14, metal, 5), Math.PI / 2, 0, 0), x, 0, -.04));
+  g.add(en(caja(.55, .07, .12, toalla), 0, .02, .02));
+  g.add(en(caja(.55, .8, .06, toalla), 0, -.37, .08));
+  g.add(en(caja(.55, .06, .07, mat(0xffe4ec, { roughness: 1 })), 0, -.68, .11));
+}
+
 export const FABRICAS_JARDIN_SPA = {
   parcela, estanque, columpio, arbusto: arbustoMueble, banca, arbol, espantapajaros, flores, regadera, fuente, casapajaros,
-  tina, ducha, sauna, banquito, velas, toallero, toallas, piedras, bambu, tapetito, patito,
+  tina, ducha, sauna, banquito, velas, toallero, toallas, piedras, bambu, tapetito, patito, orquidea, toallagancho,
 };
 
 // ---------- decoración de los cuartos ----------
@@ -489,24 +511,6 @@ function cuartoSpa(g, noche, puerta) {
   g.add(en(planita(.03, 1.5, 7, mat(0xffffff, { map: azI, roughness: .4 })), -4.985, .8, 0));
   const cenefa = mat(noche ? 0x8fb8c8 : 0xffffff);
   g.add(en(caja(10, .1, .07, cenefa), 0, 1.57, -3.47)); g.add(en(caja(.07, .1, 7, cenefa), -4.97, 1.57, 0));
-  // repisa fija con orquídea y vela
-  const madera = mat(0xc98a5a);
-  g.add(en(caja(1.3, .08, .4, madera), -4.0, 2.15, -3.3));
-  for (const x of [-4.55, -3.45]) g.add(en(rot(caja(.08, .25, .3, madera), 0, 0, 0), x, 2.0, -3.35));
-  g.add(en(cil(.13, .1, .2, mat(0xfdf8f2), 8), -4.3, 2.29, -3.3));
-  g.add(en(rot(cil(.01, .01, .45, mat(0x5aa65a), 4), 0, 0, -.2), -4.27, 2.55, -3.3));
-  const flor = mat(0xffb3d9);
-  for (const [dx, dy] of [[-.02, .78], [.04, .66], [-.08, .56]]) { g.add(en(esc(ico(.07, flor), 1, .6, 1), -4.3 + dx, 2.1 + dy, -3.26)); g.add(en(ico(.025, mat(0xffd23f)), -4.3 + dx, 2.1 + dy, -3.2)); }
-  g.add(en(esc(ico(.1, mat(0x4caf6a)), 1.6, .3, 1), -4.38, 2.4, -3.3));
-  g.add(en(cil(.08, .085, .14, mat(0xf3d3c9), 8), -3.7, 2.26, -3.3));
-  g.add(en(esc(ico(.025, brillo(0xffb347, 1.2)), 1, 1.7, 1), -3.7, 2.38, -3.3));
-  // toalla colgada de un gancho
-  const toalla = mat(noche ? 0x9b86c9 : 0xffc0d2, { roughness: 1 }), metal = mat(0xe8c36a);
-  g.add(en(rot(cil(.03, .03, .7, metal, 6), 0, 0, Math.PI / 2), 4.55, 2.3, -3.38));
-  for (const x of [4.25, 4.85]) g.add(en(rot(cil(.025, .025, .14, metal, 5), Math.PI / 2, 0, 0), x, 2.3, -3.42));
-  g.add(en(caja(.55, .07, .12, toalla), 4.55, 2.32, -3.36));
-  g.add(en(caja(.55, .8, .06, toalla), 4.55, 1.93, -3.3));
-  g.add(en(caja(.55, .06, .07, mat(noche ? 0xc8b6ee : 0xffe4ec, { roughness: 1 })), 4.55, 1.62, -3.27));
   // ojo de buey en la pared izquierda (en lugar de la ventana normal)
   const ocho = mat(0xe8c36a, { roughness: .35 });
   const aro = new THREE.Mesh(new THREE.TorusGeometry(.78, .1, 6, 16), ocho); aro.rotation.y = Math.PI / 2; g.add(en(aro, -4.92, 2.5, -.6));

@@ -21,7 +21,7 @@ export const ETIQUETAS = {
   banca: 'banco sentarse descansar parque', arbol: 'sombra arbol hojas manzanas naturaleza', espantapajaros: 'huerto cultivo pajaros', flores: 'jardin flor ramo petalos',
   regadera: 'regar agua plantas', fuente: 'agua chorro estanque', casapajaros: 'pajaro aves comedero casita', 
   tina: 'banera banarse agua espuma spa relajarse relajar', ducha: 'banarse agua regadera', sauna: 'vapor calor relajarse relajar', banquito: 'sentarse spa', velas: 'luz relajar aroma fuego',
-  toallero: 'toallas colgar bano', toallas: 'secarse bano', piedras: 'zen masaje relajar', bambu: 'zen planta relajar', tapetito: 'alfombra bano pies', patito: 'hule bano agua juguete tina',
+  toallero: 'toallas colgar bano', toallas: 'secarse bano', piedras: 'zen masaje relajar', bambu: 'zen planta relajar', tapetito: 'alfombra bano pies', patito: 'hule bano agua juguete tina', orquidea: 'flor estante planta vela spa', toallagancho: 'secarse bano gancho',
   'arbol-navidad': 'navidad pino adorno diciembre regalos', calcetin: 'navidad media chimenea', 'muneco-nieve': 'navidad nieve invierno frio', regalos: 'navidad cumpleanos paquetes sorpresa',
   'luces-navidad': 'navidad foquitos luces', 'calabaza-tallada': 'halloween calabaza miedo octubre', telarana: 'halloween arana miedo', fantasma: 'halloween miedo susto',
   caldero: 'halloween bruja pocion', ofrenda: 'muertos dia de muertos altar', 'papel-picado': 'muertos fiesta mexico adorno', 'corazon-gigante': 'san valentin amor romantico',
