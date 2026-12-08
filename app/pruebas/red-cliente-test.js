@@ -4,6 +4,13 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { pathToFileURL } = require('url');
 let fallas = 0; const ok = (n, c, x = '') => { if (!c) fallas++; console.log(c ? 'OK   ' : 'FALLA', n, x); };
 (async () => {
+  const rutaCliente = path.join(__dirname, '..', '..', 'android-app', 'src', 'red-cliente.js');
+  const { interfacesReales: reales } = require('../src/red');
+  if (!fs.existsSync(rutaCliente)) {   // la copia de pruebas de escritorio no trae android-app: solo se prueba lo de la PC
+    const redes0 = { Ethernet: [{ family: 'IPv4', address: '192.168.100.5', internal: false }], 'vEthernet (WSL)': [{ family: 'IPv4', address: '172.28.96.1', internal: false }] };
+    ok('anunciarse solo por la red real (no WSL)', JSON.stringify(reales(redes0)) === '["192.168.100.5"]');
+    console.log(fallas ? 'HAY FALLAS' : 'TODO BIEN (cliente de Android omitido: no está android-app)'); process.exit(fallas ? 1 : 0);
+  }
   const { Red, interfacesReales } = require('../src/red');
   const redes = { 'Ethernet': [{ family: 'IPv4', address: '192.168.100.5', internal: false }], 'vEthernet (WSL)': [{ family: 'IPv4', address: '172.28.96.1', internal: false }], 'Wi-Fi': [{ family: 'IPv4', address: '169.254.3.3', internal: false }], 'Loopback': [{ family: 'IPv4', address: '127.0.0.1', internal: true }] };
   ok('anunciarse solo por la red real (no WSL, ni 169.254, ni loopback)', JSON.stringify(interfacesReales(redes)) === '["192.168.100.5"]', JSON.stringify(interfacesReales(redes)));
