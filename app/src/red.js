@@ -422,6 +422,7 @@ class Red extends EventEmitter {
       case 'diario-lista': case 'diario-pide': case 'diario-entrada': case 'diario-foto': this.emit('diario', { de, m }); break;
       // visitar la casita (solo entre emparejadas; el módulo de visitas valida todo y pone sus propios límites)
       case 'casa-pide': case 'casa-datos': this.emit('casa', { de, m }); break;
+      case 'progreso-sync': if (this.ajustes().red.sincronizarProgreso) this.emit('progreso', { de, m, responder: (r) => c.enviar(r) }); else c.enviar({ t: 'progreso-datos', error: 'La sincronización está apagada en la PC.' }); break;
       case 'mensaje': this.emit('mensaje', { de, mascota: m.mascota, texto: String(m.texto || '').slice(0, 500) }); c.enviar({ t: 'entregado', que: 'mensaje' }); break;
       case 'visita': this.emit('visita', { de, mascota: m.mascota, minutos: Math.min(60, Math.max(1, Number(m.minutos) || 5)), vid: texto(m.vid, 40) }); break;
       case 'regreso': this.emit('regreso', { de, vid: m.vid, regalo: m.regalo }); break;

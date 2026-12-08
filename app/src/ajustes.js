@@ -35,7 +35,7 @@ function ajustesIniciales() {
     avisos: { mensajes: true, calendario: { activo: false, url: '' }, cartitas: true },
     gaming: { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [] },
     clima: { activo: false, atuendos: true, ciudad: '', lat: null, lon: null, nombreLugar: '', sinLentes: true },
-    red: { activo: true, nombreEquipo: os.hostname(), portapapeles: false, emparejados: [] },
+    red: { activo: true, nombreEquipo: os.hostname(), portapapeles: false, sincronizarProgreso: false, emparejados: [] },
     protector: { activo: true, minutos: 10 },
     diario: { firma: '' },
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00' },

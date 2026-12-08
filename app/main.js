@@ -774,6 +774,18 @@ function iniciarRed() {
   red.on('archivo-rechazado', (d) => send('aviso', `${d.de.nombre} no quiso ${d.nombre} por ahora`));
   red.on('en-espera', (d) => send('red:en-espera', d));
   red.on('entregado', (d) => send('red:entregado', d));
+  // sincronizar progreso con un cel (apagable: red.sincronizarProgreso). Copia de seguridad antes de mezclar.
+  red.on('progreso', ({ de, m, responder }) => {
+    try {
+      const sync = (vida.datos.sync ||= { bases: {} });
+      const r = require('./src/sincronizar').atender(vida.datos, m, sync.bases[de.id]);
+      if (r.error) { responder({ t: 'progreso-datos', error: r.error }); return; }
+      try { fs.copyFileSync(path.join(CARPETA, 'vida.json'), path.join(CARPETA, 'vida.antes-de-sincronizar.json')); } catch {}
+      Object.assign(vida.datos, r.vidaNueva); sync.bases[de.id] = r.base; vida.guardar();
+      log('sincronizar: mezclado con', de.nombre, JSON.stringify(r.resumen));
+      cambioCuarto(); responder(r.respuesta);
+    } catch (e) { log('sincronizar: falló', e.message); responder({ t: 'progreso-datos', error: 'No se pudo mezclar el progreso.' }); }
+  });
   red.on('portapapeles', (d) => { ultimoClip = d.texto; clipboard.writeText(d.texto); send('aviso', `📋 ${d.de.nombre} te pasó un texto, ya puedes pegarlo`); });
   // diario de pareja: viaja solo con las compus emparejadas, por la misma conexión cifrada
   diario = crearDiario({
