@@ -4,7 +4,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { pathToFileURL } = require('url');
 let fallas = 0; const ok = (n, c, x = '') => { if (!c) fallas++; console.log(c ? 'OK   ' : 'FALLA', n, x); };
 (async () => {
-  const { Red } = require('../src/red');
+  const { Red, interfacesReales } = require('../src/red');
+  const redes = { 'Ethernet': [{ family: 'IPv4', address: '192.168.100.5', internal: false }], 'vEthernet (WSL)': [{ family: 'IPv4', address: '172.28.96.1', internal: false }], 'Wi-Fi': [{ family: 'IPv4', address: '169.254.3.3', internal: false }], 'Loopback': [{ family: 'IPv4', address: '127.0.0.1', internal: true }] };
+  ok('anunciarse solo por la red real (no WSL, ni 169.254, ni loopback)', JSON.stringify(interfacesReales(redes)) === '["192.168.100.5"]', JSON.stringify(interfacesReales(redes)));
   const { crearCliente } = await import(pathToFileURL(path.join(__dirname, '..', '..', 'android-app', 'src', 'red-cliente.js')).href);
   const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'cv-red-'));
   const cfg = { red: { activo: true, nombreEquipo: 'PC de prueba', portapapeles: false, emparejados: [] } };
