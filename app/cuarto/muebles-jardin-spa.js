@@ -552,4 +552,5 @@ export const LUGARES_JARDIN_SPA = {
   arbol: [[0, 0, .9], [-.8, 0, .55]],
   fuente: [[0, .36, .55]],
   estanque: [[-1.3, .22, 0.0]],
+  mesaterraza: [[-.55, .48, -.8, 0], [.55, .48, -.8, 0], [-.55, .48, .8, Math.PI], [.55, .48, .8, Math.PI]],   // 4º dato: hacia dónde miran
 };

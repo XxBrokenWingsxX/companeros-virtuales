@@ -31,7 +31,7 @@ const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; 
 function datos(extra = {}) {
   const v = casa.vista();
   const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
-  return { ...v, piezas, ajustesCasa: { ...AJUSTES }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...extra };
+  return { ...v, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
 const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
@@ -95,6 +95,9 @@ const OPCIONES = [
   ['menuCompa', 'Menú de cada compa', 'Tócalo: nombre, galleta, caricia y ropa. También se arrastra.'],
   ['ropaEnCasa', 'Ver su ropa en la casita', 'Los compas traen puesto lo que les elijas.'],
   ['coloresCama', 'Colores de la cama', 'Sábanas y almohadas a tu gusto.'],
+  ['climatizacion', 'Ventiladores y minisplit', 'Echan aire y se apagan solos si no hay nadie.'],
+  ['sonidoAire', 'Sonido del aire', 'Un zumbido suave mientras andan.'],
+  ['jueguitos', 'Jueguitos en la tele', 'La tele y el monitor muestran jueguitos (no en modo ahorro).'],
 ];
 function menuAjustes() {
   const css = document.createElement('style');
@@ -315,7 +318,7 @@ async function sincronizarConPC(eq) {
   try {
     const respuesta = new Promise((ok, mal) => { esperando = ok; setTimeout(() => mal(new Error('La PC no contestó. ¿Tiene la app abierta?')), 20000); });
     const mia = {}; for (const k of PARTES_SYNC) if (vida[k] !== undefined) mia[k] = JSON.parse(JSON.stringify(vida[k]));
-    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 460 });   // = SABE de app/src/sincronizar.js
+    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 470 });   // = SABE de app/src/sincronizar.js
     const r = await respuesta;
     if (r.error) throw new Error(r.error.includes('apagada') ? 'En la PC activa «Sincronizar el progreso con mi celular» en Ajustes (red).' : r.error);
     localStorage.setItem('cv.vida.respaldo', JSON.stringify(vida));   // copia de seguridad antes de aplicar lo mezclado

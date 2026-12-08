@@ -349,10 +349,12 @@ function horaPiyama() {
 }
 // 3.16.1: con el ajuste casa.arbustosFijos apagado se ocultan los setos del jardín (piezas con seto:true); 4.3: casa.objetosSpa, lo mismo con spaFijo
 function vistaCasa() { const v = casa.vista(), a = A().casa || {}; return { ...v, piezas: v.piezas.filter((p) => !(p.seto && a.arbustosFijos === false) && !(p.spaFijo && a.objetosSpa === false)) }; }
+// 4.7: volumen de lo que suena dentro de la casita (el aire): 0 con los sonidos apagados, en silencio o con un juego abierto
+function volumenCasa() { const g = A().general || {}; return g.sonidos === false || ocupado() ? 0 : g.volumen ?? 60; }
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama'].map((k) => [k, (A().casa || {})[k] !== false])) }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
@@ -832,7 +834,7 @@ function snapshotCasa() {
   for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta, ventana: c.ventana, ventanas: (A().casa || {}).ventanasEditables !== false ? c.ventanas : undefined };
   const piezas = (v.piezas || []).filter((p) => p.cuarto).map((p) => {
     const o = { id: p.id, tipo: p.tipo, cuarto: p.cuarto, x: p.x, y: p.y, z: p.z, rot: p.rot, esc: p.esc, sobre: p.sobre || null, lado: p.lado === 'izq' ? 'izq' : undefined };
-    if (aMano && p.apagada) o.apagada = true;
+    if (p.apagada && (aMano || casa.catalogo.piezas[p.tipo]?.prende)) o.apagada = true;
     if ((A().casa || {}).coloresCama !== false) Object.assign(o, { sabana: p.sabana, almohada: p.almohada });
     if (p.cultivo?.tipo) { try { o.cultivo = { tipo: p.cultivo.tipo, etapa: etapa(p.cultivo, ahora) }; } catch {} }
     return o;
@@ -955,7 +957,7 @@ function registrarIPC() {
     if (ruta.startsWith('avisos.calendario')) calendario.refrescar(true).then(() => aPanel('calendario', calendario.estado()));
     if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora') alCambiarHabitat();
     if (ruta === 'sistema.tostadora') recargarPorTostadora();
-    if (ruta.startsWith('casa.')) avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
+    if (ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
     if (ruta.startsWith('red.nombreEquipo') && red) { /* se anuncia con el nombre nuevo al reiniciar */ }
     avisarAjustes();

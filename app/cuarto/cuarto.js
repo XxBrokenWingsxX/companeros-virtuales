@@ -10,6 +10,7 @@ import { nombreRopa, ropaDe, HUECOS } from '../renderer/ropa-nombres.js';
 import { PREMIOS, nivelDe } from '../renderer/vida.js';
 import { ponerCuadro } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
+import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 
 const app = window.app;
 const $ = (s) => document.querySelector(s);
@@ -73,12 +74,43 @@ function cuadro(t) {
     z.material.opacity = Math.max(0, 1 - z.userData.vida / 2.6);
   }
   let animados = false;
-  for (const g of muebles.values()) if (g.userData.animar) { g.userData.animar(t, { ranaViva: ((propio || estado)?.ajustesCasa || {}).ranaViva !== false }); animados = true; }
+  marchar();
+  for (const g of muebles.values()) if (g.userData.animar) { g.userData.animar(t, { ranaViva: ((propio || estado)?.ajustesCasa || {}).ranaViva !== false }); if (g.userData.enMarcha !== false && !g.userData.quieto) animados = true; }
   for (const [id, g] of muebles) if (g.userData.abrir) { g.userData.abrir(id === closetAbierto && !$('#menu-puerta').classList.contains('oculto')); if (g.userData.paso(dt)) animados = true; }
   renderer.render(scene, camara);
   if ((visibles().length || animados) && !document.hidden) setTimeout(pedirCuadro, 66);
 }
+// 4.7: ventiladores y minisplit (casa.climatizacion) andan solo si hay alguien en el cuarto; el asador, mientras no lo apaguen
+function marchar() {
+  const gente = visibles().length > 0;
+  for (const g of muebles.values()) {
+    const p = PIEZAS[g.userData.tipo].prende;
+    if (p) g.userData.enMarcha = !g.userData.apagada && (p !== 'aire' || (gente && ajusteCasa('climatizacion')));
+  }
+}
+// zumbido suave del aire (ruido filtrado, sin archivos); respeta el volumen y el silencio, que main manda en ajustesCasa.volumen
+let zumbido = null;
+function zumbar() {
+  const n = document.hidden ? 0 : [...muebles.values()].filter((g) => PIEZAS[g.userData.tipo].prende === 'aire' && g.userData.enMarcha).length;
+  const vol = n ? ((propio || estado)?.ajustesCasa?.volumen || 0) / 100 * .05 * Math.min(1.5, .75 + n * .25) : 0;
+  if (!zumbido) {
+    if (!vol) return;
+    const a = new AudioContext(), ruido = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = ruido.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(), filtro = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = ruido; src.loop = true; filtro.type = 'lowpass'; filtro.frequency.value = 420; g.gain.value = 0;
+    src.connect(filtro).connect(g).connect(a.destination); src.start();
+    zumbido = { a, g, vol: 0, apagar: 0 };
+  }
+  if (vol) { clearTimeout(zumbido.apagar); zumbido.a.resume(); }
+  if (vol === zumbido.vol) return;
+  zumbido.vol = vol; zumbido.g.gain.setTargetAtTime(vol, zumbido.a.currentTime, .2);
+  if (!vol) zumbido.apagar = setTimeout(() => zumbido.a.suspend(), 900);   // suspendido no mantiene despierto el audio de la compu
+}
+setInterval(zumbar, 500);
+document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
+  get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, muebles, mascotas, CAT,
   get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
@@ -174,7 +206,7 @@ const apilarLibre = () => (estado?.ajustesCasa || {}).apilarLibre !== false;
 const lucesManuales = () => ((propio || estado)?.ajustesCasa || {}).lucesManuales !== false;
 const modoLuz = () => (visita || lucesManuales() ? estado?.luz : null);
 const nocheLuz = () => modoLuz() === 'noche' || (modoLuz() !== 'dia' && !!estado?.noche);   // solo la luz: los compas siguen el reloj
-const apagada = (m) => (visita || lucesManuales()) && m?.apagada === true;
+const apagada = (m) => (visita || lucesManuales() || !!PIEZAS[m?.tipo]?.prende) && m?.apagada === true;
 const ventanasEditables = () => ((propio || estado)?.ajustesCasa || {}).ventanasEditables !== false;
 const ventanaLista = (v = {}) => {
   const estilo = CAT.ventanas[v.estilo] ? v.estilo : 'clasica', lado = v.lado === 'fondo' ? 'fondo' : 'izq';
@@ -283,9 +315,10 @@ function ponerMuebles() {
     vistos.add(m.id);
     let g = muebles.get(m.id), elegida = false;
     const luz = alumbran.has(m.id);
-    if (g && g.userData.luz !== luz && arrastre?.g !== g) { elegida = seleccion === g; if (elegida) seleccion = null; scene.remove(g); liberar(g); g = null; }
+    const juega = !BAJA && ajusteCasa('jueguitos');
+    if (g && (g.userData.luz !== luz || g.userData.juega !== juega) && arrastre?.g !== g) { elegida = seleccion === g; if (elegida) seleccion = null; scene.remove(g); liberar(g); g = null; }
     if (!g) {
-      g = crearMueble(m.tipo, { luz, baja: BAJA }); g.userData.id = m.id; g.userData.tipo = m.tipo; g.userData.luz = luz; scene.add(g); muebles.set(m.id, g);
+      g = crearMueble(m.tipo, { luz, baja: BAJA }); g.userData.id = m.id; g.userData.tipo = m.tipo; g.userData.luz = luz; g.userData.juega = juega; if (juega) ponerJueguitos(g); scene.add(g); muebles.set(m.id, g);
     }
     g.userData.apagada = apagada(m);
     if (arrastre?.g !== g) colocar(g, m);
@@ -295,12 +328,32 @@ function ponerMuebles() {
     if (elegida) elegir(g);
   }
   for (const [id, g] of muebles) if (!vistos.has(id)) { scene.remove(g); liberar(g); muebles.delete(id); if (seleccion === g) elegir(null); }
-  encenderLamparas(); pintarBotonLuz();
+  encenderLamparas(); pintarBotonLuz(); marchar();
 }
+// 4.7: la tele y el monitor muestran un jueguito a 10 cuadros por segundo (no en modo tostadora ni con la casita escondida)
+let turnoJuego = 0;
+function ponerJueguitos(g) {
+  g.traverse((o) => {
+    if (!o.userData.consola) return;
+    const canvas = Object.assign(document.createElement('canvas'), { width: ANCHO, height: ALTO });
+    const mapa = new THREE.CanvasTexture(canvas); mapa.colorSpace = THREE.SRGBColorSpace; mapa.magFilter = THREE.NearestFilter;
+    o.material.dispose(); o.material = new THREE.MeshBasicMaterial({ map: mapa, toneMapped: false });
+    const juego = { x: canvas.getContext('2d'), mapa, i: turnoJuego++ };
+    pintarJueguito(juego.x, juego.i, 0);
+    (g.userData.lienzos ||= []).push(juego);
+  });
+}
+setInterval(() => {
+  if (document.hidden) return;
+  let hay = false;
+  for (const g of muebles.values()) for (const j of g.userData.lienzos || []) { pintarJueguito(j.x, j.i, performance.now() / 1000); j.mapa.needsUpdate = true; hay = true; }
+  if (hay) pedirCuadro();
+}, 100);
 function pintarBotonLuz() {
-  const b = $('#btn-luz'), si = !!seleccion && !visita && lucesManuales() && LUCES.has(seleccion.userData.tipo);
+  const b = $('#btn-luz'), p = seleccion && PIEZAS[seleccion.userData.tipo].prende;
+  const si = !!seleccion && !visita && (p ? p !== 'aire' || ajusteCasa('climatizacion') : lucesManuales() && LUCES.has(seleccion.userData.tipo));
   b.classList.toggle('oculto', !si);
-  if (si) b.textContent = seleccion.userData.apagada ? '💡 Encender' : '🌑 Apagar';
+  if (si) b.textContent = seleccion.userData.apagada ? (p === 'fuego' ? '🔥 Encender' : p ? '🌀 Encender' : '💡 Encender') : (p ? '⏻ Apagar' : '🌑 Apagar');
 }
 // 3.12: las lámparas solo alumbran de noche, según el reloj de la app (el mismo de la piyama de los compas)
 function encenderLamparas() {
@@ -361,13 +414,13 @@ const ORDEN_DORMIR = ['camagrande', 'cama', 'nido', 'sillon', 'cojin', 'puf', 't
 // un punto del mueble (en sus coordenadas) llevado al cuarto
 const puntoDe = (m, [x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(m.esc || 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.rot || 0).add(new THREE.Vector3(m.x, m.y || 0, m.z));
 // 4.5 (ajuste casa.usanMuebles): muebles que los compas usan de verdad: [globito, hacia dónde miran respecto al mueble]
-const USOS = { sauna: ['♨️', 0], inodoro: ['🙈', 0], lavabo: ['🫧', Math.PI], garrafon: ['💧', Math.PI] };
+const USOS = { sauna: ['♨️', 0], inodoro: ['🙈', 0], lavabo: ['🫧', Math.PI], garrafon: ['💧', Math.PI], mesaterraza: ['🍖', 0] };
 const usanMuebles = () => ((propio || estado)?.ajustesCasa || {}).usanMuebles !== false;
 function pasoDeUso(m) {   // null si no se usa o ya está ocupado
   if (!USOS[m.tipo]) return null;
   const tomados = new Set([...mascotas.values()].flatMap((o) => [o.uso, ...o.ruta.map((p) => p.uso)]).filter((u) => u?.id === m.id).map((u) => u.i));
   const i = LUGARES[m.tipo].findIndex((_, n) => !tomados.has(n));
-  return i < 0 ? null : { pos: puntoDe(m, LUGARES[m.tipo][i]), uso: { id: m.id, tipo: m.tipo, i, mira: (m.rot || 0) + USOS[m.tipo][1] } };
+  return i < 0 ? null : { pos: puntoDe(m, LUGARES[m.tipo][i]), uso: { id: m.id, tipo: m.tipo, i, mira: (m.rot || 0) + (LUGARES[m.tipo][i][3] ?? USOS[m.tipo][1]) } };
 }
 function empezarUso(o, uso) {
   o.uso = uso; if (!o.sprite) o.g.rotation.y = uso.mira;
@@ -388,7 +441,7 @@ function lugaresDe(id, tipos = null) {
   return lugares;
 }
 const pisoLibre = (i) => new THREE.Vector3(-3.5 + (i % 6) * 1.4, 0, 1.6 + Math.floor(i / 6) * 1.2);
-const FUNCIONES = { dormitorio: ['cama', 'camagrande', 'nido', 'closet', 'buro', 'cajonera', 'perchero'], sala: ['sillon', 'tele', 'mesacentro', 'librero'], cocina: ['refri', 'horno', 'mesa', 'estufa'], juegos: ['arcade', 'pantalla', 'consola', 'puf', 'escritorio'], jardin: ['parcela', 'estanque', 'columpio', 'banca', 'fuente', 'flores'], spa: ['tina', 'sauna', 'ducha', 'banquito'] };
+const FUNCIONES = { dormitorio: ['cama', 'camagrande', 'nido', 'closet', 'buro', 'cajonera', 'perchero'], sala: ['sillon', 'tele', 'mesacentro', 'librero'], cocina: ['refri', 'horno', 'mesa', 'estufa'], juegos: ['arcade', 'pantalla', 'consola', 'puf', 'escritorio'], jardin: ['parcela', 'estanque', 'columpio', 'banca', 'fuente', 'flores', 'mesaterraza', 'asador'], spa: ['tina', 'sauna', 'ducha', 'banquito'] };
 function destinoEn(id) {   // devuelve un paso: { pos, uso? }
   const fs = estado.piezas.filter((m) => m.cuarto === id && (FUNCIONES[id].includes(m.tipo) || (usanMuebles() && USOS[m.tipo])) && !PIEZAS[m.tipo].pared);
   if (fs.length) {
@@ -428,6 +481,20 @@ function revisarSpa() {          // empieza un baño de burbujas: todos al spa, 
     o.ruta = [...ruta, { pos: destino }]; o.espera = 0;
   }
 }
+// 4.7: al prender el asador, los despiertos se juntan a comer en la mesa de terraza (4 lugares por mesa)
+function carneAsada(cuarto) {
+  const mesas = estado.piezas.filter((m) => m.cuarto === cuarto && m.tipo === 'mesaterraza');
+  if (!mesas.length || !usanMuebles() || !estado.aqui || estado.noche) return;
+  let van = 0;
+  for (const o of mascotas.values()) {
+    if (o.dormida || o.agarrada) continue;
+    dejar(o); o.ruta = [];
+    const ruta = rutaA(o.cuarto, cuarto), paso = mesas.reduce((p, m) => p || pasoDeUso(m), null);
+    if (!ruta || !paso) continue;
+    o.ruta = [...ruta, paso]; o.espera = 0; van++;
+  }
+  if (van) avisar('🍖 ¡Carne asada! Todos a la mesa.');
+}
 function simular(dt) {
   if (!estado?.aqui || estado.noche) return;
   const enSpa = spaActivo();
@@ -441,7 +508,7 @@ function simular(dt) {
     if (paso.cambia) { o.cuarto = paso.cambia; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta.shift(); continue; }
     const falta = paso.pos.clone().sub(o.pos); falta.y = 0;
     const d = falta.length(), avance = 1.7 * dt;
-    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = 8 + Math.random() * 8; o.moviendo = false; continue; } }
+    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = (paso.uso.tipo === 'mesaterraza' ? 25 : 8) + Math.random() * 8; o.moviendo = false; continue; } }
     else {
       falta.multiplyScalar(avance / d); o.pos.add(falta); o.moviendo = true; o.giro = Math.atan2(falta.x, falta.z);
       if (o.sprite) o.dir = falta.dot(new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0)) < 0 ? -1 : 1;
@@ -807,6 +874,7 @@ function abrirMenuPuerta() {
 // ---------- elegir y arrastrar ----------
 const rayo = new THREE.Raycaster(), puntero = new THREE.Vector2();
 const pisoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), paredPlano = new THREE.Plane(new THREE.Vector3(0, 0, 1), 3.4), izqPlano = new THREE.Plane(new THREE.Vector3(1, 0, 0), 4.9);
+const techoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -3.5);
 // ¿en cuál pared está apuntando el ratón? la que el rayo toca primero (la del fondo o la lateral izquierda)
 function puntoPared() {
   const f = new THREE.Vector3(), l = new THREE.Vector3(), okF = rayo.ray.intersectPlane(paredPlano, f) && Math.abs(f.x) < 5.4 && f.y > -.4 && f.y < 4.8;
@@ -881,7 +949,7 @@ function iman(m, x, z) {
   if (cerca(x - hx, -5)) nx = -5 + hx; else if (cerca(x + hx, 5)) nx = 5 - hx;
   if (cerca(z - hz, -3.5)) nz = -3.5 + hz; else if (cerca(z + hz, frente())) nz = frente() - hz;
   for (const o of estado.piezas) {
-    if (o.id === m.id || o.cuarto !== actual || PIEZAS[o.tipo].pared || o.sobre) continue;
+    if (o.id === m.id || o.cuarto !== actual || PIEZAS[o.tipo].pared || PIEZAS[o.tipo].techo || o.sobre) continue;
     const e = medidas(o), solapaZ = Math.abs(nz - o.z) < hz + e.hz + 0.05, solapaX = Math.abs(nx - o.x) < hx + e.hx + 0.05;
     if (solapaZ && cerca(nx - hx, o.x + e.hx)) nx = o.x + e.hx + hx;
     else if (solapaZ && cerca(nx + hx, o.x - e.hx)) nx = o.x - e.hx - hx;
@@ -959,7 +1027,7 @@ lienzo.addEventListener('pointermove', (e) => {
     arrastre.movio = true; lienzo.style.cursor = 'grabbing'; pedirCuadro(); return;
   }
   const m = datos(arrastre.g), d = PIEZAS[m.tipo], p = new THREE.Vector3();
-  if (!d.pared && !rayo.ray.intersectPlane(pisoPlano, p)) return;
+  if (!d.pared && !rayo.ray.intersectPlane(d.techo ? techoPlano : pisoPlano, p)) return;
   const { hx, hz } = medidas(m);
   if (d.pared) {
     const w = puntoPared(); if (!w) return;
@@ -970,7 +1038,7 @@ lienzo.addEventListener('pointermove', (e) => {
     let x = Math.max(-5 + hx + .05, Math.min(5 - hx - .05, p.x)), z = Math.max(-3.5 + hz + .05, Math.min(frente() - hz - .05, p.z)), y = 0, sobre = null;
     const base = superficieBajo(m, x, z);
     if (base) { sobre = base.id; y = (base.y || 0) + alturaSuperficie(PIEZAS[base.tipo]) * (base.esc || 1); }
-    else if (!e.altKey) [x, z] = iman(m, x, z);
+    else if (!e.altKey && !d.techo) [x, z] = iman(m, x, z);
     arrastre.g.position.set(x, y, z);
     arrastre.final = { x: +x.toFixed(2), z: +z.toFixed(2), y: +y.toFixed(3), sobre };
   }
@@ -1015,9 +1083,12 @@ $('#btn-sube').onclick = () => cambiar({ y: +((datos(seleccion).y || 0) + .2).to
 $('#btn-baja').onclick = () => cambiar({ y: +((datos(seleccion).y || 0) - .2).toFixed(2) });
 $('#btn-luz').onclick = async () => {
   if (!seleccion) return;
-  const prender = seleccion.userData.apagada;
+  const prender = seleccion.userData.apagada, p = PIEZAS[seleccion.userData.tipo].prende;
   await cambiar({ apagada: !prender });
-  if (prender && !nocheLuz() && estado.ajustesCasa?.lamparasSoloNoche !== false) avisar('💡 Quedó encendida: se verá cuando sea de noche.');
+  if (p) {
+    if (prender && p === 'fuego') carneAsada(actual);
+    else if (prender && !visibles().length) avisar('🌀 Quedó encendido: andará cuando haya alguien en el cuarto.');
+  } else if (prender && !nocheLuz() && estado.ajustesCasa?.lamparasSoloNoche !== false) avisar('💡 Quedó encendida: se verá cuando sea de noche.');
 };
 $('#btn-guardar').onclick = async () => { if (!seleccion) return; const id = seleccion.userData.id; elegir(null); actualizar(await app.cuarto.guardar(id, true)); };
 $('#btn-vender').onclick = async () => {

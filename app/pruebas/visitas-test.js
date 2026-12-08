@@ -68,6 +68,8 @@ const tipos = Object.keys(cat.piezas);
   const muchas = { nombre: 'x', cuartos: {}, piezas: Array.from({ length: 500 }, (_, i) => ({ id: 'p' + i, tipo: tipos[0], cuarto: 'sala', x: 1, y: 0, z: 1, rot: 0, esc: 1 })), mascotas: [] };
   ok('500 piezas -> 150', sanear(muchas).piezas.length === 150);
   ok('150 piezas pesan poco para la red (< 60 KB)', JSON.stringify(sanear(muchas)).length < 60000, JSON.stringify(sanear(muchas)).length + ' bytes');
+  const v47 = sanear({ cuartos: {}, piezas: ['ventiladorTecho', 'ventiladorPie', 'ventiladorPared', 'minisplit', 'asador', 'mesaterraza', 'deck'].map((tipo, i) => ({ id: 'k' + i, tipo, cuarto: 'jardin', apagada: tipo === 'asador' })) }, cat);
+  ok('4.7: la climatización y la terracita viajan en las visitas (con lo apagado)', v47.piezas.length === 7 && v47.piezas.find((p) => p.tipo === 'asador').apagada === true);
   const sl = sanear({ luz: 'noche', piezas: [{ id: 'abc1', tipo: 'aplique', cuarto: 'dormitorio', apagada: true }, { id: 'abc2', tipo: 'foco', cuarto: 'dormitorio', apagada: 'si' }] }, cat);
   ok('la iluminación de la visita viaja saneada', sl.luz === 'noche' && sl.piezas[0].apagada === true && !('apagada' in sl.piezas[1]) && !('luz' in sanear({ luz: '<b>' }, cat)));
   ok('basura total -> null', sanear(null) === null && sanear('x') === null && sanear([]) === null);

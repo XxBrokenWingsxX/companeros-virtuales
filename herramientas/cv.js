@@ -15,6 +15,7 @@ const comandos = {
   armar: 'Arma el instalador firmado en carpeta limpia y verifica el paquete final',
   'verificar-paquete': 'Revisa app.asar, firma, latest.yml y que la app abra desde el paquete',
   huecos: 'Busca huecos/zonas transparentes en los 9 compas (dibuja caras ocultas y compara); --fotos guarda hojas',
+  sonidos: 'Muestras WAV de los soniditos de cada compa (tiernos y de siempre), con el mismo código de la app',
   capturas: 'Capturas de accesorios en los 9 compas (y otras pruebas con foto)',
   preparar: 'Deja publicar/X.Y.Z/ listo (pedazos, sha256, blockmap, latest.yml, notas)',
   pr: 'Crea la rama, el PR con atribución, asigna a David y pide su review',

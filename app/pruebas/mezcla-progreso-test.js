@@ -76,7 +76,13 @@ const colores = mezclar(vida(100, [lecho({ x: 2 })]), vida(100, [lecho({ sabana:
 ok('4.6: mover la cama en un lado no borra el color elegido en el otro', colores.x === 2 && colores.sabana === 'rosa', JSON.stringify(colores));
 const rec = vida(100, [pz('a'), pz('g', { tipo: 'camagrande' })]);
 const a450 = atender(rec, { t: 'progreso-sync', vida: vida(100, [pz('a')]), sabe: 450 });
-ok('4.6: a un cel 4.5 no le llegan los muebles de recámara (la PC los conserva)', a450.respuesta.vida.casa.piezas.length === 1 && a450.vidaNueva.casa.piezas.length === 2 && SABE === 460);
+ok('4.6: a un cel 4.5 no le llegan los muebles de recámara (la PC los conserva)', a450.respuesta.vida.casa.piezas.length === 1 && a450.vidaNueva.casa.piezas.length === 2);
+// 4.7: climatización y terracita
+const ter = vida(100, [pz('a'), pz('v', { tipo: 'ventiladorTecho' }), pz('m', { tipo: 'minisplit' }), pz('s', { tipo: 'asador', apagada: true })]);
+const a460 = atender(ter, { t: 'progreso-sync', vida: vida(100, [pz('a')]), sabe: 460 });
+ok('4.7: a un cel 4.6 no le llegan ventiladores ni asador (la PC los conserva)', a460.respuesta.vida.casa.piezas.length === 1 && a460.vidaNueva.casa.piezas.length === 4);
+const a470 = atender(ter, { t: 'progreso-sync', vida: vida(100, [pz('a')]), sabe: SABE }).respuesta.vida.casa.piezas;
+ok('4.7: a un cel actualizado sí, con el asador apagado', SABE === 470 && a470.length === 4 && a470.find((p) => p.id === 's').apagada === true);
 
 // no se modifican los originales y es estable
 const A = vida(130, [pz('a')]), snapshot = JSON.stringify(A);
