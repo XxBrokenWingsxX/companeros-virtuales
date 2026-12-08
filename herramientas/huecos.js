@@ -63,7 +63,7 @@ window.listo = true;
   await new Promise((r) => srv.listen(0, r)); const url = `http://127.0.0.1:${srv.address().port}/__pagina`;
   const br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const pg = await br.newPage(); pg.on('pageerror', (e) => console.log('ERROR página:', e.message)); await pg.goto(url); await pg.waitForFunction('window.listo', null, { timeout: 30000 });
-  const KINDS = ['capi', 'capi-escaneo-viejo', 'capi-escaneo-nuevo', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'murloc', 'serpi'].filter((k) => !SOLO.length || SOLO.includes(k));
+  const KINDS = ['capi', 'capi-escaneo-viejo', 'capi-escaneo-nuevo', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'murloc', 'serpi', 'mailo'].filter((k) => !SOLO.length || SOLO.includes(k));
   const ang = []; for (let i = 0; i < 8; i++) ang.push([i * Math.PI / 4, 0.22]); ang.push([0.5, 1.0], [3.6, -0.6]);
   let mal = 0; const filas = [];
   for (const k of KINDS) {

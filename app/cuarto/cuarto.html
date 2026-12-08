@@ -18,6 +18,17 @@
     <nav id="cuartos" aria-label="Cuartos de la casa"></nav>
     <div id="letrero" class="oculto"></div>
     <div id="menu-puerta" class="oculto" role="dialog" aria-label="Desplazarte a…"></div>
+    <div id="camara" class="oculto" role="group" aria-label="Cámara">
+      <button data-cam="izq" title="Girar a la izquierda (o arrastra con el botón derecho)">↺</button>
+      <button data-cam="arriba" title="Mover hacia el fondo (o arrastra el fondo)">▲</button>
+      <button data-cam="der" title="Girar a la derecha">↻</button>
+      <button data-cam="oeste" title="Mover a la izquierda">◀</button>
+      <button data-cam="reset" title="Restablecer la vista">⌂</button>
+      <button data-cam="este" title="Mover a la derecha">▶</button>
+      <button data-cam="menos" title="Alejar (o la rueda del ratón)">−</button>
+      <button data-cam="abajo" title="Mover hacia el frente">▼</button>
+      <button data-cam="mas" title="Acercar (o la rueda del ratón)">+</button>
+    </div>
     <div id="herramientas" class="oculto">
       <span id="sel-nombre"></span>
       <button id="btn-izq" title="Girar 45° a la izquierda">↺</button>
@@ -26,6 +37,9 @@
       <button id="btn-mas" title="Más grande">➕</button>
       <button id="btn-sube" class="oculto" title="Subir">⬆️</button>
       <button id="btn-baja" class="oculto" title="Bajar">⬇️</button>
+      <button id="btn-luz" class="oculto" title="Apagar o encender esta luz"></button>
+      <select id="sel-sabana" class="oculto" aria-label="Color de las sábanas"></select>
+      <select id="sel-almohada" class="oculto" aria-label="Color de las almohadas"></select>
       <button id="btn-guardar" title="Mandar al baúl">📦 Guardar</button>
       <button id="btn-vender" title="Vender a la mitad de su precio">💰 Vender</button>
     </div>
@@ -57,6 +71,7 @@
     <section id="p-estilo" class="oculto"></section>
     <section id="p-galletas" class="oculto"></section>
   </aside>
+  <script src="../renderer/species.js"></script>
   <script type="module" src="cuarto.js"></script>
 </body>
 </html>

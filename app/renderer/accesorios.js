@@ -121,8 +121,18 @@ function radioEn(model, y, cx, cz, banda, pct = .9) {
 }
 
 // los gorros grandes reemplazan el casco/boina propio; lo chiquito (moño, flor, corazón, corona) y los lentes se llevan con él puesto
-export const QUITA_CASCO = new Set(['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera']);
-export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera', 'orejitasGato']);
+export const QUITA_CASCO = new Set(['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera', 'sombreroJardinero']);
+export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera', 'orejitasGato', 'sombreroJardinero']);
+
+// palo de las herramientas del huerto, junto al compa; k = su tamaño
+function mango(g, { cuerpo }) {
+  const ancho = cuerpo.max.x - cuerpo.min.x, alto = cuerpo.max.y - cuerpo.min.y, k = Math.max(alto, ancho * .6), palo = k * .55;
+  g.add(mesh(new THREE.CylinderGeometry(k * .03, k * .03, k * .95, 6), mat(0x9a6a3f)));
+  g.children[0].position.y = palo - k * .475;
+  g.position.set(cuerpo.max.x - k * .04, cuerpo.min.y + k * .4, cuerpo.max.z * .5);
+  g.rotation.z = -.18;
+  return { k, palo };
+}
 
 const FABRICAS = {
   // gorrito tejido con pompón
@@ -377,6 +387,61 @@ const FABRICAS = {
     }
     g.position.set(cx, top - r * .62, cz);
   },
+  // 🥿 Pantuflas esponjosas asomando por delante, pegadas a la panza de abajo (sin hundirse en ella)
+  pantuflas(g, { cuerpo, model, kind }) {
+    const ch = cuerpo.max.y - cuerpo.min.y, cw = cuerpo.max.x - cuerpo.min.x, cx = (cuerpo.min.x + cuerpo.max.x) / 2;
+    const r = kind === 'serpi' ? .16 : Math.max(Math.min(cw, ch) * .14, cw * .1);
+    const lana = mat(0x9b7bd8, { roughness: 1 }), peluche = mat(0xfdf6ff, { roughness: 1 });
+    const frente = piel(model);
+    for (const s of [-1, 1]) {
+      let x = cx + s * r * 1.35;
+      // hasta dónde llega el cuerpo al ras del piso, a lo ancho de la pantufla
+      let z = -Infinity;
+      for (const dx of [-r * .7, 0, r * .7]) for (const dy of [.15, .6, 1.1]) {
+        const h = frente(new THREE.Vector3(x + dx, cuerpo.min.y + r * dy, cuerpo.max.z + 1), new THREE.Vector3(0, 0, -1));
+        if (h) z = Math.max(z, h.z);
+      }
+      if (z === -Infinity) z = (cuerpo.min.z + cuerpo.max.z) / 2;
+      if (kind === 'serpi') { x = s * (.31 + r * .55); z = .6; }   // sin patitas: una a cada lado de la cabeza
+      if (kind === 'tibu') {   // acostado: delante quedarían en la punta de la nariz
+        z = cuerpo.min.z + (cuerpo.max.z - cuerpo.min.z) * .66;
+        const h = frente(new THREE.Vector3(s * cw, cuerpo.min.y + ch * .22, z), new THREE.Vector3(-s, 0, 0));
+        x = h && Math.abs(h.x) < cw * .3 ? h.x + s * r * .6 : cx + s * cw * .22;
+      }
+      const p = new THREE.Group(); p.position.set(x, cuerpo.min.y, z + r * .45); p.rotation.y = s * .18; g.add(p);
+      const suela = mesh(new THREE.SphereGeometry(r, 10, 6), lana); suela.scale.set(.95, .45, 1.35); p.add(at(suela, 0, r * .42, 0));
+      const punta = mesh(new THREE.SphereGeometry(r * .8, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lana); punta.scale.set(1.05, .9, 1); p.add(at(punta, 0, r * .55, r * .35));
+      const borde = mesh(new THREE.TorusGeometry(r * .66, r * .2, 5, 12), peluche); borde.rotation.x = Math.PI / 2 - .35; p.add(at(borde, 0, r * .8, -r * .25));
+      p.add(at(mesh(new THREE.IcosahedronGeometry(r * .3, 0), peluche), 0, r * 1.3, r * .55));
+    }
+  },
+  // 🥋 Bata: se mide la "piel" del compa con rayos y se cose por fuera, con cuello en V para que se vea la carita
+  bata(g, o) { bata(g, o); },
+  // 👒 Sombrero de jardinero: ala ancha caída, cinta verde y una margarita
+  sombreroJardinero(g, { W, cx, cz, top, kind }) {
+    const r = W * .34;
+    const lona = mat(0xcdb98a, { roughness: 1, side: THREE.DoubleSide }), verde = mat(0x4f8a46, { roughness: 1 });
+    const ala = mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.85, r * .28, 14, 1, true), lona); g.add(at(ala, 0, r * .05, 0));
+    g.add(at(mesh(new THREE.CylinderGeometry(r * .82, r * 1.05, r * .7, 12), lona), 0, r * .53, 0));
+    g.add(at(mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.07, r * .22, 12, 1, true), verde), 0, r * .3, 0));
+    const flor = new THREE.Group(); flor.position.set(r * .55, r * .34, r * .9); flor.rotation.y = .55; g.add(flor);
+    for (let i = 0; i < 6; i++) flor.add(at(mesh(new THREE.IcosahedronGeometry(r * .13, 0), mat(0xffffff)), Math.cos(i * 1.047) * r * .18, Math.sin(i * 1.047) * r * .18, 0));
+    flor.add(at(mesh(new THREE.IcosahedronGeometry(r * .12, 0), mat(0xffc93c)), 0, 0, r * .08));
+    // la altura de Calabaza y Balli la marcan el rabito y la aletita: ahí el sombrero se encaja más para no flotar
+    g.position.set(cx, top - r * (kind === 'cala' || kind === 'bolita' ? .55 : .2), cz); g.rotation.x = -.08;
+  },
+  // 4.8: herramientas del huerto, en la mano (no se eligen: salen solas mientras trabajan). El giro es desde la empuñadura.
+  azada(g, medidas) {
+    const { k, palo } = mango(g, medidas);
+    const fierro = mat(0x8f9aa6, { metalness: .4, roughness: .4 });
+    g.add(at(mesh(new THREE.BoxGeometry(k * .07, k * .05, k * .05), fierro), -k * .02, palo, 0));
+    g.add(at(mesh(new THREE.BoxGeometry(k * .04, k * .2, k * .16), fierro), -k * .07, palo - k * .08, 0));
+  },
+  trinche(g, medidas) {
+    const { k, palo } = mango(g, medidas), fierro = mat(0x8f9aa6, { metalness: .4, roughness: .4 });
+    g.add(at(mesh(new THREE.BoxGeometry(k * .3, k * .05, k * .05), fierro), 0, palo, 0));
+    for (const x of [-.12, 0, .12]) g.add(at(mesh(new THREE.ConeGeometry(k * .028, k * .24, 4), fierro), x * k, palo + k * .13, 0));
+  },
 };
 
 FABRICAS.bufandaGruesa = FABRICAS.bufanda;
@@ -402,6 +467,141 @@ function lentesBase(g, W, ojos, sepOjos, color, oscuros) {
   }
   const puente = mesh(new THREE.BoxGeometry(sep * 2 - r * 2, r * .14, r * .14), marco); g.add(puente);
   g.position.set(ojos.x, ojos.y, ojos.z + r * .5);
+}
+
+// ---------- la "piel" del compa: dónde pega un rayo (todo en coordenadas del modelo) ----------
+function piel(model) {
+  model.updateMatrixWorld(true);
+  const mallas = [], ray = new THREE.Raycaster(), inv = model.matrixWorld.clone().invert();
+  (function junta(o) { if (!o.visible || o.name.startsWith('acc-')) return; if (o.isMesh) mallas.push(o); o.children.forEach(junta); })(model);
+  return (desde, hacia) => {
+    const a = desde.clone().applyMatrix4(model.matrixWorld), d = desde.clone().add(hacia).applyMatrix4(model.matrixWorld).sub(a).normalize();
+    ray.set(a, d);
+    return ray.intersectObjects(mallas, false)[0]?.point.applyMatrix4(inv) || null;
+  };
+}
+
+// De dónde a dónde llega la bata en cada compa de pie (fracción de la altura: abajo, arriba).
+const BATA = {
+  capi: [.1, .5], murloc: [.08, .42], flan: [.08, .45], zana: [.12, .5], cala: [.06, .36], bolita: [.08, .4],
+  capiScan: [.1, .5], capiScan2: [.1, .5],
+};
+// Los acostados la llevan a lo largo (eje z, en medidas del modelo: de la cola al cuello)
+const BATA_ACOSTADA = { tibu: [-1.18, .8], serpi: [-.42, .45] };
+
+// se mide con el compa en reposo: si no, la respiración o la S de Serpi quedarían cosidas en la tela
+function enReposo(rig, fn) {
+  const partes = [rig?.b, ...(rig?.segs || [])].filter(Boolean);
+  const antes = partes.map((o) => [o, o.position.clone(), o.rotation.clone()]);
+  for (const o of partes) { o.rotation.set(0, 0, 0); o.position.x = 0; if (o === rig.b) o.position.y = 0; }
+  fn();
+  for (const [o, p, r] of antes) { o.position.copy(p); o.rotation.copy(r); }
+}
+
+// radio de la "piel" alrededor de un eje, cosido por fuera: devuelve punto(ángulo, k) con k de 0 (dobladillo) a 1 (cuello)
+function forro({ cuerpo, ojos, model, kind }) {
+  // Guevito: la clara es su cuerpo, así que la bata se le echa encima y el cuello abraza la yema
+  if (kind === 'yemita') return (a, k) => {
+    const f = -.3 + k * 1.28;
+    return new THREE.Vector3(Math.sin(a) * 1.53 * Math.cos(f), .36 + .46 * Math.sin(f), .15 * k + Math.cos(a) * 1.43 * Math.cos(f));
+  };
+  const acostado = !!BATA_ACOSTADA[kind];
+  const alto = cuerpo.max.y - cuerpo.min.y;
+  const [f0, f1] = BATA[kind] || [.1, .5];
+  let [t0, t1] = BATA_ACOSTADA[kind] || [cuerpo.min.y + alto * f0, cuerpo.min.y + alto * f1];
+  if (!acostado && ojos) t1 = Math.min(t1, ojos.y - alto * .07);   // nunca sobre los ojos
+  const cx = (cuerpo.min.x + cuerpo.max.x) / 2;
+  const toca = piel(model);
+  let centro = (cuerpo.min.z + cuerpo.max.z) / 2;
+  if (acostado) {   // el eje va por dentro del cuerpo, a media altura de ese tramo
+    const z = (t0 + t1) / 2, a = toca(new THREE.Vector3(cx, cuerpo.max.y + 1, z), new THREE.Vector3(0, -1, 0)), b = toca(new THREE.Vector3(cx, cuerpo.min.y - 1, z), new THREE.Vector3(0, 1, 0));
+    centro = a && b ? (a.y + b.y) / 2 : (cuerpo.min.y + cuerpo.max.y) / 2;
+  }
+  const lejos = cuerpo.getSize(new THREE.Vector3()).length();
+  const N = 32, M = 8;
+  const hacia = (a) => (acostado ? new THREE.Vector3(Math.sin(a), Math.cos(a), 0) : new THREE.Vector3(Math.sin(a), 0, Math.cos(a)));
+  const eleje = (t) => (acostado ? new THREE.Vector3(cx, centro, t) : new THREE.Vector3(cx, t, centro));
+  const crudo = [];
+  for (let j = 0; j <= M; j++) {
+    const t = t0 + (t1 - t0) * j / M, fila = [];
+    for (let i = 0; i < N; i++) {
+      const d = hacia(i / N * Math.PI * 2), h = toca(eleje(t).addScaledVector(d, lejos), d.clone().negate());
+      fila.push(h ? h.sub(eleje(t)).dot(d) : 0);
+    }
+    // lo muy salido (cola, aletas, orejas, lo que traen en las manos) no ensancha la bata: sale por encima de la tela
+    const hay = fila.filter((x) => x > 0).sort((a, b) => a - b), medio = hay.length ? hay[Math.floor(hay.length * .75)] : alto * .3;
+    crudo.push(fila.map((x) => (x > 0 ? Math.min(x, medio * 1.12) : medio)));
+  }
+  const holgura = kind === 'serpi' ? .045 : lejos * .012;   // Serpi es delgadita: bata esponjosa para que se note
+  const radio = (i, j) => {
+    let r = 0;
+    for (const di of [-1, 0, 1]) r = Math.max(r, crudo[j][(i + di + N) % N]);   // el mayor de sus vecinos: nada asoma entre costuras
+    return r + holgura + (1 - j / M) * holgura;                                  // un poquito acampanada abajo
+  };
+  return (a, k) => {
+    const u = ((a / (Math.PI * 2)) % 1 + 1) % 1 * N, i = Math.floor(u), f = u - i, j = Math.round(k * M);
+    const p = eleje(t0 + (t1 - t0) * k).addScaledVector(hacia(a), radio(i % N, j) * (1 - f) + radio((i + 1) % N, j) * f);
+    p.y = Math.max(p.y, cuerpo.min.y + .01);   // sin enterrarse en el piso
+    return p;
+  };
+}
+
+function bata(g, ref) {
+  const { cuerpo, model, kind } = ref;
+  const rig = model.userData.rig;
+  enReposo(rig, () => {
+    const punto = forro(ref);
+    const acostado = !!BATA_ACOSTADA[kind], huevo = kind === 'yemita';
+    // abertura (ángulo 0 = frente; en los acostados = lomo, para que se vea desde fuera): en V hacia el cuello
+    const abre = huevo ? (k) => .12 + k * .55 : acostado ? (k) => .08 + Math.max(0, k - .4) * 2 : (k) => .06 + Math.max(0, k - .4) * 1.5;
+    const M = 8, S = 36, pos = [], ind = [];
+    const orilla = (k, s, n) => punto(abre(k) + (Math.PI * 2 - abre(k) * 2) * s / n, k);
+    for (let j = 0; j <= M; j++) for (let s = 0; s <= S; s++) pos.push(...orilla(j / M, s, S).toArray());
+    for (let j = 0; j < M; j++) for (let s = 0; s < S; s++) {
+      const a = j * (S + 1) + s, b = a + S + 1;
+      ind.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ind); geo.computeVertexNormals();
+    const tela = mat(0x6fb7d9, { roughness: 1, side: THREE.DoubleSide }), vivo = mat(0xfdf6e8, { roughness: 1 }), cinto = mat(0x2f6a94, { roughness: 1 });
+    g.add(mesh(geo, tela));
+    const grueso = kind === 'serpi' ? .022 : cuerpo.getSize(new THREE.Vector3()).length() * .012;
+    const gordo = kind === 'tibu' ? 1.25 : acostado || huevo ? 2 : 1;   // en Guevito y Serpi, solapas y cuello gorditos para que se lea «bata»
+    const cordon = (puntos, m, r) => g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), puntos.length * 2, r, 6), m));
+    for (const lado of [1, -1]) cordon(Array.from({ length: M + 1 }, (_, j) => punto(lado * abre(j / M), j / M)), vivo, grueso * gordo);   // solapas
+    cordon(Array.from({ length: 33 }, (_, s) => orilla(1, s, 32)), vivo, grueso * gordo * 1.4);                                           // cuello
+    cordon(Array.from({ length: 33 }, (_, s) => orilla(0, s, 32)), vivo, grueso);                                                         // dobladillo
+    const k = .4;
+    cordon(Array.from({ length: 33 }, (_, s) => (huevo ? orilla(k, s, 32) : punto(s / 32 * Math.PI * 2, k))), cinto, grueso * 1.6);
+    // nudo y sus dos puntas: al frente; en los acostados, del lado que mira a la cámara; en Guevito, a un lado de la V
+    const angulo = acostado ? -1.35 : huevo ? -abre(k) - .1 : 0;
+    const n = punto(angulo, k);
+    n.addScaledVector(new THREE.Vector3(Math.sin(angulo), 0, acostado ? 0 : Math.cos(angulo)), grueso * 1.5);
+    const pieza = (geometria, x, y, giro = 0) => g.add(mesh(geometria.rotateZ(giro).translate(n.x + x, n.y + y, n.z), cinto));   // todo en los vértices (Serpi los mueve)
+    pieza(new THREE.IcosahedronGeometry(grueso * 2.8, 0), 0, 0);
+    const largo = Math.min(grueso * 8, (n.y - cuerpo.min.y) * 1.2);
+    for (const x of [-1.8, 1.8]) pieza(new THREE.BoxGeometry(grueso * 2, largo, grueso * 1.4), x * grueso, -largo / 2, x * .1);
+    // Tibu: mangas en sus aletas
+    if (kind === 'tibu') for (const s of [-1, 1]) {
+      const manga = new THREE.Group(); manga.position.set(s * .8, .53, .45); manga.rotation.z = s; manga.scale.z = 1.45; g.add(manga);
+      manga.add(mesh(new THREE.CylinderGeometry(.2, .2, .34, 10, 1, true), tela));
+      const puno = mesh(new THREE.TorusGeometry(.2, .05, 6, 14), vivo); puno.rotation.x = Math.PI / 2; manga.add(at(puno, 0, -.17, 0));
+    }
+  });
+  // Serpi repta: cada punto de la tela sigue al tramo de cuerpo que cubre
+  if (kind === 'serpi' && rig?.segs) g.userData.reptar = (segs) => {
+    const cola = segs.length - 1;   // el último es la cabeza
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position, base = o.userData.base ||= p.array.slice();
+      for (let i = 0; i < p.count; i++) {
+        let a = 0; while (a < cola - 2 && segs[a + 1].position.z < base[i * 3 + 2]) a++;
+        const f = Math.max(0, Math.min(1, (base[i * 3 + 2] - segs[a].position.z) / (segs[a + 1].position.z - segs[a].position.z)));
+        p.array[i * 3] = base[i * 3] + segs[a].position.x * (1 - f) + segs[a + 1].position.x * f;
+      }
+      p.needsUpdate = true;
+    });
+  };
 }
 
 // ---------- referencias del modelo ----------

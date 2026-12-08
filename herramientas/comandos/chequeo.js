@@ -124,6 +124,15 @@ module.exports = async (o) => {
   for (const [k, v] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) if (!/^\d/.test(v)) avi('package', `${k}@${v} no está fijada a una versión exacta`);
   L.bien('v' + pkg.version);
 
+  // 7. Novedades: la ventanita "¿Qué hay de nuevo?" debe tener la versión actual y nada secreto
+  L.paso('Novedades');
+  try {
+    const nov = L.leerJson(path.join(raiz, 'novedades.json'));
+    if (!nov[pkg.version]?.cambios?.length) err('novedades', `novedades.json no tiene la versión ${pkg.version} → cv novedades ${pkg.version} --titulo "..." --notas-archivo notas.txt`);
+    if (require('./novedades').SECRETO.test(JSON.stringify(nov))) err('novedades', 'novedades.json menciona algo secreto');
+    L.bien(Object.keys(nov).length + ' versiones');
+  } catch (e) { err('novedades', 'No pude leer novedades.json: ' + e.message); }
+
   L.log(`\n${((Date.now() - t0) / 1000).toFixed(1)} s`);
   for (const [c, m] of avisos) L.log(`  ⚠ [${c}] ${m}`);
   for (const [c, m] of errores) L.mal(`[${c}] ${m}`);

@@ -23,11 +23,25 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #cuartos { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 60%; }
 #cuartos button { background: rgba(255, 255, 255, .92); box-shadow: 0 4px 14px rgba(90, 50, 60, .12); }
 #cuartos button.actual { background: var(--rosa); color: white; }
+#camara { position: absolute; right: 12px; top: 12px; display: grid; grid-template-columns: repeat(3, 26px); gap: 3px; opacity: .55; }
+#camara:hover, #camara:focus-within { opacity: 1; }
+#camara button { padding: 0; height: 26px; border-radius: 8px; }
 #letrero { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); background: rgba(255, 255, 255, .95); border-radius: 16px; padding: 10px 16px; box-shadow: 0 6px 20px rgba(90, 50, 60, .12); display: flex; gap: 10px; align-items: center; max-width: 90%; }
 #menu-puerta { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(58, 46, 57, .3); }
 #menu-puerta .caja { position: relative; background: var(--panel); border-radius: 20px; padding: 14px 16px 12px; box-shadow: 0 10px 34px rgba(60, 30, 40, .3); width: min(430px, 92%); }
 #menu-puerta h2 { margin: 0 0 10px; font-size: 17px; color: var(--tinta); text-transform: none; letter-spacing: 0; }
+#menu-puerta .caja { max-height: 94%; overflow-y: auto; } #menu-puerta .fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
 #menu-puerta .cerrar { position: absolute; right: 10px; top: 10px; padding: 2px 9px; }
+/* 4.6: clóset (a un lado, para ver cómo se abre) y menú de cada compa */
+#menu-puerta.lado { justify-content: flex-end; background: transparent; padding-right: 10px; }
+#menu-puerta.lado .caja { width: min(360px, 94%); }
+#menu-puerta .lista.ropero { grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+#menu-puerta .ropero img { width: 92px; height: 92px; margin: -8px 0; } #menu-puerta .ropero span { font-size: 12px; }
+#menu-puerta .elegido { outline: 3px solid var(--rosa); }
+#herramientas select { max-width: 190px; }
+#compa-nombre, #herramientas select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--borde); background: white; color: var(--tinta); }
+#lienzo-fondo { display: block; width: 100%; aspect-ratio: 4 / 3; border: 2px solid var(--borde); border-radius: 12px; touch-action: none; cursor: crosshair; }
+#menu-puerta .color { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--borde); }
 #menu-puerta .lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #menu-puerta .lugar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; background: var(--tarjeta); }
 #menu-puerta .lugar:hover { outline: 2px solid var(--rosa); }
@@ -65,7 +79,7 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
   button.primario, #pestanas button.activa, #chips button.activa, #cuartos button.actual { background: var(--rosa); color: white; }
   #cuartos button { background: rgba(47, 39, 51, .92); } #cuartos button.actual { background: var(--rosa); }
   #letrero, #herramientas { background: #2F2733; } #ayuda { background: rgba(47, 39, 51, .8); }
-  .fila select { background: #3D3245; color: var(--tinta); }
+  .fila select, #compa-nombre, #herramientas select { background: #3D3245; color: var(--tinta); }
   #escena { background: linear-gradient(#2B2233, #1F1925); }
 }
 

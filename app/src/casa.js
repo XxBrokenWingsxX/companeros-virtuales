@@ -2,10 +2,14 @@
 // Todo vive en vida.casa. Este módulo no toca Electron: recibe la vida y una función para guardar.
 const fs = require('fs');
 const path = require('path');
+const { MAX_IMAGENES, fondoDe } = require('./fondos');
 
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cuarto', 'catalogo.json'), 'utf8'));
 const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
 const MAX_POR_CUARTO = 60, MAX_TOTAL = 150;
+// 4.8: los compas cosechan, resiembran y hornean solos (ajuste casa.galletasAuto). Entregan la mitad (se comen lo demás), sin tope:
+// rinde según las parcelas y el horno que tengas. Esperan un ratito por si quieres recogerlo tú y su horneado te cede el horno.
+const GRACIA_AUTO = 10 * 60000, PAUSA_AUTO = 60000, PAUSA_AVISO = 30 * 60000;   // el aviso va aparte para no llenarte de globitos
 // dónde estaban los setos fijos del jardín (3.15 y antes), para mudarlos a piezas sueltas con la misma posición
 function setosDeAntes(puerta) {
   const pf = puerta?.lado === 'fondo' ? puerta.x : null, pi = puerta?.lado === 'izq' ? puerta.z : null, r = [];
@@ -13,6 +17,18 @@ function setosDeAntes(puerta) {
   for (let x = -4.65; x < 4.8; x += 0.85) if (pf === null || Math.abs(x - pf) > 1.0) r.push({ x: Math.round(x * 100) / 100, z: -3.45, esc: esc(0.42 + (Math.round(x * 10) % 3) * 0.05) });
   for (const z of [-2.4, -0.3, 1.9, 3.1]) if (pi === null || Math.abs(z - pi) > 1.1) r.push({ x: -4.55, z, esc: esc(0.4) });
   return r;
+}
+// 4.5: el jardín es más hondo (CUARTOS.jardin.frente); el huerto vive en filas al frente, aparte de la decoración
+const frenteDe = (cuarto) => CUARTOS[cuarto]?.frente || 3.5;
+const HUERTO = [4.5, 6.1].flatMap((z) => [0, 1, 2, 3, 4, 5].map((i) => ({ x: +(-3.875 + i * 1.55).toFixed(3), z })));
+// lugar libre del jardín: las parcelas en el huerto; lo demás en la zona de siempre, lo más al centro que se pueda
+function huecoJardin(piezas, tipo) {
+  const d = PIEZAS[tipo];
+  const libre = ({ x, z }) => !piezas.some((o) => { const q = PIEZAS[o.tipo], e = o.esc || 1; return o.cuarto === 'jardin' && q && !q.pared && Math.abs(x - o.x) < (d.ancho + q.ancho * e) / 2 && Math.abs(z - o.z) < (d.fondo + q.fondo * e) / 2; });
+  if (tipo === 'parcela') return HUERTO.find(libre);
+  const sitios = [], mx = 4.9 - d.ancho / 2;
+  for (let z = d.fondo / 2 - 3.4; z <= 3.5 - d.fondo / 2; z += 0.25) for (let x = -mx; x <= mx; x += 0.25) sitios.push({ x: +x.toFixed(2), z: +z.toFixed(2) });
+  return sitios.sort((a, b) => Math.hypot(a.x, a.z - 0.8) - Math.hypot(b.x, b.z - 0.8)).find(libre);
 }
 // 3.3: todo lo que se GANA vale el doble (los precios no cambian); los topes en galletas también se duplican
 const REGALO_315 = 450;
@@ -76,13 +92,58 @@ function puertaLibre(c, cuarto) {
   for (const x of [PUERTA_X0, -2.2, 0.6, -4.1, 4.1]) if (!ocupa.some(([a, b]) => x + PUERTA_MITAD > a && x - PUERTA_MITAD < b)) return { lado: 'fondo', x };
   return { lado: 'fondo', x: PUERTA_X0 };
 }
-// la ventana (3.11): una por cuarto, con varios diseños; se acomoda en la pared lateral (z) o en la del fondo (x)
+// las ventanas (3.11; 4.3: varias por cuarto): cada una con diseño, ancho (w) y cortinas; van en la pared lateral (z) o en la del fondo (x)
 const VENTANA0 = { estilo: 'clasica', lado: 'izq', a: -0.6 };
-const limVentana = (lado, estilo) => (lado === 'izq' ? 3.5 : 5) - (VENTANAS[estilo]?.ancho || 2) / 2 - 0.1;
+const MAX_VENTANAS = 6;
+const cortinaBase = (estilo) => (estilo === 'clasica' ? 'rosa' : 'ninguna');   // la clásica siempre trajo cortinas rosas
+// el ancho de la clásica ya cuenta sus cortinas; a las demás, ponérselas las ensancha
+const anchoVentana = (v) => (VENTANAS[v.estilo].ancho + (v.estilo !== 'clasica' && v.cortina !== 'ninguna' ? 0.7 : 0)) * v.w;
 function ventanaValida(v) {
-  const estilo = VENTANAS[v?.estilo] ? v.estilo : 'clasica', lado = v?.lado === 'fondo' ? 'fondo' : 'izq', lim = limVentana(lado, estilo);
+  const estilo = VENTANAS[v?.estilo] ? v.estilo : 'clasica', lado = v?.lado === 'fondo' ? 'fondo' : 'izq';
+  const w = +clamp(v?.w ?? 1, 0.7, 1.4).toFixed(2), cortina = CAT.cortinas[v?.cortina] ? v.cortina : cortinaBase(estilo);
+  const lim = (lado === 'izq' ? 3.5 : 5) - anchoVentana({ estilo, w, cortina }) / 2 - 0.1;
   const n = Number(v?.a); const a = Math.max(-lim, Math.min(lim, Number.isFinite(n) ? n : VENTANA0.a));
-  return { estilo, lado, a: +a.toFixed(2) };
+  return { estilo, lado, a: +a.toFixed(2), w, cortina, ...fondoDe(v) };
+}
+// al cambiar de diseño, quien traía las cortinas de fábrica se queda con las de fábrica del nuevo
+function ventanaCambiada(v, cambios) {
+  const n = { ...v, ...cambios };
+  if (cambios.estilo && cambios.cortina === undefined && v.cortina === cortinaBase(v.estilo)) delete n.cortina;
+  return ventanaValida(n);
+}
+// `ventana` es el espejo de la primera, como la entienden las versiones anteriores (celular o compu sin actualizar)
+function ventanaVieja(v) { const { estilo, lado, a } = ventanaValida({ estilo: v?.estilo, lado: v?.lado, a: v?.a }); return { estilo, lado, a }; }
+function espejoVentana(k) { if (k.ventanas[0]) k.ventana = ventanaVieja(k.ventanas[0]); else delete k.ventana; }
+function ventanasAlDia(k) {
+  if (!Array.isArray(k.ventanas)) k.ventanas = [ventanaValida(k.ventana)];
+  else {
+    k.ventanas = k.ventanas.slice(0, MAX_VENTANAS).map(ventanaValida);
+    const v = k.ventanas[0];
+    // si el espejo ya no coincide, una versión anterior movió la ventana
+    if (v && k.ventana && JSON.stringify(ventanaVieja(k.ventana)) !== JSON.stringify(ventanaVieja(v))) k.ventanas[0] = ventanaCambiada(v, ventanaVieja(k.ventana));
+  }
+  espejoVentana(k);
+}
+const pesoFondos = (c) => Object.values(c.cuartos).reduce((n, k) => n + (k.ventanas || []).reduce((m, v) => m + (v.img?.length || 0), 0), 0);
+// con qué se encimaría la ventana `v` (salvo la número `i`, que es ella misma); solo mira el ancho, no la altura
+function chocaVentana(c, cuarto, v, i) {
+  const k = c.cuartos[cuarto], medio = anchoVentana(v) / 2;
+  const toca = (centro, ancho) => v.a + medio > centro - ancho / 2 && v.a - medio < centro + ancho / 2;
+  if (k.puerta.lado === v.lado && toca(v.lado === 'izq' ? k.puerta.z : k.puerta.x, PUERTA_MITAD * 2)) return 'la puerta';
+  if (k.ventanas.some((o, j) => j !== i && o.lado === v.lado && toca(o.a, anchoVentana(o)))) return 'otra ventana';
+  if (c.piezas.some((p) => p.cuarto === cuarto && PIEZAS[p.tipo]?.pared && (p.lado === 'izq' ? 'izq' : 'fondo') === v.lado && toca(v.lado === 'izq' ? p.z : p.x, PIEZAS[p.tipo].ancho * (p.esc || 1)))) return 'algo colgado en la pared';
+  return null;
+}
+// 4.6: lo que la casita puede cambiarle a un compa (nombre, ropa, premio); `huecos` = lo elegible en cada parte
+function cambiosCompa(m, c, huecos) {
+  const r = {};
+  if (typeof c?.nombre === 'string' && c.nombre.trim()) r.nombre = c.nombre.trim().slice(0, 20);
+  for (const [k, lista] of Object.entries(huecos)) if (lista.includes(c?.[k])) r[k] = c[k];
+  if (['ninguno', 'corona', 'capita', 'alitas', 'aureola'].includes(c?.premio)) r.premio = c.premio;
+  // lo que se acaba de poner ya no cuenta como «quitado»
+  const puesta = [r.accesorio, r.cuerpo, r.pies, r.premio];
+  if (m.quitar?.some((x) => puesta.includes(x))) r.quitar = m.quitar.filter((x) => !puesta.includes(x));
+  return r;
 }
 function casaNueva() {
   return {
@@ -110,12 +171,29 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     for (const id of Object.keys(CUARTOS)) {
       c.cuartos[id] ||= cuartoNuevo(id);
       c.cuartos[id].puerta = c.cuartos[id].puerta ? puertaValida(c.cuartos[id].puerta) : puertaLibre(c, id);
-      c.cuartos[id].ventana = ventanaValida(c.cuartos[id].ventana);
+      ventanasAlDia(c.cuartos[id]);
     }
+    // tope de todas las imágenes juntas (al mezclar compu y celular se pueden juntar de más)
+    let peso = 0;
+    for (const k of Object.values(c.cuartos)) for (const v of k.ventanas || []) if (v.img && (peso += v.img.length) > MAX_IMAGENES) { delete v.img; v.fondo = 'ninguno'; }
     for (const p of c.piezas) if (PIEZAS[p.tipo]?.pared && p.lado !== 'izq') p.lado = 'fondo';
+    // iluminación a mano: solo se guarda lo que se sale de lo normal (día/noche forzado y lámparas apagadas)
+    if (c.luz !== 'dia' && c.luz !== 'noche') delete c.luz;
+    for (const p of c.piezas) if (p.apagada !== true) delete p.apagada;
     c.eco ||= casaNueva().eco;
     // 3.16.1: los setos fijos del jardín pasan a ser piezas «Arbusto» (seto:true) que se mueven o se quitan una por una; ajuste casa.arbustosFijos las oculta todas
     if (!c.setosMovibles) { c.setosMovibles = true; for (const q of setosDeAntes(c.cuartos.jardin?.puerta)) c.piezas.push({ id: id(), tipo: 'arbusto', cuarto: 'jardin', ...q, y: 0, rot: 0, sobre: null, seto: true }); }
+    // 4.3: la repisa con orquídea y la toalla del spa pasan a ser piezas (ids fijos: así no se duplican al mezclar compu y celular); ajuste casa.objetosSpa las oculta
+    if (!c.spaMovible) {
+      c.spaMovible = true;
+      for (const [i, tipo, x, y] of [['spa-orquidea', 'orquidea', -4, 2.15], ['spa-toalla', 'toallagancho', 4.55, 2.3]]) if (!pieza(c, i)) c.piezas.push({ id: i, tipo, cuarto: 'spa', x, y, z: 0, lado: 'fondo', rot: 0, esc: 1, sobre: null, spaFijo: true });
+    }
+    // 4.5: las parcelas se mudan al huerto nuevo (ahí no había nada); si alguien ya usa esa zona, no se toca nada
+    if (!c.jardinAmplio) {
+      c.jardinAmplio = true;
+      const suelo = c.piezas.filter((p) => p.cuarto === 'jardin' && !PIEZAS[p.tipo]?.pared);
+      if (!suelo.some((p) => p.z > 3.5)) suelo.filter((p) => p.tipo === 'parcela').slice(0, HUERTO.length).forEach((p, i) => Object.assign(p, HUERTO[i], { y: 0, rot: 0, sobre: null }));
+    }
     if (!c.eco.mudanza) { c.eco.mudanza = true; v.galletas = (v.galletas || 0) + 60; ganado(c, 'regalo de la 3.0', 60, true); }
     // 3.15: regalo de 450 galletas, UNA sola vez por instalación (la marca vive en vida.casa.eco, no se repite al actualizar)
     if (!c.eco.regalo315) { c.eco.regalo315 = true; v.galletas = (v.galletas || 0) + REGALO_315; ganado(c, 'regalo de la 3.15', REGALO_315, true); }
@@ -151,6 +229,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function colocarLibre(c, cuarto, tipo) {
     const d = PIEZAS[tipo], n = total(c, cuarto);
     if (d.pared) return { x: ((n % 3) - 1) * 2.5, y: d.alto, z: 0, lado: 'fondo' };
+    const hueco = cuarto === 'jardin' && huecoJardin(c.piezas, tipo);
+    if (hueco) return { ...hueco, y: 0 };
     return { x: ((n % 3) - 1) * 1.6, y: 0, z: (n % 2) ? 1 : -0.5 };
   }
   function comprar(tipo, cuarto) {
@@ -168,7 +248,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const d = PIEZAS[p.tipo], giro = Math.abs(Math.sin(p.rot || 0)) > 0.7071;
     const w = (giro && !d.pared ? d.fondo : d.ancho) * p.esc, f = (giro && !d.pared ? d.ancho : d.fondo) * p.esc;
     if (d.pared) { const lim = Math.max(0, (p.lado === 'izq' ? 3.5 : 5) - w / 2 - 0.1); return { mx: lim, mz: lim }; }
-    return { mx: Math.max(0, 5 - w / 2 - 0.1), mz: Math.max(0, 3.5 - f / 2 - 0.1) };
+    return { mx: Math.max(0, 5 - w / 2 - 0.1), mz: Math.max(0, 3.5 - f / 2 - 0.1), mf: Math.max(0, frenteDe(p.cuarto) - f / 2 - 0.1) };
   }
   function hijos(c, i) { return c.piezas.filter((p) => p.sobre === i); }
   function mover(i, cambios = {}) {
@@ -179,7 +259,11 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       if (!c.cuartos[cuarto_(cambios.cuarto)]?.abierto) return { error: 'Ese cuarto está cerrado.' };
       if (total(c, cambios.cuarto) >= MAX_POR_CUARTO) return { error: 'Ese cuarto ya está llenito 😅' };
       p.cuarto = cambios.cuarto; p.sobre = null;
+      if (!d.pared) p.z = Math.min(p.z, limites(p).mf);   // venía del fondo del jardín
     }
+    if (cambios.apagada === true) p.apagada = true; else if (cambios.apagada === false) delete p.apagada;
+    // 4.6: color de sábanas y almohadas ('' = como venía)
+    if (d.cama) for (const k of ['sabana', 'almohada']) if (cambios[k] === '') delete p[k]; else if (Object.hasOwn(CAT.colores, cambios[k] ?? '')) p[k] = cambios[k];
     if (cambios.esc !== undefined) p.esc = clamp(cambios.esc, 0.7, 1.4);
     if (cambios.rot !== undefined) p.rot = clamp(cambios.rot, -7, 7);
     if (d.pared) {
@@ -193,7 +277,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     } else {
       const l = limites(p);
       if (cambios.x !== undefined) p.x = clamp(cambios.x, -l.mx, l.mx);
-      if (cambios.z !== undefined) p.z = clamp(cambios.z, -l.mz, l.mz);
+      if (cambios.z !== undefined) p.z = clamp(cambios.z, -l.mz, l.mf);
       if (cambios.y !== undefined) p.y = clamp(cambios.y, 0, 3);
     }
     if (cambios.sobre !== undefined) p.sobre = cambios.sobre && pieza(c, cambios.sobre) && esApilable(d) && alturaSuperficie(PIEZAS[pieza(c, cambios.sobre).tipo]) && !pieza(c, cambios.sobre).sobre && cambios.sobre !== p.id ? cambios.sobre : null;
@@ -207,6 +291,12 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     guardar(); return { ok: true };
   }
   function cuarto_(x) { return x; }
+  // día o noche en la casita: 'auto' (según el reloj), 'dia' o 'noche'
+  function luz(modo) {
+    if (!['auto', 'dia', 'noche'].includes(modo)) return { error: 'Esa luz no existe.' };
+    const c = casa(); if (modo === 'auto') delete c.luz; else c.luz = modo;
+    guardar(); return { ok: true };
+  }
   // la puerta del cuarto: se arrastra por la pared del fondo o por la lateral
   function moverPuerta(cuarto, cambios = {}) {
     const c = casa(), k = c.cuartos[cuarto];
@@ -215,13 +305,47 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     k.puerta = puertaValida(lado === 'izq' ? { lado, z: cambios.z ?? k.puerta.z } : { lado, x: cambios.x ?? k.puerta.x });
     guardar(); return { ok: true };
   }
-  // la ventana del cuarto: cambia de diseño y se arrastra por la pared del fondo o por la lateral
+  // las ventanas del cuarto: { i, estilo|lado|a|w|cortina|fondo+img } cambia la número i; { agregar: diseño }, { quitar, i } y { deshacer }
+  const antesVentanas = {};   // para deshacer (solo mientras la app está abierta)
   function moverVentana(cuarto, cambios = {}) {
     const c = casa(), k = c.cuartos[cuarto];
     if (!k?.abierto) return { error: 'Ese cuarto está cerrado.' };
-    if (cambios.estilo !== undefined && !VENTANAS[cambios.estilo]) return { error: 'Esa ventana no existe.' };
-    k.ventana = ventanaValida({ ...k.ventana, ...cambios });
-    guardar(); return { ok: true };
+    const pila = (antesVentanas[cuarto] ||= []);
+    if (cambios.deshacer) {
+      if (!pila.length) return { error: 'No hay nada que deshacer.' };
+      const ahorita = k.ventanas; k.ventanas = JSON.parse(pila[pila.length - 1]);
+      if (pesoFondos(c) > MAX_IMAGENES) { k.ventanas = ahorita; return { error: 'Ya no caben esas imágenes: quita alguna primero 🖼️' }; }
+      pila.pop(); espejoVentana(k); guardar(); return { ok: true };
+    }
+    for (const e of [cambios.estilo, cambios.agregar]) if (e !== undefined && !VENTANAS[e]) return { error: 'Esa ventana no existe.' };
+    if (cambios.cortina !== undefined && !CAT.cortinas[cambios.cortina]) return { error: 'Esas cortinas no existen.' };
+    const antes = JSON.stringify(k.ventanas), editar = ajuste().ventanasEditables !== false, i = Number(cambios.i) || 0;
+    if (cambios.agregar !== undefined) {
+      if (k.ventanas.length >= MAX_VENTANAS) return { error: 'Ya hay muchas ventanas aquí 🪟' };
+      let nueva = null;
+      for (const lado of ['fondo', 'izq']) for (let a = -50; a <= 50 && !nueva; a++) {
+        const v = ventanaValida({ estilo: cambios.agregar, w: cambios.w, cortina: cambios.cortina, lado, a: a / 10 });
+        if (!chocaVentana(c, cuarto, v, -1)) nueva = v;
+      }
+      if (!nueva) return { error: 'No cabe otra ventana 😅 Haz las demás más angostas o mueve cosas de la pared.' };
+      k.ventanas.push(nueva);
+    } else if (cambios.quitar) {
+      if (!k.ventanas[i]) return { error: 'No encontré esa ventana.' };
+      k.ventanas.splice(i, 1);
+    } else {
+      const v = k.ventanas[i] || (i === 0 ? ventanaValida() : null);
+      if (!v) return { error: 'No encontré esa ventana.' };
+      const { estilo, lado, a, w, cortina, fondo, img } = cambios;
+      if (fondo !== undefined && !fondoDe({ fondo, img }).fondo) return { error: 'Ese fondo no sirve (imagen PNG, JPG o WebP chiquita).' };
+      if (img !== undefined && pesoFondos(c) - (v.img?.length || 0) + String(img).length > MAX_IMAGENES) return { error: 'Ya hay muchas imágenes en la casa: quita alguna primero 🖼️' };
+      const n = ventanaCambiada(v, JSON.parse(JSON.stringify({ estilo, lado, a, w, cortina, fondo, img })));   // sin los que no vienen
+      const seMueve = n.lado !== v.lado || n.a !== v.a || anchoVentana(n) !== anchoVentana(v);
+      const que = editar && seMueve && chocaVentana(c, cuarto, n, i);
+      if (que) return { error: `Ahí se encima con ${que} 🪟` };
+      k.ventanas[i] = n;
+    }
+    if (JSON.stringify(k.ventanas) !== antes) { pila.push(antes); if (pila.length > 20) pila.shift(); }
+    espejoVentana(k); guardar(); return { ok: true };
   }
   function soltarHijos(c, i) { for (const h of hijos(c, i)) { h.sobre = null; h.y = 0; } }
   function guardarEnBaul(i, si) {
@@ -243,7 +367,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     if (!p) return { error: 'No encontré ese mueble.' };
     if (p.cultivo) return { error: 'Primero cosecha esa parcela 🌱' };
     soltarHijos(c, i);
-    const n = p.seto ? 0 : Math.floor(PIEZAS[p.tipo].precio / 2);   // los setos de regalo no dan galletas (no se pueden «vender» para ganar)
+    const n = p.seto || p.spaFijo ? 0 : Math.floor(PIEZAS[p.tipo].precio / 2);   // los setos y cosas del spa de regalo no dan galletas (no se pueden «vender» para ganar)
     c.piezas.splice(c.piezas.indexOf(p), 1);
     ganado(c, 'venta de muebles', n); guardar(); return { ok: true, ganado: n };
   }
@@ -256,7 +380,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     e.racha = e.ultimoDia === diaTexto(ayer) ? e.racha + 1 : 1;
     e.ultimoDia = hoy; e.dia = hoy;
     e.hoy = { fuentes: {}, total: 0 }; e.topes = {}; e.pomodoros = 0;
-    const tiene = { horno: (p) => p.tipo === 'horno', parcela: (p) => p.tipo === 'parcela', spa: (p) => PIEZAS[p.tipo].funcion === 'spa' };
+    const tiene = { horno: (p) => p.tipo === 'horno', parcela: (p) => p.tipo === 'parcela', spa: (p) => PIEZAS[p.tipo]?.funcion === 'spa' };
     const azar = semilla(hoy), pool = MISIONES.filter((m) => !m.req || c.piezas.some((p) => p.cuarto && tiene[m.req](p))), sel = [];
     while (sel.length < 3) sel.push(pool.splice(Math.floor(azar() * pool.length), 1)[0]);
     e.misiones = sel.map(({ req, ...m }) => ({ ...m, n: 0, hecha: false }));
@@ -320,6 +444,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const c = casa(), e = c.eco, r = RECETAS[receta];
     if (!r) return { error: 'No conozco esa receta.' };
     if (!c.piezas.some((p) => p.tipo === 'horno' && p.cuarto)) return { error: 'Primero necesitas un horno en tu cocina 🥧' };
+    if (e.horno?.auto) { datos().galletas += RECETAS[e.horno.receta].costo; e.horno = null; }   // el horneado de los compas se hace a un lado
     if (e.horno) return { error: 'El horno ya está ocupado.' };
     if (!pagar(r.costo)) return faltan(r.costo);
     e.topes.horno = (e.topes.horno || 0) + 1;
@@ -330,7 +455,34 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const c = casa(), h = c.eco.horno;
     if (!h) return { error: 'No hay nada en el horno.' };
     if (ahora().getTime() < h.fin) return { error: 'Todavía se está horneando 🔥' };
-    ganado(c, 'cocina', h.premio); c.eco.horno = null; guardar(); return { ok: true, ganado: h.premio };
+    const n = h.auto ? deLosCompas(c, h.premio) : h.premio;
+    if (!h.auto) ganado(c, 'cocina', n);
+    c.eco.horno = null; guardar(); return { ok: true, ganado: n };
+  }
+  // ---------- 4.8: los compas trabajan solos ----------
+  const autoDeHoy = (e) => { const dia = ahora().getFullYear() + '-' + mmdd(ahora()); return e.auto?.dia === dia ? e.auto : { dia, n: 0 }; };
+  function deLosCompas(c, premio) { (c.eco.auto = autoDeHoy(c.eco)).n += premio; ganado(c, 'tus compas', premio); return premio; }
+  let ultimoAviso = 0;
+  function trabajarSolos(c, t) {
+    const e = c.eco, h = e.horno;
+    if (ajuste().galletasAuto === false || t - (autoDeHoy(e).ultimo?.t || 0) < PAUSA_AUTO) return false;
+    const horno = c.piezas.find((p) => p.tipo === 'horno' && p.cuarto);
+    const hecho = (que, pieza, texto) => {
+      (e.auto = autoDeHoy(e)).ultimo = { t, que, pieza };
+      if (texto && t - ultimoAviso >= PAUSA_AVISO) { ultimoAviso = t; avisar(texto, null, 'auto'); }
+      return true;
+    };
+    if (h?.auto && t >= h.fin) { const n = deLosCompas(c, h.premio); e.horno = null; return hecho('hornear', horno?.id, `¡horneamos galletas! te guardamos ${n} 🍪 (las otras... ñam)`); }
+    const p = c.piezas.find((q) => q.cuarto && q.cultivo && CULTIVOS[q.cultivo.tipo] && t >= q.cultivo.fin + GRACIA_AUTO);
+    if (p) {
+      const tipo = p.cultivo.tipo, d = CULTIVOS[tipo], n = deLosCompas(c, Math.floor(d.premio / 2));
+      p.cultivo = pagar(d.costo) ? { tipo, inicio: t, fin: t + d.minutos * 60000, regada: false, avisado: false } : null;
+      return hecho('cosechar', p.id, `¡cosechamos tu ${d.nombre.toLowerCase()} ${d.emoji}! te toca +${n} 🍪`);
+    }
+    const r = RECETAS.galletas;
+    if (h || !horno || !pagar(r.costo)) return false;
+    e.horno = { receta: 'galletas', inicio: t, fin: t + r.minutos * 60000, premio: Math.floor(r.premio / 2), auto: true, avisado: true };
+    return hecho('hornear', horno.id);
   }
   // revisa cada rato si ya regresó el compa de chamba
   function tick() {
@@ -345,6 +497,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     for (const p of c.piezas) if (p.cultivo && p.cuarto && !p.cultivo.avisado && t >= p.cultivo.fin) { p.cultivo.avisado = true; avisar(`¡${CULTIVOS[p.cultivo.tipo].emoji} ${CULTIVOS[p.cultivo.tipo].nombre} lista para cosechar en tu huerto!`); cambio = true; }
     if (e.spa && !e.spa.avisado && t >= e.spa.fin) { e.spa.avisado = true; avisar('¡salimos del spa súper relajados! ✨🫧'); cambio = true; }
     if (e.horno && !e.horno.avisado && t >= e.horno.fin) { e.horno.avisado = true; avisar(`¡${RECETAS[e.horno.receta].nombre} listo en el horno! ${RECETAS[e.horno.receta].emoji}`); cambio = true; }
+    if (trabajarSolos(c, t)) cambio = true;
     if (cambio) guardar();
     return cambio;
   }
@@ -388,7 +541,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function banar() {
     nuevoDia();
     const c = casa(), e = c.eco;
-    const tina = c.piezas.find((p) => p.cuarto && PIEZAS[p.tipo].funcion === 'spa');
+    const tina = c.piezas.find((p) => p.cuarto && PIEZAS[p.tipo]?.funcion === 'spa');
     if (!tina) return { error: 'Primero necesitas una tina o una saunita en el spa 🛁' };
     if (e.spa && ahora().getTime() < e.spa.fin) return { error: 'Ya se están dando su baño 🫧' };
     e.spa = { inicio: ahora().getTime(), fin: ahora().getTime() + SEG_SPA * 1000, cuarto: tina.cuarto, pieza: tina.id, avisado: false };
@@ -397,17 +550,32 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const textos = progreso(c, 'spa'); guardar(); return { ok: true, ganado: g, textos };
   }
 
+  // ---------- 4.6: menú de cada compa en la casita (los puntos van a vida.pets, como en el escritorio) ----------
+  const puntos = (pet, n) => { const v = datos(); const d = ((v.pets ||= {})[pet] ||= {}); d.xp = (d.xp || 0) + n; };
+  function darGalleta(pet) {
+    if (!pagar(1)) return faltan(1);
+    puntos(pet, 5); return { ok: true, textos: evento('comer').textos };
+  }
+  const mimos = {};   // tope por hora, como las caricias del escritorio
+  function mimar(pet) {
+    const hora = Math.floor(ahora().getTime() / 3600000);
+    if (mimos[pet]?.hora !== hora) mimos[pet] = { hora, n: 0 };
+    if (++mimos[pet].n <= 7) puntos(pet, 2);
+    return { ok: true, textos: evento('acariciar').textos };
+  }
+
   // ---------- lo que ve la ventana ----------
   function vista() {
     const c = casa(), e = c.eco;
     return {
-      cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas,
-      eco: { racha: e.racha, misiones: e.misiones, chamba: e.chamba, horno: e.horno, spa: e.spa && ahora().getTime() < e.spa.fin ? e.spa : null, hoy: e.hoy, topes: { minijuegos: e.topes.minijuego || 0, chambaPagado: e.topes.chambaPagado || 0, horneadas: e.topes.horno || 0, huerto: e.topes.huertoBruto || 0 } },
+      cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas.filter((p) => PIEZAS[p.tipo]), luz: c.luz || 'auto',
+      eco: { racha: e.racha, misiones: e.misiones, chamba: e.chamba, horno: e.horno, auto: autoDeHoy(e), spa: e.spa && ahora().getTime() < e.spa.fin ? e.spa : null, hoy: e.hoy, topes: { minijuegos: e.topes.minijuego || 0, chambaPagado: e.topes.chambaPagado || 0, horneadas: e.topes.horno || 0, huerto: e.topes.huertoBruto || 0 } },
       topeChamba: TOPE_CHAMBA, topeHuerto: TOPE_HUERTO,
+      deshacerVentanas: Object.keys(antesVentanas).filter((q) => antesVentanas[q].length),
       temporadas: Object.entries(TEMPORADAS).map(([id, t]) => ({ id, nombre: t.nombre, emoji: t.emoji, activa: enTemporada(id, ahora()), faltan: diasPara(id, ahora()) })),
     };
   }
-  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, catalogo: CAT };
+  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, luz, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, darGalleta, mimar, catalogo: CAT };
 }
 
-module.exports = { crearCasa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };
+module.exports = { crearCasa, cambiosCompa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };

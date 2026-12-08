@@ -15,7 +15,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   g.ver({ estado: 3, fg: { pid: juego.pid, nombre: 'HollowKnight', ruta: 'C:\\Juegos\\hk.exe' } }); await espera(1500);
   ok('detecta el juego', !!g.estado, JSON.stringify(g.info()));
   ok('anota antes de cambiar (modo-gaming.json)', fs.existsSync(g.archivo));
-  ok('ventana de mascotas escondida', !overlay.isVisible());
+  ok('ventana de mascotas escondida', !overlay.isVisible() || overlay.getOpacity() === 0);   // según ESTRATEGIA se esconde con hide() o con opacidad 0
   const c1 = await O(`__mascotas.cuadros`); await espera(1500); const c2 = await O(`__mascotas.cuadros`);
   ok('mascotas apagadas de verdad (bucle detenido)', c1 === c2 && await O(`__mascotas.pausaGaming`), `${c1}→${c2}`);
   await P(`document.querySelector('#menu button[data-tab="compu"]').click()`); await espera(1500);

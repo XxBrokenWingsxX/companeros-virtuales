@@ -1,0 +1,8 @@
+version: 4.7.0
+files:
+  - url: CompanerosVirtuales-Setup-4.7.0.exe
+    sha512: g44RL0EQwGWGHUCMVTXyIlg0e5E5jArM/7L71VoDyZPhUEePV6+k5lt/iUTjVd1CXrpx/y2qOLetEv6kB4K+mQ==
+    size: 117359208
+path: CompanerosVirtuales-Setup-4.7.0.exe
+sha512: g44RL0EQwGWGHUCMVTXyIlg0e5E5jArM/7L71VoDyZPhUEePV6+k5lt/iUTjVd1CXrpx/y2qOLetEv6kB4K+mQ==
+releaseDate: '2026-12-08T10:33:41.307Z'

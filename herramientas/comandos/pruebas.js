@@ -1,4 +1,4 @@
-// cv pruebas [--solo texto] [--jobs N] [--shard i/n] [--lista]  (en paralelo: por defecto núcleos/3, mínimo 1; --shard i/n = solo un lote, para repartir entre máquinas)
+// cv pruebas [--cambios [base]] [--solo texto] [--jobs N] [--shard i/n] [--lista]  (en paralelo: por defecto núcleos/3, mínimo 1; --shard i/n = solo un lote, para repartir entre máquinas)
 // Corre las pruebas del proyecto en una copia limpia (node_modules se guarda entre corridas).
 // Solo REPITE las que fallaron (una vez) y dice cuáles son intermitentes conocidas. Resumen en logs/pruebas-X.json.
 const L = require('../lib');
@@ -17,7 +17,21 @@ module.exports = async (o) => {
     if (/-test\.js$/.test(f)) lista.push({ f, tipo: 'node' });
     else if (/^pasos-.*\.js$/.test(f) && !/-(demo|fotos)\.js$/.test(f) && /FALLA|t\.resumen\(\)/.test(fs.readFileSync(path.join(dp, f), 'utf8'))) lista.push({ f, tipo: 'electron' });
   }
-  const sel = o.solo ? lista.filter((x) => x.f.includes(o.solo)) : lista;
+  let sel = o.solo ? lista.filter((x) => x.f.includes(o.solo)) : lista;
+  // --cambios [base]: solo lo que cambió respecto a base (por defecto origin/main). Conservador: si tocas código de app/ (fuera de pruebas) corre TODO;
+  // si solo tocas pruebas, corre solo esas; si no tocas app/, no hay nada que probar. Para el PR final sigue valiendo la suite completa.
+  if (o.cambios) {
+    const base = typeof o.cambios === 'string' ? o.cambios : 'origin/main';
+    const r = L.cp.spawnSync('git', ['diff', '--name-only', base + '...HEAD'], { cwd: L.cfg.repo, encoding: 'utf8' });
+    const sucio = L.cp.spawnSync('git', ['diff', '--name-only', 'HEAD'], { cwd: L.cfg.repo, encoding: 'utf8' }).stdout || '';
+    if (r.status !== 0) L.falla('No pude comparar con ' + base + ' (¿hiciste git fetch?). Corre sin --cambios.');
+    const cambiados = (r.stdout + '\n' + sucio).split('\n').filter(Boolean).filter((f) => f.startsWith('app/'));
+    const comunes = /^app\/pruebas\/(lib|prueba)\.js$|^app\/pruebas\/consultas-/;
+    const soloPruebas = cambiados.every((f) => f.startsWith('app/pruebas/') && !comunes.test(f));
+    if (!cambiados.length) { L.log('  Nada cambió en app/ respecto a ' + base + ': no hay qué probar.'); return; }
+    if (soloPruebas) { const nombres = new Set(cambiados.map((f) => path.basename(f))); sel = sel.filter((x) => nombres.has(x.f)); L.log(`  --cambios: solo cambiaron pruebas → corro ${sel.length}`); }
+    else L.log('  --cambios: cambió código de app/ → corro todo (cualquier archivo puede afectar a las pruebas de Electron)');
+  }
   if (o.lista) { sel.forEach((x) => L.log(`  ${x.tipo.padEnd(9)} ${x.f}${conf.intermitentes[x.f] ? '  (intermitente)' : ''}`)); L.log('\nSaltadas: ' + Object.keys(conf.saltar).join(', ')); return; }
   if (!sel.length) L.falla('Ninguna prueba coincide.');
 
@@ -32,7 +46,7 @@ module.exports = async (o) => {
   let lote = sel;
   if (o.shard) {
     const [i, n] = String(o.shard).split('/').map(Number);
-    if (!(i >= 1 && n >= i)) L.falla('--shard debe ser i/n, por ejemplo 2/6');
+    if (!(i >= 1 && n >= i)) L.falla('--shard debe ser i/n, por ejemplo 2/8');
     const bolsas = Array.from({ length: n }, () => ({ t: 0, l: [] }));
     for (const t of sel) { const b = bolsas.reduce((m, x) => (x.t < m.t ? x : m)); b.l.push(t); b.t += seg(t); }
     lote = bolsas[i - 1].l; L.log(`  Lote ${i}/${n}: ${lote.length} pruebas (~${bolsas[i - 1].t} s)`);
@@ -47,10 +61,10 @@ module.exports = async (o) => {
   const aislada = (t, intento, hueco) => new Promise((ok) => {
     const home = path.join(L.cfg.trabajo, 'home-pruebas', t.f), out = path.join(L.cfg.trabajo, 'fotos-pruebas', t.f);
     for (const d of [home, out]) { fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); }
-    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), TMPDIR: home, OUT: out, PASOS: './' + t.f, ELECTRON_DISABLE_SECURITY_WARNINGS: '1', COMPANEROS_PUERTO: String(48100 + hueco * 10), ...(conf.env[t.f] || {}) };
+    const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), TMPDIR: home, OUT: out, CV_REPO_DIR: L.cfg.repo, PASOS: './' + t.f, ELECTRON_DISABLE_SECURITY_WARNINGS: '1', COMPANEROS_PUERTO: String(48100 + hueco * 10), ...(conf.env[t.f] || {}) };
     const [cmd, args] = t.tipo === 'node'
       ? ['timeout', ['--signal=KILL', '300', process.execPath, path.join('pruebas', t.f)]]
-      : ['timeout', ['--signal=KILL', '420', ...(L.tiene('xvfb-run') ? ['xvfb-run', '-n', String(100 + hueco), '-s', '-screen 0 1280x1024x24'] : []), electron, '--no-sandbox', path.join('pruebas', 'prueba.js')]];
+      : ['timeout', ['--signal=KILL', '420', ...(L.tiene('xvfb-run') ? ['xvfb-run', '-a', '-n', String(100 + hueco), '-s', '-screen 0 1280x1024x24'] : []), electron, '--no-sandbox', path.join('pruebas', 'prueba.js')]];
     const t0 = Date.now(); let s = '';
     const h = L.cp.spawn(cmd, args, { cwd: base, env });
     h.stdout.on('data', (d) => { s += d; }); h.stderr.on('data', (d) => { s += d; });

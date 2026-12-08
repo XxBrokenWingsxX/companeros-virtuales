@@ -29,10 +29,17 @@ const SPECIES = {
   // Los peluches de David (de izq. a der. en su foto: Capi, Tibu, Salchicha, Calabaza,
   // el Pomposo, Guevito y Balli), en low poly (personajes.js). "andar": camina, brinca o nada.
   murloc: {
-    nombre: 'Murlocito', is3d: true, w: 150, h: 145, speed: 70, andar: 'camina',
+    nombre: 'Murlocito', is3d: true, w: 150, h: 145, speed: 70, andar: 'camina', yawAnda: 0.7,   // con 1.05 la lanza se ve en diagonal
     body: '#3AA2C6', belly: '#A6DCEB', dark: '#1F6A88', inner: '#9A3F1E', ears: null, tail: null, mouth: 'wide',
     frases: ['¡mrglglgl!', 'aaaughibbrgubugbugrguburgle!', 'mrrrggk', '¡mi lancita!', 'mglrmglmglmgl ♪'],
     caricia: '¡mrgl mrgl! ♥',
+  },
+  // 4.8: Mailo, el perrito manchado de la casa. Ladra quedito (sonidos.js: guau).
+  mailo: {
+    nombre: 'Mailo', is3d: true, w: 150, h: 130, speed: 70, andar: 'camina', yawQuieto: 0.7, ladra: 'guau',
+    body: '#F4EFE6', belly: '#FFFFFF', dark: '#5A3A28', inner: '#E89AA0', ears: null, tail: null, mouth: 'smile',
+    frases: ['¡guau!', '¡guau guau! ♥', '*mueve la colita*', '¿vamos a pasear?', '¿eso es una galleta?'],
+    caricia: '¡guau! ♥',
   },
   tibu: {
     nombre: 'Tibu', is3d: true, w: 220, h: 95, speed: 75, andar: 'nada', largo: true, yawQuieto: 1.0,

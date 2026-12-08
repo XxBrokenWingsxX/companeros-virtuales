@@ -7,6 +7,8 @@ function hacer(n, puerto) {
   r.on('aviso', (t) => console.log(n, 'AVISO', t));
   r.on('emparejar', (d) => { console.log(n, 'CODIGO', d.codigo, 'pidio', d.pidio); setTimeout(() => r.confirmarEmparejar(true), 100); });
   r.on('emparejado', (d) => console.log(n, 'EMPAREJADO', d));
+  r.on('cartitas', (d) => { console.log(n, 'CARTITAS', d.cartas.length); d.listo(); });
+  r.on('entregado', (d) => console.log(n, 'ENTREGADO', d.que));
   r.on('mensaje', (d) => console.log(n, 'MENSAJE', d.de.nombre, d.texto));
   r.on('oferta', (d) => { console.log(n, 'OFERTA', d.nombre, d.tam); r.aceptar(d.fid); });
   r.on('archivo-recibido', (d) => { console.log(n, 'RECIBIDO', d.nombre, fs.statSync(d.ruta).size); });
@@ -24,6 +26,7 @@ setTimeout(() => {
   A.mensaje(B.identidad.id, { kind: 'capi' }, 'hola amor');
   A.enviarArchivo(B.identidad.id, big, { kind: 'capi' });
   B.portapapeles('texto copiado');
+  A.cartitas(B.identidad.id, ['de prueba']);
 }, 3500);
 setTimeout(() => { B.setOcupado(true); setTimeout(() => A.mensaje(B.identidad.id, {}, 'mensaje en ocupado'), 300); setTimeout(() => B.setOcupado(false), 1500); }, 6000);
 setTimeout(() => { A.parar(); B.parar(); process.exit(0); }, 9500);

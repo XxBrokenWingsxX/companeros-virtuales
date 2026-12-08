@@ -19,6 +19,14 @@ const cat = require('../cuarto/catalogo.json');
 const tipos = Object.keys(cat.piezas);
 
 (async () => {
+  // 4.5: muebles nuevos y el fondo del jardín viajan en las visitas
+  const n45 = ['inodoro', 'lavabo', 'champu', 'jabon', 'cepillos', 'garrafon'];
+  const v45 = sanear({ cuartos: {}, piezas: n45.map((tipo, i) => ({ id: 'n' + i, tipo, cuarto: 'jardin', x: 0, y: 0, z: 6.4, rot: 0, esc: 1 })) });
+  ok('4.5: los muebles nuevos pasan y conservan su fondo', v45.piezas.length === 6 && v45.piezas.every((p) => p.z === 6.4));
+  // 4.6: muebles de recámara, colores de la cama y ropa de los compas
+  const v46 = sanear({ cuartos: {}, piezas: [{ id: 'c1', tipo: 'camagrande', cuarto: 'dormitorio', sabana: 'rosa', almohada: 'javascript:1' }, { id: 'c2', tipo: 'perchero', cuarto: 'dormitorio' }, { id: 'c3', tipo: 'cajonera', cuarto: 'dormitorio' }],
+    mascotas: [{ id: 'm1', kind: 'capi', nombre: 'a', accesorio: 'sombreroJardinero', cuerpo: 'bata', pies: 'pantuflas', premio: 'corona' }, { id: 'm2', kind: 'tibu', nombre: 'b', accesorio: 'constructor', cuerpo: 'pantuflas', pies: 7, premio: '__proto__' }] });
+  ok('4.6: pasan los muebles nuevos y solo colores y ropa conocidos', v46.piezas.length === 3 && v46.piezas[0].sabana === 'rosa' && !('almohada' in v46.piezas[0]) && v46.mascotas[0].accesorio === 'sombreroJardinero' && v46.mascotas[0].cuerpo === 'bata' && v46.mascotas[0].pies === 'pantuflas' && v46.mascotas[0].premio === 'corona' && ['accesorio', 'cuerpo', 'pies', 'premio'].every((k) => !(k in v46.mascotas[1])), JSON.stringify(v46.mascotas));
   // ---------- saneado puro ----------
   const sucia = {
     nombre: 'N'.repeat(500) + '<b>', noche: 'si', extra: 'x', __proto__: { malo: 1 },
@@ -44,6 +52,10 @@ const tipos = Object.keys(cat.piezas);
   ok('no hay campos desconocidos en cuartos', Object.keys(s.cuartos.dormitorio).sort().join() === 'abierto,papel,piso,puerta,ventana');
   ok('la ventana de la visita se sanea', JSON.stringify(s.cuartos.dormitorio.ventana) === JSON.stringify({ estilo: 'clasica', lado: 'izq', a: -0.6 }), JSON.stringify(s.cuartos.dormitorio.ventana));
   ok('la puerta de la visita se sanea (lado y límites)', s.cuartos.dormitorio.puerta.lado === 'fondo' && Math.abs(s.cuartos.dormitorio.puerta.x) <= 4.15 && sanear({ cuartos: { dormitorio: { abierto: true, puerta: { lado: 'izq', z: 99 } } }, piezas: [{ id: 'abc1', tipo: 'cuadro', cuarto: 'dormitorio', lado: 'izq', z: 1 }] }, cat).cuartos.dormitorio.puerta.z === 2.65);
+  const fv = sanear({ cuartos: { dormitorio: { ventanas: [{ fondo: 'colina' }, { fondo: 'imagen', img: 'data:image/webp;base64,UklGRAAAA' }, { fondo: 'https://x.com', img: 'x' }] } } }, cat).cuartos.dormitorio.ventanas;
+  ok('de los fondos solo viajan las escenas conocidas', fv[0].fondo === 'colina' && !JSON.stringify(fv.slice(1)).includes('fondo') && !JSON.stringify(fv).includes('img'), JSON.stringify(fv));
+  const sv = sanear({ cuartos: { dormitorio: { ventanas: [{ estilo: 'arco', lado: 'fondo', a: 99, w: 50, cortina: 'menta', hack: 1 }, null, ...Array(20).fill({ cortina: 'zzz' })] } } }, cat).cuartos.dormitorio.ventanas;
+  ok('la lista de ventanas de la visita se sanea', sv.length === 6 && JSON.stringify(sv[0]) === JSON.stringify({ estilo: 'arco', lado: 'fondo', a: 4.15, w: 1.4, cortina: 'menta' }) && sv[1].estilo === 'clasica' && !('cortina' in sv[2]), JSON.stringify(sv.slice(0, 3)));
   const a1 = s.piezas.find((p) => p.id === 'a1');
   ok('números acotados', a1 && a1.x === 6 && a1.y === 0 && a1.z === 0 && a1.rot === 0 && a1.esc === 1.4, JSON.stringify(a1));
   ok('sobre inexistente se descarta', a1.sobre === null && !('hack' in a1));
@@ -56,6 +68,10 @@ const tipos = Object.keys(cat.piezas);
   const muchas = { nombre: 'x', cuartos: {}, piezas: Array.from({ length: 500 }, (_, i) => ({ id: 'p' + i, tipo: tipos[0], cuarto: 'sala', x: 1, y: 0, z: 1, rot: 0, esc: 1 })), mascotas: [] };
   ok('500 piezas -> 150', sanear(muchas).piezas.length === 150);
   ok('150 piezas pesan poco para la red (< 60 KB)', JSON.stringify(sanear(muchas)).length < 60000, JSON.stringify(sanear(muchas)).length + ' bytes');
+  const v47 = sanear({ cuartos: {}, piezas: ['ventiladorTecho', 'ventiladorPie', 'ventiladorPared', 'minisplit', 'asador', 'mesaterraza', 'deck'].map((tipo, i) => ({ id: 'k' + i, tipo, cuarto: 'jardin', apagada: tipo === 'asador' })) }, cat);
+  ok('4.7: la climatización y la terracita viajan en las visitas (con lo apagado)', v47.piezas.length === 7 && v47.piezas.find((p) => p.tipo === 'asador').apagada === true);
+  const sl = sanear({ luz: 'noche', piezas: [{ id: 'abc1', tipo: 'aplique', cuarto: 'dormitorio', apagada: true }, { id: 'abc2', tipo: 'foco', cuarto: 'dormitorio', apagada: 'si' }] }, cat);
+  ok('la iluminación de la visita viaja saneada', sl.luz === 'noche' && sl.piezas[0].apagada === true && !('apagada' in sl.piezas[1]) && !('luz' in sanear({ luz: '<b>' }, cat)));
   ok('basura total -> null', sanear(null) === null && sanear('x') === null && sanear([]) === null);
 
   // ---------- con red de verdad ----------

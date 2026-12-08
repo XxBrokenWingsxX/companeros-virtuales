@@ -1,9 +1,13 @@
 // Puente Android: hace de window.app (lo que en Windows hace main.js + preload-cuarto.js)
 // usando la misma lógica de la casita (app/src/casa.js) y guardando en localStorage.
-import { crearCasa } from '../../app/src/casa.js';
+import { crearCasa, cambiosCompa } from '../../app/src/casa.js';
+import { HUECOS } from '../../app/renderer/ropa-nombres.js';
 import { crearCliente } from './red-cliente.js';
+import { entradas, sinVer } from '../../app/src/novedades.js';
+import NOVEDADES from '../../app/novedades.json';
 
 const LLAVE = 'cv.vida';
+const INSTALACION_NUEVA = !localStorage.getItem(LLAVE);   // antes de que la casita guarde nada
 const vidaInicial = () => ({ galletas: 12, pets: {}, amistad: {}, juegos: { carrerasGanadas: 0, escondidas: 0 } });
 let vida;
 try { vida = { ...vidaInicial(), ...JSON.parse(localStorage.getItem(LLAVE) || '{}') }; } catch { vida = vidaInicial(); }
@@ -12,21 +16,27 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbujaKind: 'capi' };
+const MOVIL = { ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', compas: ['capi', 'tibu', 'zana'] };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
-const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true };
+const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, galletasAuto: true, herramientas: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
-const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
+// 4.8: se elige quién vive en la casita (los tres de siempre conservan su id y su nombre)
+const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Zana', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', mailo: 'Mailo' };
+const MASCOTAS = Object.entries(NOMBRES).map(([k, nombre]) => ({ id: k, kind: k, nombre }));
+// 4.6: nombre y ropa de cada compa (en la PC viven en sus ajustes; aquí, en el teléfono)
+const COMPAS = {};
+try { Object.assign(COMPAS, JSON.parse(localStorage.getItem('cv.compas') || '{}')); } catch {}
+const mascotas = () => MASCOTAS.filter((m) => MOVIL.compas.includes(m.id)).map((m) => ({ ...m, ...COMPAS[m.id], xp: vida.pets?.[m.id]?.xp || 0 }));
 const oyentes = [];
 const casa = crearCasa({ vida: () => vida, guardar, avisar: () => setTimeout(avisarTodos, 0), ajuste: () => AJUSTES });
 
 const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; };
 function datos(extra = {}) {
   const v = casa.vista();
-  const piezas = AJUSTES.arbustosFijos === false ? v.piezas.filter((p) => !p.seto) : v.piezas;
-  return { ...v, piezas, ajustesCasa: { ...AJUSTES }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: MASCOTAS, ...extra };
+  const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
+  return { ...v, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
 const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
@@ -48,6 +58,7 @@ window.app = {
     mover: async (...a) => conCasa((id, c) => { const r = casa.mover(String(id), obj(c)); if (c && c.contar) casa.evento('decorar'); return r; })(...a),
     puerta: async (...a) => conCasa((c, x) => casa.moverPuerta(String(c), obj(x)))(...a),
     ventana: async (...a) => conCasa((c, x) => casa.moverVentana(String(c), obj(x)))(...a),
+    luz: async (...a) => conCasa((m) => casa.luz(String(m)))(...a),
     guardar: async (...a) => conCasa((id, si) => casa.guardarEnBaul(String(id), !!si))(...a),
     poner: async (...a) => conCasa((id, c) => casa.ponerDesdeBaul(String(id), String(c)))(...a),
     vender: async (...a) => conCasa((id) => casa.vender(String(id)))(...a),
@@ -60,6 +71,9 @@ window.app = {
     regar: async (...a) => conCasa((id) => casa.regar(String(id)))(...a),
     cosechar: async (...a) => conCasa((id) => casa.cosechar(String(id)))(...a),
     banar: async (...a) => conCasa(() => casa.banar())(...a),
+    compa: async (...a) => conCasa((id, c) => { const k = String(id); COMPAS[k] = { ...COMPAS[k], ...cambiosCompa(COMPAS[k] || {}, c, HUECOS) }; try { localStorage.setItem('cv.compas', JSON.stringify(COMPAS)); } catch {} return { ok: true }; })(...a),
+    galleta: async (...a) => conCasa((id) => casa.darGalleta(String(id)))(...a),
+    mimar: async (...a) => conCasa((id) => casa.mimar(String(id)))(...a),
     alCambiar: (cb) => oyentes.push(cb),
   },
   visitas: { lista: async () => [], pedir: async () => ({ error: 'Las visitas aún no están en Android' }) },
@@ -77,6 +91,20 @@ const OPCIONES = [
   ['arbustosFijos', 'Setos del jardín', 'Quítalos si prefieres el jardín despejado.'],
   ['busquedaTienda', 'Buscador en la tienda', 'Busca muebles escribiendo, por ejemplo «algo para dormir».'],
   ['ranaViva', 'Ranita con vida', 'La ranita del jardín se mueve sola.'],
+  ['ventanasEditables', 'Editar las ventanas', 'Agrega, quita, ensancha y pon cortinas; apagado: una por cuarto.'],
+  ['fondosVentana', 'Fondos en las ventanas', 'Paisajes animados, tus dibujos o fotos.'],
+  ['lucesManuales', 'Elegir la iluminación', 'Día o noche a mano y apagar cada lámpara.'],
+  ['objetosSpa', 'Repisa y toalla del spa', 'Quítalas si prefieres el spa despejado.'],
+  ['usanMuebles', 'Los compas usan los muebles', 'Sauna, baño y garrafón de agua.'],
+  ['closet', 'Clóset interactivo', 'Tócalo o suelta un compa encima para vestirlo.'],
+  ['menuCompa', 'Menú de cada compa', 'Tócalo: nombre, galleta, caricia y ropa. También se arrastra.'],
+  ['ropaEnCasa', 'Ver su ropa en la casita', 'Los compas traen puesto lo que les elijas.'],
+  ['coloresCama', 'Colores de la cama', 'Sábanas y almohadas a tu gusto.'],
+  ['climatizacion', 'Ventiladores y minisplit', 'Echan aire y se apagan solos si no hay nadie.'],
+  ['sonidoAire', 'Sonido del aire', 'Un zumbido suave mientras andan.'],
+  ['jueguitos', 'Jueguitos en la tele', 'La tele y el monitor muestran jueguitos (no en modo ahorro).'],
+  ['galletasAuto', 'Los compas cosechan y hornean solos', 'Rinde la mitad, máximo 24 galletas al día.'],
+  ['herramientas', 'Azada y trinche en el huerto', 'Las usan cuando trabajan los cultivos.'],
 ];
 function menuAjustes() {
   const css = document.createElement('style');
@@ -87,9 +115,9 @@ function menuAjustes() {
 #aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
   document.head.append(css);
   const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
-  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🏠 Quién vive en la casita</h2><div id="aj-compas"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
 <label><span>Mostrar un compa sobre otras apps<small id="aj-b-txt">Se arrastra con el dedo y un toque abre la app. Apagado por omisión.</small></span><input type="checkbox" id="aj-b"></label>
-<label><span>¿Cuál compa?</span><select id="aj-b-kind"><option value="capi">Capi</option><option value="tibu">Tibu</option><option value="zana">Zana</option></select></label>
+<label><span>¿Cuál compa?</span><select id="aj-b-kind"></select></label>
 <div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
 <p class="pista">Si tu teléfono es Huawei: en Batería → Inicio de aplicaciones elige esta app y deja "Administrar manualmente" con todo activado, para que Android no cierre al compa.</p>
 <h2 style="margin-top:14px">💻 Mi PC</h2>
@@ -101,7 +129,8 @@ function menuAjustes() {
 <h2 style="margin-top:14px">🔋 Batería y versión</h2>
 <label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
 <label><span>Avisarme de versiones nuevas<small>Revisa en internet al abrir (máximo cada 6 horas) y te deja bajar el APK nuevo.</small></span><input type="checkbox" id="aj-upd"></label>
-<div class="fila"><button id="aj-buscar">🔄 Buscar versión nueva</button></div><p class="pista" id="aj-ver"></p>
+<label><span>Contarme las novedades<small>Una ventanita con los cambios después de actualizar.</small></span><input type="checkbox" id="aj-nov"></label>
+<div class="fila"><button id="aj-buscar">🔄 Buscar versión nueva</button><button id="aj-vernov">✨ Ver novedades</button></div><p class="pista" id="aj-ver"></p>
 <h2 style="margin-top:14px">🧪 Modo de prueba</h2><label><span>Activar modo de prueba<small>Para probar todo rápido. Apagado por omisión.</small></span><input type="checkbox" id="aj-prueba"></label><div id="aj-prueba-bt" class="fila" style="display:none"><button id="aj-g1">+1,000 🍪</button><button id="aj-g2">+100,000 🍪</button><button id="aj-ti">⏩ Terminar esperas</button></div><div class="fila"><button id="aj-cerrar" class="primario">Listo</button><button id="aj-borrar">Borrar mi progreso</button></div><p class="pista">Compañeros virtuales para Android · versión de prueba A1. Todo se guarda solo en este teléfono.</p></div>`;
   document.body.append(btn, hoja);
   const lista = hoja.querySelector('#aj-lista');
@@ -111,12 +140,22 @@ function menuAjustes() {
     c.onchange = () => { AJUSTES[k] = c.checked; try { localStorage.setItem(LLAVE_AJ, JSON.stringify(AJUSTES)); } catch {} avisarTodos(); };
     lista.append(l);
   }
+  for (const m of MASCOTAS) {
+    const l = document.createElement('label'); l.innerHTML = `<span>${m.nombre}</span><input type="checkbox">`;
+    const c = l.querySelector('input'); c.checked = MOVIL.compas.includes(m.id);
+    c.onchange = () => { MOVIL.compas = c.checked ? [...MOVIL.compas, m.id] : MOVIL.compas.filter((x) => x !== m.id); guardarMovil(); avisarTodos(); };
+    hoja.querySelector('#aj-compas').append(l);
+  }
   const sel = hoja.querySelector('#aj-ahorro'), upd = hoja.querySelector('#aj-upd');
   sel.value = MOVIL.ahorro; upd.checked = !!MOVIL.avisarActualizacion;
   sel.onchange = () => { MOVIL.ahorro = sel.value; guardarMovil(); sessionStorage.removeItem('cv.ahorroListo'); location.reload(); };
   upd.onchange = () => { MOVIL.avisarActualizacion = upd.checked; guardarMovil(); };
   hoja.querySelector('#aj-ver').textContent = 'Versión de prueba · compilación ' + (window.CV_BUILD || 'local').slice(0, 7);
   hoja.querySelector('#aj-buscar').onclick = async (e) => { e.target.textContent = 'Buscando…'; const r = await buscarActualizacion(true); e.target.textContent = r === 'nueva' ? '¡Hay una nueva! Mira abajo' : r === 'igual' ? '✓ Ya tienes la última' : 'No pude revisar (¿sin internet?)'; };
+  const nov = hoja.querySelector('#aj-nov');
+  nov.checked = MOVIL.novedades !== false;
+  nov.onchange = () => { MOVIL.novedades = nov.checked; guardarMovil(); };
+  hoja.querySelector('#aj-vernov').onclick = () => verNovedades(entradas(NOV, VERSION));
   burbujaUI(hoja);
   pcUI(hoja);
   const pr = hoja.querySelector('#aj-prueba'), bt = hoja.querySelector('#aj-prueba-bt');
@@ -177,8 +216,9 @@ if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
     if (!cam) return;
     const V = cam.position.constructor, asp = cam.aspect || 1;
     const dir = new V(P0[0] - T0[0], P0[1] - T0[1], P0[2] - T0[2]);
-    const ajuste = lim(1.25 / asp, 1, 2) * vista.zoom;           // en vertical se aleja para que quepa todo el cuarto
-    const t = new V(T0[0] + vista.x, T0[1], T0[2] + vista.z);
+    const hondo = window.cvHondo || 0;                          // el jardín es más profundo (lo pone cuarto.js)
+    const ajuste = lim(1.25 / asp, 1, 2) * vista.zoom * (1 + hondo * 0.09);   // en vertical se aleja para que quepa todo el cuarto
+    const t = new V(T0[0] + vista.x, T0[1], T0[2] + hondo / 2 + vista.z);
     cam.position.copy(t).addScaledVector(dir, ajuste); cam.lookAt(t);
     cam.fov = asp < 1.5 ? Math.min(46, 34 * 1.5 / asp) : 34;
   }
@@ -262,6 +302,26 @@ function avisoActualizacion() {
 }
 setTimeout(() => { const ult = +localStorage.getItem('cv.updRevisado') || 0; if (MOVIL.avisarActualizacion && Date.now() - ult > 6 * 3600e3) buscarActualizacion(false); }, 4000);
 
+// ---------- ventanita "¿Qué hay de nuevo?" (una vez tras actualizar) ----------
+const NOV = JSON.parse(NOVEDADES), VERSION = entradas(NOV, '999')[0].version;
+function verNovedades(l) {
+  const el = (tag, texto, estilo = '') => { const e = document.createElement(tag); e.textContent = texto; e.style.cssText = estilo; return e; };
+  const fondo = el('div', '', 'position:fixed;inset:0;z-index:40;background:rgba(58,46,57,.45);display:grid;place-items:center');
+  const caja = el('div', '', 'background:var(--panel,#fff);color:var(--tinta,#333);border-radius:20px;padding:16px;width:min(420px,90vw);max-height:80vh;overflow-y:auto');
+  caja.append(el('h2', '✨ ¿Qué hay de nuevo?', 'margin:0;text-transform:none;letter-spacing:0'));
+  for (const n of l) { const ul = el('ul', '', 'padding-left:20px'); ul.append(...n.cambios.map((c) => el('li', c, 'margin:4px 0'))); caja.append(el('h3', `${n.titulo} · ${n.version}`), ul); }
+  const ok = el('button', '¡Listo!'); ok.className = 'primario';
+  const quitar = () => fondo.remove();
+  ok.onclick = () => { quitar(); capaCerrada(quitar); };
+  caja.append(ok); fondo.append(caja); document.body.append(fondo); abrirCapa(quitar);
+}
+setTimeout(() => {
+  if (localStorage.getItem('cv.novedadesVista') === VERSION) return;
+  const l = INSTALACION_NUEVA || MOVIL.novedades === false ? [] : sinVer(NOV, VERSION, localStorage.getItem('cv.novedadesVista'));
+  localStorage.setItem('cv.novedadesVista', VERSION);
+  if (l.length) verNovedades(l);
+}, 1500);
+
 // ---------- compa flotante (servicio nativo Android; ver nativo/) ----------
 const Burbuja = () => window.Capacitor?.Plugins?.Burbuja;
 async function burbujaSincronizar(pedirSiFalta) {
@@ -274,6 +334,7 @@ async function burbujaSincronizar(pedirSiFalta) {
 }
 function burbujaUI(hoja) {
   const chk = hoja.querySelector('#aj-b'), sel = hoja.querySelector('#aj-b-kind'), txt = hoja.querySelector('#aj-b-txt');
+  sel.append(...MASCOTAS.map((m) => new Option(m.nombre, m.id)));
   chk.checked = !!MOVIL.burbuja; sel.value = MOVIL.burbujaKind;
   const pinta = (r) => { txt.textContent = r === 'sin-permiso' ? 'Falta un permiso: activa "Mostrar sobre otras apps" para esta app y vuelve aquí.' : r === 'activa' ? 'Flotando. Arrástralo; un toque abre la app.' : 'Se arrastra con el dedo y un toque abre la app. Apagado por omisión.'; };
   if (!Burbuja()) { chk.disabled = sel.disabled = true; txt.textContent = 'Solo disponible en la app instalada en el teléfono.'; return; }
@@ -296,7 +357,7 @@ async function sincronizarConPC(eq) {
   try {
     const respuesta = new Promise((ok, mal) => { esperando = ok; setTimeout(() => mal(new Error('La PC no contestó. ¿Tiene la app abierta?')), 20000); });
     const mia = {}; for (const k of PARTES_SYNC) if (vida[k] !== undefined) mia[k] = JSON.parse(JSON.stringify(vida[k]));
-    await c.enviar({ t: 'progreso-sync', vida: mia });
+    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 480 });   // = SABE de app/src/sincronizar.js
     const r = await respuesta;
     if (r.error) throw new Error(r.error.includes('apagada') ? 'En la PC activa «Sincronizar el progreso con mi celular» en Ajustes (red).' : r.error);
     localStorage.setItem('cv.vida.respaldo', JSON.stringify(vida));   // copia de seguridad antes de aplicar lo mezclado

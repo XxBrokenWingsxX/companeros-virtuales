@@ -19,7 +19,7 @@ const PERSONALIDADES = {
   jugueton: { vel: 1.25, salto: 2, charla: 1.4, cansancio: 0.9 },
   dormilon: { vel: 0.85, salto: 0.7, charla: 0.8, cansancio: 2.6 },
 };
-const SOMBREROS = ['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera'];
+const SOMBREROS = ['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera', 'sombreroJardinero'];
 
 class Pet {
   constructor(kind, x, world, cfg = null) {
@@ -93,19 +93,21 @@ class Pet {
     if (this.sp.sprite) return [];   // un sprite 2D ya trae su ropa dibujada
     const w = this.world, out = [];
     const noche = (w.horaNoche && this.state === 'sleep') || w.piyama;
+    const acc = this.cfg.accesorio, premio = this.cfg.premio;
+    // gana lo que eligió la dueña: el disfraz de temporada solo si no le puso nada en la cabeza
+    const cabezaLibre = !SOMBREROS.includes(acc) && !['moño', 'flor', 'corazon'].includes(acc) && premio !== 'corona';
+    const disfraz = cabezaLibre && this.cfg.disfraz !== false ? w.disfraz : null;
     let sombrero = null;
     if (w.protector || noche) sombrero = 'gorroDormir';
-    else if (w.disfraz && this.cfg.disfraz !== false) sombrero = w.disfraz;
-    const acc = this.cfg.accesorio;
-    if (acc && acc !== 'ninguno') {
-      if (SOMBREROS.includes(acc)) { if (!sombrero) sombrero = acc; } else out.push(acc);
-    }
+    else if (SOMBREROS.includes(acc)) sombrero = acc;
+    else if (disfraz) sombrero = disfraz;
+    if (acc && acc !== 'ninguno' && !SOMBREROS.includes(acc)) out.push(acc);
+    for (const k of [this.cfg.cuerpo, this.cfg.pies]) if (k && k !== 'ninguno' && !out.includes(k)) out.push(k);
     // premios por nivel: la corona solo si no trae otro sombrero; capita, alitas y aureola siempre
-    const premio = this.cfg.premio;
     if (premio === 'corona' && !sombrero) sombrero = 'corona';
     else if (premio && premio !== 'ninguno' && premio !== 'corona') out.push(premio);
     if (sombrero && !['flor', 'corazon'].includes(sombrero)) out.push(sombrero);
-    if (['flor', 'corazon'].includes(w.disfraz) && !w.protector) out.push(w.disfraz);
+    if (['flor', 'corazon'].includes(disfraz) && !w.protector) out.push(disfraz);
     const cl = w.clima;
     if (cl && w.ajustes?.clima?.atuendos !== false) {
       // atuendo por temperatura (la sensación térmica si la hay), con lo que pida el cielo
@@ -180,7 +182,7 @@ class Pet {
     const perdon = this.world.carino?.(this); this.world.ganar?.(this, 1, 'toque');
     this.jump(rand(620, 760), true);
     this.world.burst('heart', this.x, this.top, 4);
-    this.world.sonar?.('boing', this);
+    this.world.sonar?.(this.sp.ladra || 'boing', this);
     if (perdon) return;   // ya dijo que se le pasaron los celos
     if (Math.random() < 0.25) this.say(`¡soy ${this.nombre}!`, 1.6);
     else if (this.hambre > 0.7) this.say(pick(['tengo hambre... 🍪', '¿me das una galleta?']), 1.8);

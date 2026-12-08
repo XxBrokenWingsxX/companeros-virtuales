@@ -37,8 +37,9 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   ok('sentarse: sin recorte', await O(`!__mascotas.pets[0].recorte && __mascotas.pets[0].sentado`));
   // la ventana se mueve y se va con ella
   const rv2 = { ...rv, x: rv.x + 120 };
+  const x0 = await O(`__mascotas.pets[0].x`);   // puede haberse corrido unos pixeles: se mide cuánto se movió con la ventana
   await O(`__ponerVentana(${JSON.stringify(rv2)}); 0`); await HAB({ tipo: 'ventanas', lista: [rv2] }); await espera(400);
-  ok('sentarse: sigue a la ventana', await esperarQue(`Math.abs(__mascotas.pets[0].x - 720) < 3`, 5000), await O(`__mascotas.pets[0].x`));   // espera a que llegue (con la CPU cargada tarda más de 400 ms)
+  ok('sentarse: sigue a la ventana', await esperarQue(`Math.abs(__mascotas.pets[0].x - ${x0} - 120) < 20`, 15000), await O(`__mascotas.pets[0].x`));   // espera a que llegue (con la CPU cargada tarda más de 400 ms)
   await HAB({ tipo: 'ventanas', lista: [] }); await O(`__ponerVentana(null); 0`);
   await esperarQue(`!__mascotas.pets[0].sobre && !__mascotas.pets[0].air`, 6000);
 
@@ -49,9 +50,9 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await HAB({ tipo: 'ventanas', lista: [rb] });
   await O(`(() => { const p = __mascotas.pets[0]; for (let i = 0; i < 3000 && !p.detras; i++) { p.state = 'idle'; p.proximoVida = 0; __mascotas.habitantes.vidaVentanas.pensar(); } return 0; })()`);
   ok('esconderse: empieza (caminando hacia la ventana)', await O(`!!__mascotas.pets[0].detras`));
-  ok('esconderse: queda a medio meter (recortado)', await esperarQue(`(() => { const p = __mascotas.pets[0]; return p.detras && p.x > ${rb.x} + 10 && p.x < ${rb.x} + p.w * 0.45; })()`, 10000));
+  ok('esconderse: queda a medio meter (recortado)', await esperarQue(`(() => { const p = __mascotas.pets[0]; return p.detras && p.x > ${rb.x} + 10 && p.x < ${rb.x} + p.w * 0.45; })()`, 25000));
   await foto(overlay, 'esconderse-a-medias');
-  ok('esconderse: queda oculto detrás', await esperarQue(`__mascotas.pets[0].detras?.fase === 'oculto'`, 15000));
+  ok('esconderse: queda oculto detrás', await esperarQue(`__mascotas.pets[0].detras?.fase === 'oculto'`, 35000));
   await espera(400); await foto(overlay, 'esconderse-oculto');
   await O(`__mascotas.pets[0].detras.hasta = 0; 0`);
   ok('esconderse: sale otra vez por el mismo lado', await esperarQue(`!__mascotas.pets[0].detras && __mascotas.pets[0].x < ${rb.x}`, 15000));

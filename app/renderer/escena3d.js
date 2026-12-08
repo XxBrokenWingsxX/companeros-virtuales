@@ -28,6 +28,40 @@ export function prepararExterno(root) {
   });
 }
 
+// compa 2D (sprite PNG de cuerpo entero): un cartelito de pie que mira siempre a la cámara y se anima con la misma pose que los demás
+export async function cartelSprite(arrayBuffer, hj) {
+  const bmp = await createImageBitmap(new Blob([arrayBuffer], { type: 'image/png' }), { imageOrientation: 'flipY' });
+  const tex = new THREE.Texture(bmp);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+  if (hj) { tex.repeat.set(1 / hj.n, 1); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; }   // hoja de cuadros: cada compa muestra su cuadro con repeat/offset
+  const h = 2, w = h * (hj ? hj.cw / hj.ch : bmp.width / bmp.height);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide }));
+  mesh.position.y = h / 2;
+  const g = new THREE.Group(); g.add(mesh); g.userData.sprite = { sprite: true, hoja: hj || null };
+  return g;
+}
+
+// elige el cuadro de la hoja según lo que hace el compa: caminar (por distancia), salto, agachado y quieto con respiro
+export function ponerCuadro(p, o) {
+  const hj = p.sp.hoja, an = hj.anim;
+  const mesh = []; o.model.traverse((m) => { if (m.isMesh) mesh.push(m); });
+  let cuadro;
+  const caminando = p.state === 'walk' || p.state === 'approach' || p.state === 'carrera' || p.state === 'comer' || p.state === 'barrer';
+  if (p.state === 'drag' || p.air) cuadro = (an.salto || an.quieto)[0];
+  else if (p.state === 'sleep') cuadro = (an.agachado || an.quieto)[0];
+  else if (caminando && an.caminar) cuadro = an.caminar[Math.floor(p.walkPhase / (2 * Math.PI) * an.caminar.length) % an.caminar.length];
+  else {
+    cuadro = an.respira && Math.floor(p.t / 0.9) % 2 ? an.respira[0] : an.quieto[0];
+    if (an.parpadeo && p.world.ajustes?.sprites?.parpadeo !== false) {   // parpadeo al azar: cada 2.5 a 6 s, dura ~0.16 s (apagable: sprites.parpadeo=false)
+      if (o.parpSig === undefined) o.parpSig = p.t + 2.5 + Math.random() * 3.5;
+      if (p.t >= o.parpSig) { if (p.t < o.parpSig + 0.16) cuadro = an.parpadeo[0]; else o.parpSig = p.t + 2.5 + Math.random() * 3.5; }
+    }
+  }
+  if (o.cuadro === cuadro) return;
+  o.cuadro = cuadro;
+  for (const m of mesh) m.material.map.offset.x = cuadro / hj.n;
+}
+
 const TILT_X = 0.22;   // lo vemos un poquito desde arriba
 
 export class Escena3D {
@@ -52,18 +86,8 @@ export class Escena3D {
     this.objs = new Map();
   }
 
-  // compa 2D (sprite PNG de cuerpo entero): un cartelito de pie que mira siempre a la cámara y se anima con la misma pose que los demás
   async loadSprite(arrayBuffer, cual) {
-    const bmp = await createImageBitmap(new Blob([arrayBuffer], { type: 'image/png' }), { imageOrientation: 'flipY' });
-    const tex = new THREE.Texture(bmp);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
-    const hj = globalThis.SPECIES?.['ext_' + cual.slice(4)]?.hoja;   // hoja de cuadros: cada compa muestra su cuadro con repeat/offset
-    if (hj) { tex.repeat.set(1 / hj.n, 1); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; }
-    const h = 2, w = h * (hj ? hj.cw / hj.ch : bmp.width / bmp.height);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide }));
-    mesh.position.y = h / 2;
-    const g = new THREE.Group(); g.add(mesh);
-    this.scans[cual] = g;
+    this.scans[cual] = await cartelSprite(arrayBuffer, globalThis.SPECIES?.['ext_' + cual.slice(4)]?.hoja);
   }
 
   async loadScan(arrayBuffer, cual = 'viejo') {
@@ -164,7 +188,7 @@ export class Escena3D {
         pc.applyMatrix4(inv);   // posición de la cabeza en coordenadas del modelo
         g.position.sub(pc);
         o.ref.cabeza.add(g);
-      } else o.model.add(g);
+      } else (tipo === 'bata' && o.rig?.b ? o.rig.b : o.model).add(g);   // la bata respira y nada con el cuerpo
       g.userData.y0 = g.position.y;
       o.accs.set(tipo, g);
     }
@@ -172,6 +196,7 @@ export class Escena3D {
     for (const [tipo, g] of o.accs) {
       if (!g) continue;
       g.visible = lista.includes(tipo);
+      if (g.visible && g.userData.reptar) g.userData.reptar(o.rig.segs);
       if (g.visible && g.userData.flota) g.position.y = g.userData.y0 + Math.sin(t * 2.5) * .06;
       if (g.visible && g.userData.aletea) for (const ala of g.children) ala.rotation.y = ala.userData.lado * (-.45 - Math.max(0, Math.sin(t * 7)) * .35);
     }
@@ -195,7 +220,7 @@ export class Escena3D {
 
       // de lado al caminar, de tres cuartos cuando está quieto
       const moving = p.state === 'walk' || p.state === 'approach' || p.state === 'carrera' || (p.air && Math.abs(p.vx) > 60);
-      const target = p.dir * (moving ? (p.sp.largo ? 1.45 : 1.05) : (p.sp.yawQuieto ?? 0.35));
+      const target = p.dir * (moving ? (p.sp.yawAnda ?? (p.sp.largo ? 1.45 : 1.05)) : (p.sp.yawQuieto ?? 0.35));
       o.yawNow += (target - o.yawNow) * Math.min(1, dt * 7);
       if (p.sp.sprite) { o.yaw.rotation.y = p.spin * p.dir; o.yaw.scale.x = p.dir >= 0 ? 1 : -1; }   // el sprite no gira: se voltea
       else o.yaw.rotation.y = o.yawNow + p.spin * p.dir;
@@ -209,7 +234,7 @@ export class Escena3D {
         o.outer.rotation.z = 0;
         o.outer.position.set(Math.round(p.x), -Math.round(p.y), 0);
         o.outer.scale.set(k, k, k);
-        if (p.sp.hoja) this.ponerCuadro(p, o);
+        if (p.sp.hoja) ponerCuadro(p, o);
       } else {
         o.outer.rotation.z = o.rollNow;
         o.outer.position.set(p.x, -(p.y - lift), 0);
@@ -228,27 +253,6 @@ export class Escena3D {
     for (const [id, o] of this.objs) {
       if (!alive.has(id)) { this.scene.remove(o.outer); this.objs.delete(id); this.liberar(o); }
     }
-  }
-
-  // elige el cuadro de la hoja según lo que hace el compa: caminar (por distancia), salto, agachado y quieto con respiro
-  ponerCuadro(p, o) {
-    const hj = p.sp.hoja, an = hj.anim;
-    const mesh = []; o.model.traverse((m) => { if (m.isMesh) mesh.push(m); });
-    let cuadro;
-    const caminando = p.state === 'walk' || p.state === 'approach' || p.state === 'carrera' || p.state === 'comer' || p.state === 'barrer';
-    if (p.state === 'drag' || p.air) cuadro = (an.salto || an.quieto)[0];
-    else if (p.state === 'sleep') cuadro = (an.agachado || an.quieto)[0];
-    else if (caminando && an.caminar) cuadro = an.caminar[Math.floor(p.walkPhase / (2 * Math.PI) * an.caminar.length) % an.caminar.length];
-    else {
-      cuadro = an.respira && Math.floor(p.t / 0.9) % 2 ? an.respira[0] : an.quieto[0];
-      if (an.parpadeo && p.world.ajustes?.sprites?.parpadeo !== false) {   // parpadeo al azar: cada 2.5 a 6 s, dura ~0.16 s (apagable: sprites.parpadeo=false)
-        if (o.parpSig === undefined) o.parpSig = p.t + 2.5 + Math.random() * 3.5;
-        if (p.t >= o.parpSig) { if (p.t < o.parpSig + 0.16) cuadro = an.parpadeo[0]; else o.parpSig = p.t + 2.5 + Math.random() * 3.5; }
-      }
-    }
-    if (o.cuadro === cuadro) return;
-    o.cuadro = cuadro;
-    for (const m of mesh) m.material.map.offset.x = cuadro / hj.n;
   }
 
   animateRig(p, r) {
@@ -281,7 +285,7 @@ export class Escena3D {
     // patitas al caminar o colgando cuando lo cargas
     r.feet.forEach((f, i) => {
       const base = f.userData.baseY;
-      if (walking) { const ph = p.walkPhase + (i ? Math.PI : 0); f.position.y = base + Math.max(0, Math.sin(ph)) * .25; f.rotation.x = Math.sin(ph) * .4; }
+      if (walking) { const ph = p.walkPhase + (i % 2) * Math.PI; f.position.y = base + Math.max(0, Math.sin(ph)) * .25; f.rotation.x = Math.sin(ph) * .4; }
       else if (p.state === 'drag') { f.position.y = base - .05; f.rotation.x = Math.sin(t * 8 + i * 2) * .5; }
       else { f.position.y = base; f.rotation.x = 0; }
     });
@@ -315,6 +319,15 @@ export class Escena3D {
         a.rotation.z += (z - a.rotation.z) * .25;
         a.rotation.x += (x - a.rotation.x) * .25;
       });
+    }
+
+    // Mailo: se agacha a comer y se echa a dormir
+    if (r.perro) {
+      const come = p.state === 'comer', duerme = p.state === 'sleep';
+      r.head.position.y = r.head.userData.y0 - (come ? .5 : duerme ? .35 : 0);
+      r.head.rotation.x = come ? .5 + Math.sin(t * 14) * .12 : duerme ? .25 : 0;
+      if (duerme) r.b.position.y = -.3;
+      if (come || duerme) r.feet.forEach((f, i) => { f.position.y = f.userData.baseY; f.rotation.x = duerme ? (i < 2 ? -1.4 : 1.4) : 0; });
     }
 
     // cabeza ladeada al dormir

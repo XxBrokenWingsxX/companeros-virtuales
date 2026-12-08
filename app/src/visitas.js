@@ -9,6 +9,10 @@
 // nuevos (nada de copiar campos desconocidos) antes de dárselo a la interfaz.
 const { EventEmitter } = require('events');
 const path = require('path');
+const { ESCENAS } = require('./fondos');
+const { ACCESORIOS, CUERPO, PIES, KINDS_NUEVOS } = require('./ajustes');
+const { SABE } = require('./sincronizar');
+const PREMIOS = ['corona', 'capita', 'alitas', 'aureola'];
 
 const MAX_PIEZAS = 150, MAX_MASCOTAS = 12, MAX_NOMBRE = 40;
 const ESPERA_MS = 6000, RITMO_MS = 3000, AVISO_MS = 10 * 60000;
@@ -34,6 +38,8 @@ function sanear(crudo, cat = cargarCatalogo()) {
   if (!crudo || typeof crudo !== 'object' || Array.isArray(crudo)) return null;
   const out = { nombre: cadena(crudo.nombre, MAX_NOMBRE) || 'Casita', noche: crudo.noche === true, cuartos: {}, piezas: [], mascotas: [] };
 
+  if (crudo.luz === 'dia' || crudo.luz === 'noche') out.luz = crudo.luz;
+
   const cu = crudo.cuartos && typeof crudo.cuartos === 'object' ? crudo.cuartos : {};
   for (const id of Object.keys(cat.cuartos)) {
     if (!tiene(cu, id) || !cu[id] || typeof cu[id] !== 'object') continue;
@@ -47,6 +53,8 @@ function sanear(crudo, cat = cargarCatalogo()) {
         : { lado: 'fondo', x: redondo(numero(c.puerta && c.puerta.x, -4.15, 4.15, 3.3)) },
       ventana: ventanaLimpia(c.ventana, cat),
     };
+    // 4.3: varias ventanas (una compu con versión anterior no las manda)
+    if (Array.isArray(c.ventanas)) out.cuartos[id].ventanas = c.ventanas.slice(0, 6).map((v) => ({ ...ventanaLimpia(v, cat), w: redondo(numero(v && v.w, 0.7, 1.4, 1)), ...(v && typeof v.cortina === 'string' && tiene(cat.cortinas, v.cortina) ? { cortina: v.cortina } : {}), ...(v && ESCENAS.includes(v.fondo) ? { fondo: v.fondo } : {}) }));   // dibujos y fotos no viajan: son de la casa
   }
 
   const vistos = new Set();
@@ -60,11 +68,13 @@ function sanear(crudo, cat = cargarCatalogo()) {
       vistos.add(p.id);
       const n = {
         id: p.id, tipo: p.tipo, cuarto: p.cuarto,
-        x: redondo(numero(p.x, -6, 6, 0)), y: redondo(numero(p.y, 0, 5, 0)), z: redondo(numero(p.z, -6, 6, 0)),
+        x: redondo(numero(p.x, -6, 6, 0)), y: redondo(numero(p.y, 0, 5, 0)), z: redondo(numero(p.z, -6, 7, 0)),
         rot: redondo(numero(p.rot, -7, 7, 0)), esc: redondo(numero(p.esc, 0.7, 1.4, 1)),
         sobre: typeof p.sobre === 'string' && ID.test(p.sobre) ? p.sobre : null,
       };
       if (p.lado === 'izq') n.lado = 'izq';
+      if (p.apagada === true) n.apagada = true;
+      for (const k of ['sabana', 'almohada']) if (typeof p[k] === 'string' && tiene(cat.colores, p[k])) n[k] = p[k];
       const cv = p.cultivo;
       if (cv && typeof cv === 'object' && typeof cv.tipo === 'string' && tiene(cat.cultivos || {}, cv.tipo) && [0, 1, 2].includes(cv.etapa)) {
         n.cultivo = { tipo: cv.tipo, etapa: cv.etapa };
@@ -79,7 +89,8 @@ function sanear(crudo, cat = cargarCatalogo()) {
     for (const m of crudo.mascotas) {
       if (out.mascotas.length >= MAX_MASCOTAS) break;
       if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !ID.test(m.id) || typeof m.kind !== 'string' || !KIND.test(m.kind)) continue;
-      out.mascotas.push({ id: m.id, kind: m.kind, nombre: cadena(m.nombre, MAX_NOMBRE) || m.kind });
+      out.mascotas.push({ id: m.id, kind: m.kind, nombre: cadena(m.nombre, MAX_NOMBRE) || m.kind,
+        ...Object.fromEntries([['accesorio', ACCESORIOS], ['cuerpo', CUERPO], ['pies', PIES], ['premio', PREMIOS]].filter(([k, lista]) => m[k] !== 'ninguno' && lista.includes(m[k])).map(([k]) => [k, m[k]])) });
     }
   }
   return out;
@@ -115,7 +126,7 @@ function crearVisitas({ red, snapshot, ajustes, catalogo, ahora = Date.now, espe
       const plazo = setTimeout(() => terminar(id, { error: 'Nadie abrió la puerta. Puede que esa compu esté ocupada o dormida.' }), espera);
       pendientes.set(id, { resolver, plazo });
       let mandado = false;
-      try { mandado = red.mandar(id, { t: 'casa-pide' }); } catch {}
+      try { mandado = red.mandar(id, { t: 'casa-pide', sabe: SABE }); } catch {}
       if (!mandado) terminar(id, { error: 'No pude llegar a esa compu. Prueba otra vez en un momento.' });
     });
   }
@@ -130,6 +141,7 @@ function crearVisitas({ red, snapshot, ajustes, catalogo, ahora = Date.now, espe
       let casa = null;
       try { casa = sanear(snapshot(), cat); } catch (e) { log('visitas: no pude armar la casa', e.message); }
       if (!casa) { red.mandar(de.id, { t: 'casa-datos', error: 'no-pude' }); return; }
+      casa.mascotas = casa.mascotas.filter((c) => !(KINDS_NUEVOS[c.kind] > (Number(m.sabe) || 0)));   // quien visita sin actualizar no ve a los compas que no conoce
       red.mandar(de.id, { t: 'casa-datos', casa });
       if (t - (ultimoAviso.get(de.id) || -Infinity) >= avisoCada) {
         ultimoAviso.set(de.id, t);

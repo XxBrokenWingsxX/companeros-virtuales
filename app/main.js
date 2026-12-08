@@ -10,7 +10,7 @@ const { iniciarRegistro, log } = require('./src/registro');
 const { crearVerificador } = require('./src/firma');
 // 1.1.1: se estrena la firma solo avisando; cuando se confirme en las dos compus pasa a 'exigir'
 const MODO_FIRMA = 'avisar';
-const { Almacen, ajustesIniciales, vidaInicial, nuevaMascota } = require('./src/ajustes');
+const { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES } = require('./src/ajustes');
 const { iniciarMedios } = require('./src/medios');
 const { crearActualizador } = require('./src/actualizaciones');
 const { vigilarCPU, vigilarDescargas, vigilarPantallaCompleta } = require('./src/sistema');
@@ -18,9 +18,10 @@ const salud = require('./src/salud');
 const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
+const { crearBuzon } = require('./src/buzon');
 const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos } = require('./src/avisos');
-const { crearCartitas } = require('./src/cartitas');
+const { crearCartitas, leer: leerCartitas, recibir: recibirCartitas, MAX_CARTAS } = require('./src/cartitas');
 const { crearCalendario } = require('./src/calendario');
 const ordenar = require('./src/ordenar');
 const guardian = require('./src/guardian');
@@ -57,7 +58,7 @@ A().gaming = { activo: true, energia: true, prioridad: true, onedrive: true, sin
 // 3.4.0: lo que había elegido antes (batería, CPU, estirarse) pasa a las opciones nuevas, una sola vez
 if (habitat.migrar(A())) ajustes.guardar();
 // mascotas nuevas que salieron después de instalar (como Serpi): aparecen apagaditas en la lista
-for (const k of ['serpi']) if (!A().mascotas.some((m) => m.kind === k)) { A().mascotas.push(nuevaMascota(k, { activo: false })); ajustes.guardar(); }
+for (const k of ['serpi', 'mailo']) if (!A().mascotas.some((m) => m.kind === k)) { A().mascotas.push(nuevaMascota(k, { activo: false })); ajustes.guardar(); }
 
 // Estrategia para esconder/mostrar la ventana de los compas (archivo opcional estrategia-ventana.txt en la carpeta de datos):
 //  'opacidad' (por defecto): la ventana NUNCA se esconde de verdad; se pone transparente y sin ratón. Evita el bug de Windows
@@ -78,7 +79,7 @@ const pendientesRecordatorio = [];
 // ---------- utilidades ----------
 function send(cmd, arg) { if (win && !win.isDestroyed()) win.webContents.send('command', cmd, arg); }
 function aPanel(canal, arg) { if (panel && !panel.isDestroyed()) panel.webContents.send(canal, arg); }
-function avisarModelos() { send('modelos', modelos.lista); aPanel('modelos', modelos.lista); }
+function avisarModelos() { send('modelos', modelos.lista); aPanel('modelos', modelos.lista); avisarCuarto(); }
 function avisarAjustes() {
   send('ajustes', A());
   aPanel('ajustes', A());
@@ -333,10 +334,10 @@ function estadoApp() {
 let ritmoFuente = null;   // 'real' | 'estimado' | null: lo avisa la ventana de los compas
 
 // ---------- cuartito 3D (ventana aparte; solo existe mientras está abierta) ----------
-const { crearCasa } = require('./src/casa');
+const { crearCasa, cambiosCompa } = require('./src/casa');
 const casa = crearCasa({
   vida: () => vida.datos, guardar: () => { vida.guardar(); },
-  avisar: (texto, pet) => { send('eco-aviso', texto); setTimeout(cambioCuarto, 0); },
+  avisar: (texto, pet, que) => { send(que === 'auto' ? 'galletas-auto' : 'eco-aviso', texto); setTimeout(cambioCuarto, 0); },
   ajuste: () => A().casa || {},
 });
 function horaPiyama() {
@@ -346,13 +347,18 @@ function horaPiyama() {
   const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = min(r.piyama || '22:00'), b = min(r.desayuno || '08:00');
   return a <= b ? m >= a && m < b : m >= a || m < b;
 }
-// 3.16.1: con el ajuste casa.arbustosFijos apagado se ocultan los setos del jardín (piezas con seto:true)
-function vistaCasa() { const v = casa.vista(); return (A().casa || {}).arbustosFijos === false ? { ...v, piezas: v.piezas.filter((p) => !p.seto) } : v; }
+// 3.16.1: con el ajuste casa.arbustosFijos apagado se ocultan los setos del jardín (piezas con seto:true); 4.3: casa.objetosSpa, lo mismo con spaFijo
+function vistaCasa() { const v = casa.vista(), a = A().casa || {}; return { ...v, piezas: v.piezas.filter((p) => !(p.seto && a.arbustosFijos === false) && !(p.spaFijo && a.objetosSpa === false)) }; }
+// 4.7: volumen de lo que suena dentro de la casita (el aire): 0 con los sonidos apagados, en silencio o con un juego abierto
+function volumenCasa() { const g = A().general || {}; return g.sonidos === false || ocupado() ? 0 : g.volumen ?? 60; }
+// 4.8: quién vive en la casita se elige aparte (mascota.enCasa; sin elegir sigue a `activo`). Quien no está en el escritorio se queda en casa.
+const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
-    mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })), ...extra,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
+    modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
 }
 function avisarCuarto() { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto()); }
@@ -650,7 +656,9 @@ function mensajesNuevos(titulos) {
 // Calendario: la dirección secreta vive solo en esta compu
 const calendario = crearCalendario({ ajustes: () => A().avisos.calendario, avisar: (r) => recordar(r), fetcher: (u, o) => require('electron').net.fetch(u, o), log });
 // Cartitas sorpresa: una al día, desde un archivo que solo vive en esta compu
-const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => recordar(r), log });
+const buzon = crearBuzon({ carpeta: CARPETA, activo: () => A().avisos.buzon !== false, log });
+// la cartita entra al buzón hasta que ya salió (no antes: es sorpresa)
+const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => { buzon.guardar('cartita', '', r.texto); recordar(r); }, log });
 // Descargas: la mascota te la trae y, si ya hay muchas sueltas, ofrece ordenarlas (siempre preguntando)
 const deshacerOrden = () => path.join(CARPETA, 'ordenar-deshacer.json');
 function alDescargar(d) {
@@ -764,16 +772,21 @@ function iniciarRed() {
   red.on('aviso', (t) => { send('aviso', t); aPanel('aviso', t); });
   red.on('emparejar', (d) => { abrirPanel('red'); setTimeout(() => aPanel('red:emparejar', d), 600); });
   red.on('emparejado', (d) => { aPanel('red:emparejado', d); send('aviso', d.ok ? `¡Ya somos amigos de ${d.nombre}! 🤝` : 'No se emparejaron.'); });
-  red.on('mensaje', (d) => send('red:mensaje', d));
+  red.on('mensaje', (d) => { buzon.guardar('mensaje', d.de.nombre, d.texto); send('red:mensaje', d); });
   red.on('visita', (d) => send('red:visita', d));
   red.on('regreso', (d) => send('red:regreso', d));
   red.on('oferta', (d) => send('red:oferta', d));
   red.on('progreso', (d) => { send('red:progreso', d); aPanel('red:progreso', d); });
-  red.on('archivo-recibido', (d) => send('red:recibido', d));
+  red.on('archivo-recibido', (d) => { buzon.guardar('archivo', d.de?.nombre, d.nombre); send('red:recibido', d); });
   red.on('archivo-enviado', (d) => { send('red:enviado', d); aPanel('aviso', `${d.nombre} llegó a ${d.de.nombre} ✔`); });
   red.on('archivo-rechazado', (d) => send('aviso', `${d.de.nombre} no quiso ${d.nombre} por ahora`));
   red.on('en-espera', (d) => send('red:en-espera', d));
-  red.on('entregado', (d) => send('red:entregado', d));
+  red.on('entregado', (d) => (d.que === 'cartitas' ? aPanel('aviso', `💌 Las cartitas ya están en ${d.de.nombre} ✔`) : send('red:entregado', d)));
+  // cartitas que manda la compu emparejada: se guardan calladitas (es sorpresa). Apagable: avisos.cartitas
+  red.on('cartitas', ({ cartas, listo }) => {
+    if (A().avisos.cartitas === false) return;
+    try { if (recibirCartitas(CARPETA, cartas)) listo(); } catch (e) { log('cartitas recibir', e.message); }
+  });
   // sincronizar progreso con un cel (apagable: red.sincronizarProgreso). Copia de seguridad antes de mezclar.
   red.on('progreso', ({ de, m, responder }) => {
     try {
@@ -818,15 +831,20 @@ function etapaCultivoLocal(c, ahora) { const p = (ahora - c.inicio) / ((c.fin - 
 function snapshotCasa() {
   let etapa = etapaCultivoLocal;
   try { const f = require('./src/casa').etapaCultivo; if (typeof f === 'function') etapa = f; } catch {}
-  const v = casa.vista(), ahora = Date.now();
+  const v = casa.vista(), ahora = Date.now(), aMano = (A().casa || {}).lucesManuales !== false;
   const cuartos = {};
-  for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta, ventana: c.ventana };
+  for (const [id, c] of Object.entries(v.cuartos || {})) cuartos[id] = { abierto: !!(c.abierto ?? c.desbloqueado ?? c.comprado), papel: c.papel, piso: c.piso, puerta: c.puerta, ventana: c.ventana, ventanas: (A().casa || {}).ventanasEditables !== false ? c.ventanas : undefined };
   const piezas = (v.piezas || []).filter((p) => p.cuarto).map((p) => {
     const o = { id: p.id, tipo: p.tipo, cuarto: p.cuarto, x: p.x, y: p.y, z: p.z, rot: p.rot, esc: p.esc, sobre: p.sobre || null, lado: p.lado === 'izq' ? 'izq' : undefined };
+    if (p.apagada && (aMano || casa.catalogo.piezas[p.tipo]?.prende)) o.apagada = true;
+    if ((A().casa || {}).coloresCama !== false) Object.assign(o, { sabana: p.sabana, almohada: p.almohada });
     if (p.cultivo?.tipo) { try { o.cultivo = { tipo: p.cultivo.tipo, etapa: etapa(p.cultivo, ahora) }; } catch {} }
     return o;
   });
-  return { nombre: (A().diario?.firma || '').trim() || A().red.nombreEquipo, noche: horaPiyama(), cuartos, piezas, mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })) };
+  return { nombre: (A().diario?.firma || '').trim() || A().red.nombreEquipo, noche: horaPiyama(), luz: aMano ? v.luz : undefined, cuartos, piezas, mascotas: A().mascotas.filter(viveEnCasa).map((m) => {
+    const ve = (A().casa || {}).ropaEnCasa !== false, puesta = (x) => (ve && !(m.quitar || []).includes(x) ? x : undefined);
+    return { id: m.id, kind: m.kind, nombre: m.nombre, accesorio: puesta(m.accesorio), cuerpo: puesta(m.cuerpo), pies: puesta(m.pies), premio: puesta(m.premio) };
+  }) };
 }
 let diario = null, ultimoAvisoDiario = 0;
 const diarioLista = () => (diario ? diario.lista().map((e) => ({ ...e, foto: e.foto ? require('url').pathToFileURL(e.foto).href : null })) : []);
@@ -880,6 +898,23 @@ function avisarSiSeActualizo() {
   A().versionVista = v; ajustes.guardar();
   if (antes && !A().primeraVez) setTimeout(() => send('aviso', `¡Me actualicé! Ahora soy la versión ${v} ✨`), 6000);
 }
+
+// ---------- ventanita "¿Qué hay de nuevo?" (una sola vez tras actualizar; la pinta el panel) ----------
+const novedades = require('./src/novedades');
+const ahoraNo = () => ocupado() || pantallaCompleta || protector || !!panelPendiente;   // sale después
+function novedadesPorVer() {
+  const v = require('./package.json').version;
+  if (A().novedadesVista === v) return [];
+  // instalación nueva o apagada: se da por vista sin enseñar nada
+  const l = A().primeraVez || A().general.novedades === false ? [] : novedades.sinVer(require('./novedades.json'), v, A().novedadesVista);
+  if (!l.length) { A().novedadesVista = v; ajustes.guardar(); }
+  return l;
+}
+function revisarNovedades() {
+  if (!novedadesPorVer().length || ahoraNo()) return;
+  if (panel && !panel.isDestroyed()) aPanel('novedades'); else abrirPanel();
+}
+global.__revisarNovedades = revisarNovedades;   // para las pruebas
 
 // ---------- inicio con Windows ----------
 function aplicarInicioConWindows() {
@@ -941,7 +976,7 @@ function registrarIPC() {
     if (ruta.startsWith('avisos.calendario')) calendario.refrescar(true).then(() => aPanel('calendario', calendario.estado()));
     if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora') alCambiarHabitat();
     if (ruta === 'sistema.tostadora') recargarPorTostadora();
-    if (ruta.startsWith('casa.')) avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
+    if (ruta === 'mascotas' || ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
     if (ruta.startsWith('red.nombreEquipo') && red) { /* se anuncia con el nombre nuevo al reiniciar */ }
     avisarAjustes();
@@ -1005,6 +1040,13 @@ function registrarIPC() {
     }
   });
   ipcMain.handle('vida:obtener', () => vida.datos);
+  ipcMain.handle('novedades', (_e, todas) => {
+    const v = require('./package.json').version;
+    if (todas) return novedades.entradas(require('./novedades.json'), v);
+    const l = ahoraNo() ? [] : novedadesPorVer();
+    if (l.length) { A().novedadesVista = v; ajustes.guardar(); }
+    return l;
+  });
   // visitar la casita de otra compu emparejada (solo lectura)
   ipcMain.handle('visita:lista', () => (red ? red.lista().filter((e) => e.emparejado).map(({ id, nombre, conectado }) => ({ id, nombre, conectada: !!conectado })) : []));
   ipcMain.handle('visita:pedir', (_e, id) => (visitas ? visitas.pedir(String(id)) : { error: 'La red de casa está apagada.' }));
@@ -1040,6 +1082,7 @@ function registrarIPC() {
   ipcMain.handle('cuarto:mover', conCasa((id, cambios) => { const r = casa.mover(String(id), cambios && typeof cambios === 'object' ? cambios : {}); if (cambios && cambios.contar) casa.evento('decorar'); return r; }));
   ipcMain.handle('cuarto:puerta', conCasa((cuarto, cambios) => casa.moverPuerta(String(cuarto), cambios && typeof cambios === 'object' ? cambios : {})));
   ipcMain.handle('cuarto:ventana', conCasa((cuarto, cambios) => casa.moverVentana(String(cuarto), cambios && typeof cambios === 'object' ? cambios : {})));
+  ipcMain.handle('cuarto:luz', conCasa((modo) => casa.luz(String(modo))));
   ipcMain.handle('cuarto:guardar', conCasa((id, si) => casa.guardarEnBaul(String(id), !!si)));
   ipcMain.handle('cuarto:poner', conCasa((id, cuarto) => casa.ponerDesdeBaul(String(id), String(cuarto))));
   ipcMain.handle('cuarto:vender', conCasa((id) => casa.vender(String(id))));
@@ -1048,6 +1091,11 @@ function registrarIPC() {
   ipcMain.handle('cuarto:chamba', conCasa((pet, minutos) => casa.chambear(String(pet), Number(minutos))));
   ipcMain.handle('cuarto:hornear', conCasa((receta) => casa.hornear(String(receta))));
   ipcMain.handle('cuarto:cobrar-horno', conCasa(() => casa.cobrarHorno()));
+  // 4.6: clóset y menú de cada compa. La ropa y el nombre viven en los ajustes; galletas y puntos, en la vida
+  const compa = (id) => A().mascotas.find((m) => m.id === String(id));
+  ipcMain.handle('cuarto:compa', conCasa((id, cambios) => { const m = compa(id); if (!m) return { error: 'No encontré a ese compa.' }; Object.assign(m, cambiosCompa(m, cambios, { accesorio: ACCESORIOS, cuerpo: CUERPO, pies: PIES })); ajustes.guardar(); avisarAjustes(); return { ok: true }; }));
+  ipcMain.handle('cuarto:galleta', conCasa((id) => (compa(id) ? casa.darGalleta(String(id)) : { error: 'No encontré a ese compa.' })));
+  ipcMain.handle('cuarto:mimar', conCasa((id) => (compa(id) ? casa.mimar(String(id)) : { error: 'No encontré a ese compa.' })));
   // huerto y spa (3.1)
   ipcMain.handle('cuarto:sembrar', conCasa((id, cultivo) => casa.sembrar(String(id), String(cultivo))));
   ipcMain.handle('cuarto:regar', conCasa((id) => casa.regar(String(id))));
@@ -1111,6 +1159,11 @@ function registrarIPC() {
     if (ok) send('red:sale', { mascotaId: mascota.id, que: 'mensaje', para: nombreDe(para) });
     return ok;
   });
+  // el envío de cartitas solo existe en la compu que tenga cartitas-para-enviar.json (en las demás ni se ve el botón)
+  ipcMain.handle('red:cartitas', (_e, { para } = {}) => {
+    const cartas = leerCartitas(path.join(CARPETA, 'cartitas-para-enviar.json')).slice(0, MAX_CARTAS);
+    return { n: cartas.length, ok: !!(para && cartas.length && red?.cartitas(para, cartas)) };
+  });
   ipcMain.handle('red:visita', (_e, { para, mascota, minutos }) => {
     const vid = Math.random().toString(36).slice(2);
     const ok = red?.visita(para, mascota, minutos, vid);
@@ -1128,6 +1181,7 @@ function registrarIPC() {
     if (hechos.length) send('red:sale', { mascotaId: mascota.id, que: 'archivo', para: nombreDe(para), nombre: hechos.map((h) => h.nombre).join(', ') });
     return hechos;
   });
+  ipcMain.handle('buzon:lista', () => buzon.lista());
   ipcMain.on('abrir-descargas', () => { const d = path.join(app.getPath('downloads'), 'Compañeros'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
   ipcMain.on('app:actualizar', () => buscarActualizaciones(true));
   ipcMain.on('app:bitacora', () => shell.openPath(path.join(CARPETA, 'logs')));
@@ -1171,6 +1225,10 @@ app.whenReady().then(() => {
   win.webContents.on('did-finish-load', () => aplicarVisibilidad());   // también si la ventana se recarga
   win.webContents.once('did-finish-load', () => {
     avisarSiSeActualizo();
+    novedadesPorVer();   // ya: así una instalación nueva queda marcada antes de que termine la bienvenida
+    setTimeout(revisarNovedades, 8000);
+    const idNovedades = setInterval(revisarNovedades, 30000);
+    paradas.push(() => clearInterval(idNovedades));
     presentarHabitat();
     avisarRectPanel();
     paradas.push(iniciarMedios(enviarMedio));

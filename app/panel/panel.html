@@ -40,7 +40,7 @@
 
     <section id="tab-mascotas" class="tab visible">
       <h1>Mis compañeros</h1>
-      <p class="sub">Prende o apaga a los que quieres ver en tu escritorio. Con ✏️ les cambias el nombre, el tamaño y la ropa.</p>
+      <p class="sub">El interruptor de arriba los pone en tu escritorio y «🏠 En la casita» en tu casa: se eligen por separado. Con ✏️ les cambias el nombre, el tamaño y la ropa.</p>
       <div id="tarjetas" class="tarjetas"></div>
       <h2>Adoptar otro</h2>
       <div id="catalogo" class="catalogo"></div>
@@ -132,6 +132,7 @@
           <div class="fila">
             <textarea id="env-texto" rows="2" maxlength="500" placeholder="Escribe una cartita…"></textarea>
             <button id="btn-carta" class="primario">✉️ Mandar carta</button>
+            <button id="btn-cartitas" class="suave" hidden>💌 Mandar cartitas sorpresa</button>
           </div>
           <div id="soltar" class="soltar">📦 Arrastra aquí fotos o archivos para mandarlos, o <button id="btn-archivo" class="suave">elige un archivo</button></div>
           <div class="fila">
@@ -140,6 +141,7 @@
           </div>
           <div id="progresos"></div>
           <p class="pista"><a href="#" id="btn-recibidos">Abrir la carpeta de lo que me han mandado</a> (Descargas › Compañeros)</p>
+          <details id="buzon"><summary>📬 Buzón: lo que me han mandado</summary><div id="buzon-lista"></div></details>
         </div>
         <div class="caja ancha">
           <h3>Opciones</h3>
@@ -355,6 +357,7 @@
             <label>Volumen <input type="range" min="0" max="100" data-ruta="general.volumen" data-num></label>
             <label class="interruptor"><input type="checkbox" data-ruta="general.balbuceo"><i></i> 🗣️ Balbuceo al hablar <small class="pista">(cada compa suena distinto cuando dice algo)</small></label>
             <label>Volumen del balbuceo <input type="range" min="0" max="100" data-ruta="general.balbuceoVol" data-num></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.sonidosTiernos"><i></i> 🧸 Soniditos más tiernos <small class="pista">(voces y efectos más dulces para cada compa)</small></label>
           </div>
           <div class="caja ancha" id="caja-modelos">
             <h3>🧸 Compas con modelo propio</h3>
@@ -444,6 +447,7 @@
             <h3>🔔 Te avisan de…</h3>
             <label class="interruptor"><input type="checkbox" data-ruta="avisos.mensajes"><i></i> Mensajes nuevos en WhatsApp, Discord o Telegram <small class="pista">(solo dicen dónde, nunca quién ni qué)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="avisos.cartitas"><i></i> 💌 Cartitas sorpresa (si hay un cartitas.json en la carpeta de datos) <small class="pista">(Una vez al día un compa te trae una cartita. Solo funciona si alguien dejó un archivo cartitas.json en la carpeta de la app.)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="avisos.buzon"><i></i> 📬 Buzón de lo recibido</label>
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.descargas"><i></i> Tus descargas terminadas <small class="pista">(te las traen)</small></label>
             <p class="pista">¿Agua, estirarse, citas o pomodoro? Esos están en <a href="#" data-ir="recordatorios">Recordatorios</a>. Los avisos de "la compu anda mal" están en <a href="#" data-ir="compu">Mi compu</a>.</p>
           </div>
@@ -480,6 +484,20 @@
             <label class="interruptor"><input type="checkbox" data-ruta="casa.lamparasSoloNoche"><i></i> Las lámparas solo prenden de noche</label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.busquedaTienda"><i></i> Buscador y filtros nuevos en la tienda <small class="pista">(escribe «algo para dormir» y te sale la cama; apagado: la lista de siempre)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.ranaViva"><i></i> La ranita del estanque se mueve <small class="pista">((respira, parpadea y salta entre las hojas; apagado: quietecita como antes))</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.ventanasEditables"><i></i> Editar las ventanas <small class="pista">(agregar, quitar, ensanchar y poner cortinas; apagado: una ventana por cuarto como antes)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.objetosSpa"><i></i> Repisa y toalla del spa <small class="pista">(cada una se mueve o se quita; apagado las oculta)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.camaraLibre"><i></i> 🎥 Mover la cámara de la casita <small class="pista">(arrastra el fondo para moverla, botón derecho para girar y la rueda para acercar)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.lucesManuales"><i></i> 💡 Elegir la iluminación de la casita <small class="pista">(día o noche a mano y apagar cada lámpara)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.fondosVentana"><i></i> 🏞️ Fondos en las ventanas <small class="pista">(paisajes animados, tus dibujos o fotos; apagado: el vidrio de siempre)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.usanMuebles"><i></i> Los compas usan la sauna, el baño y el garrafón</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.closet"><i></i> 👕 Clóset interactivo <small class="pista">(toca el clóset o suelta un compa sobre él para vestirlo)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.menuCompa"><i></i> 🐾 Menú de cada compa en la casita <small class="pista">(tócalo para ponerle nombre, darle galleta, mimarlo o vestirlo; también se puede arrastrar)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.ropaEnCasa"><i></i> 🧣 Ver su ropa dentro de la casita</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.coloresCama"><i></i> 🛏️ Elegir el color de sábanas y almohadas</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.climatizacion"><i></i> 🌀 Ventiladores y minisplit que echan aire <small class="pista">(se apagan solos si no hay nadie; apagado: solo adorno)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.jueguitos"><i></i> 🎮 Jueguitos en la tele y el monitor</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.galletasAuto"><i></i> 🍪 Los compas cosechan y hornean solos <small class="pista">(rinde la mitad, máximo 24 🍪 al día; lo tuyo lo respetan)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.herramientas"><i></i> ⛏️ Azada y trinche en el huerto</label>
             <label class="interruptor"><input type="checkbox" data-ruta="sprites.parpadeo"><i></i> David y Lizbeth (imagen) parpadean <small class="pista">(apagado: ojos siempre abiertos)</small></label>
           </div>
           <div class="caja ancha">
@@ -513,8 +531,10 @@
             <h3>Acerca de</h3>
             <p>Compañeros virtuales <b id="version"></b></p>
             <p class="pista" id="firma"></p>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.novedades"><i></i> ✨ Contarme las novedades al actualizar</label>
             <div class="fila">
               <button id="btn-actualizar" class="suave">Buscar actualizaciones</button>
+              <button id="btn-novedades" class="suave">✨ Ver novedades</button>
               <button id="btn-bitacora" class="suave">Abrir bitácora</button>
               <button id="btn-salir" class="peligro">Cerrar la app</button>
             </div>

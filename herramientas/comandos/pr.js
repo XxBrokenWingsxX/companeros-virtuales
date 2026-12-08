@@ -28,8 +28,12 @@ module.exports = async (o) => {
   let cuerpo = cuerpoRuta ? fs.readFileSync(cuerpoRuta, 'utf8') : (v ? fs.readFileSync(path.join(L.cfg.repo, 'publicar', v, 'notas.md'), 'utf8') + `\nInstalador firmado con la llave casera, verificado sobre el paquete final. Huella SHA-256: \`${fs.readFileSync(path.join(L.cfg.repo, 'publicar', v, 'sha256.txt'), 'utf8').split(/\s+/)[0]}\`\n\nAl hacer merge, el flujo "Publicar versión" crea el Release v${v}.` : 'Herramientas del proyecto.');
   if (process.env.CV_PR_PIE) cuerpo += '\n\n' + process.env.CV_PR_PIE;
   const titulo = o.titulo || (v ? `Publicar versión ${v}` : 'Herramientas');
-  const args = ['-X', 'POST', `repos/${L.cfg.ghRepo}/pulls`, '-f', 'title=' + titulo, '-f', 'head=' + rama, '-f', 'base=' + (o.base || 'main'), '-f', 'body=' + cab + cuerpo];
-  if (o.borrador) args.push('-F', 'draft=true');
+  // si la rama ya tiene un PR abierto (versión rehecha) se le actualiza el cuerpo: crear otro daría 422
+  const abierto = JSON.parse(gh(['-X', 'GET', `repos/${L.cfg.ghRepo}/pulls`, '-f', 'state=open', '-f', `head=${L.cfg.ghRepo.split('/')[0]}:${rama}`]).stdout)[0];
+  const args = abierto
+    ? ['-X', 'PATCH', `repos/${L.cfg.ghRepo}/pulls/${abierto.number}`, '-f', 'title=' + titulo, '-f', 'body=' + cab + cuerpo]
+    : ['-X', 'POST', `repos/${L.cfg.ghRepo}/pulls`, '-f', 'title=' + titulo, '-f', 'head=' + rama, '-f', 'base=' + (o.base || 'main'), '-f', 'body=' + cab + cuerpo];
+  if (o.borrador && !abierto) args.push('-F', 'draft=true');
   const pr = JSON.parse(gh(args).stdout);
   L.bien('PR #' + pr.number + ' ' + pr.html_url);
   const a = gh(['-X', 'POST', `repos/${L.cfg.ghRepo}/issues/${pr.number}/assignees`, '-f', 'assignees[]=' + LOGIN], { tolerar: true });

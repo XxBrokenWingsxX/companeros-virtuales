@@ -51,6 +51,7 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .tarjeta .nombre { font-weight: 800; font-size: 17px; margin: 10px 0 0; }
 .tarjeta .especie { color: var(--suave); font-size: 13px; margin-bottom: 8px; }
 .tarjeta .acciones { display: flex; gap: 6px; }
+.tarjeta .encasa { font-size: 13px; margin: 0 0 8px; }
 .nivel { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 700; color: #B9781F; }
 .nivel .barra { flex: 1; height: 8px; border-radius: 99px; background: #FBEBD3; overflow: hidden; }
 .nivel .barra i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #FFC94D, #FF9F43); transition: width .4s; }
@@ -117,6 +118,8 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .vista .previa img { width: 90%; }
 .pie { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 .codigo { font-size: 46px; font-weight: 800; letter-spacing: 4px; text-align: center; margin: 16px 0; color: var(--morado); }
+.novedades li { margin: 4px 0; }
+.novedades .pie { position: sticky; bottom: -24px; background: var(--fondo); padding: 10px 0; margin-bottom: -10px; }
 .bienvenida { text-align: center; }
 .bienvenida .grande-emoji { font-size: 80px; margin: 10px 0; }
 .puntos { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
