@@ -14,6 +14,7 @@ const causaError = (e) => String(e.code || e.message).replace(/\d+(\.\d+){3}(:\d
 const { EventEmitter } = require('events');
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { WebSocketServer, WebSocket } = require('ws');
 const { log } = require('./registro');
@@ -25,6 +26,18 @@ const unb64 = (s) => Buffer.from(s, 'base64');
 const FID = /^[0-9a-f]{16}$/;   // ids de archivo: solo 16 hex (nada de rutas raras)
 const texto = (v, n) => String(v ?? '').slice(0, n);
 const sha = (...partes) => { const h = crypto.createHash('sha256'); for (const p of partes) h.update(p); return h.digest(); };
+
+// IPv4 de las redes REALES de esta compu (Wi-Fi/Ethernet de casa): sin adaptadores virtuales (WSL, Hyper-V, VirtualBox, VMware, Docker, VPN)
+const VIRTUAL = /vEthernet|WSL|Hyper-V|Virtual|VMware|VBox|Docker|Tailscale|ZeroTier|Loopback|Bluetooth|TAP|TUN|VPN|Npcap/i;
+const privada = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+function interfacesReales(redes = os.networkInterfaces()) {
+  const r = [];
+  for (const [nombre, lista] of Object.entries(redes)) {
+    if (VIRTUAL.test(nombre)) continue;
+    for (const d of lista || []) if (d.family === 'IPv4' && !d.internal && privada(d.address) && !d.address.startsWith('169.254.')) r.push(d.address);
+  }
+  return r;
+}
 
 function cargarIdentidad(archivo) {
   try {
@@ -217,11 +230,20 @@ class Red extends EventEmitter {
     } catch (e) { log('red: no pude abrir el puerto', e); }
     try {
       const { Bonjour } = require('bonjour-service');
-      this.bonjour = new Bonjour();
-      this.anuncio = this.bonjour.publish({ name: `${this.nombre()} (${this.identidad.id.slice(0, 4)})`, type: 'companeros', port: this.puerto, txt: { id: this.identidad.id, nombre: this.nombre() } });
-      this.buscador = this.bonjour.find({ type: 'companeros' }, (s) => this.encontrado(s));
-      this.buscador.on('down', (s) => { const id = s.txt?.id; if (id && this.equipos.has(id)) { this.equipos.get(id).visto = 0; this.avisarEquipos(); } });
-      setInterval(() => { try { this.buscador.update(); } catch {} }, 30000);
+      // 4.1.0: anunciarse por cada red real (Wi-Fi/Ethernet) y no solo por la primera que elija el sistema:
+      // en PCs con WSL/VirtualBox/VPN el anuncio salía por el adaptador virtual y el celular nunca veía la compu.
+      const ips = interfacesReales();
+      this.bonjours = (ips.length ? ips : [null]).map((ip) => new Bonjour(ip ? { interface: ip } : undefined));
+      this.bonjour = this.bonjours[0];
+      this.anuncios = []; this.buscadores = [];
+      for (const b of this.bonjours) {
+        this.anuncios.push(b.publish({ name: `${this.nombre()} (${this.identidad.id.slice(0, 4)})`, type: 'companeros', port: this.puerto, txt: { id: this.identidad.id, nombre: this.nombre() } }));
+        const f = b.find({ type: 'companeros' }, (x) => this.encontrado(x));
+        f.on('down', (x) => { const id = x.txt?.id; if (id && this.equipos.has(id)) { this.equipos.get(id).visto = 0; this.avisarEquipos(); } });
+        this.buscadores.push(f);
+      }
+      log('red: mDNS por', ips.length ? ips.join(', ') : 'la red por omisión');
+      setInterval(() => { for (const f of this.buscadores) { try { f.update(); } catch {} } }, 30000);
     } catch (e) { log('red: mDNS no disponible', e); }
     // cada rato intentamos conectar con las emparejadas que estén cerca
     this.timer = setInterval(() => this.conectarEmparejados(), 15000);
@@ -237,7 +259,7 @@ class Red extends EventEmitter {
 
   parar() {
     clearInterval(this.timer);
-    try { this.anuncio?.stop?.(); this.bonjour?.destroy(); } catch {}
+    try { for (const a of this.anuncios || []) a?.stop?.(); for (const b of this.bonjours || []) b.destroy(); } catch {}
     try { this.wss?.close(); } catch {}
     for (const c of this.conexiones.values()) c.cerrar();
   }
@@ -422,6 +444,7 @@ class Red extends EventEmitter {
       case 'diario-lista': case 'diario-pide': case 'diario-entrada': case 'diario-foto': this.emit('diario', { de, m }); break;
       // visitar la casita (solo entre emparejadas; el módulo de visitas valida todo y pone sus propios límites)
       case 'casa-pide': case 'casa-datos': this.emit('casa', { de, m }); break;
+      case 'progreso-sync': if (this.ajustes().red.sincronizarProgreso) this.emit('progreso', { de, m, responder: (r) => c.enviar(r) }); else c.enviar({ t: 'progreso-datos', error: 'La sincronización está apagada en la PC.' }); break;
       case 'mensaje': this.emit('mensaje', { de, mascota: m.mascota, texto: String(m.texto || '').slice(0, 500) }); c.enviar({ t: 'entregado', que: 'mensaje' }); break;
       case 'visita': this.emit('visita', { de, mascota: m.mascota, minutos: Math.min(60, Math.max(1, Number(m.minutos) || 5)), vid: texto(m.vid, 40) }); break;
       case 'regreso': this.emit('regreso', { de, vid: m.vid, regalo: m.regalo }); break;
@@ -572,4 +595,4 @@ function hashArchivo(ruta) {
   });
 }
 
-module.exports = { Red, PUERTO, codigoSAS };
+module.exports = { Red, PUERTO, codigoSAS, interfacesReales };

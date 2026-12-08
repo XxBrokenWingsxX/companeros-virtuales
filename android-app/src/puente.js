@@ -1,0 +1,353 @@
+// Puente Android: hace de window.app (lo que en Windows hace main.js + preload-cuarto.js)
+// usando la misma lógica de la casita (app/src/casa.js) y guardando en localStorage.
+import { crearCasa } from '../../app/src/casa.js';
+import { crearCliente } from './red-cliente.js';
+
+const LLAVE = 'cv.vida';
+const vidaInicial = () => ({ galletas: 12, pets: {}, amistad: {}, juegos: { carrerasGanadas: 0, escondidas: 0 } });
+let vida;
+try { vida = { ...vidaInicial(), ...JSON.parse(localStorage.getItem(LLAVE) || '{}') }; } catch { vida = vidaInicial(); }
+const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida)); } catch {} };
+// ajustes de la casita: los mismos valores por omisión que Windows
+const LLAVE_AJ = 'cv.ajustes';
+const PRUEBAS = { activo: false };
+// ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
+const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbujaKind: 'capi' };
+try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
+const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
+try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
+const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true };
+try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
+const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
+const oyentes = [];
+const casa = crearCasa({ vida: () => vida, guardar, avisar: () => setTimeout(avisarTodos, 0), ajuste: () => AJUSTES });
+
+const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; };
+function datos(extra = {}) {
+  const v = casa.vista();
+  const piezas = AJUSTES.arbustosFijos === false ? v.piezas.filter((p) => !p.seto) : v.piezas;
+  return { ...v, piezas, ajustesCasa: { ...AJUSTES }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: MASCOTAS, ...extra };
+}
+function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
+const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
+const conCasa = (fn) => (...a) => { const r = fn(...a); return cambio(r?.error ? { error: r.error } : r && typeof r === 'object' ? { ...r } : {}); };
+const obj = (c) => (c && typeof c === 'object' ? c : {});
+
+// botón "atrás" de Android: cierra la capa de arriba (menú de puerta, ajustes, hoja) y solo al final sale de la app
+const capas = []; let ignorarAtras = 0;
+function abrirCapa(cerrar) { if (capas.includes(cerrar)) return; capas.push(cerrar); history.pushState({ cv: capas.length }, ''); }
+function capaCerrada(cerrar) { const i = capas.indexOf(cerrar); if (i < 0) return; capas.splice(i, 1); ignorarAtras++; history.back(); }
+addEventListener('popstate', () => { if (ignorarAtras > 0) { ignorarAtras--; return; } const c = capas.pop(); if (c) c(); });
+casa.casa();
+setInterval(() => { try { casa.tick(); avisarTodos(); } catch {} }, 20000);
+
+window.app = {
+  cuarto: {
+    inicio: async () => datos(),
+    comprar: async (...a) => conCasa((t, c) => casa.comprar(String(t), String(c)))(...a),
+    mover: async (...a) => conCasa((id, c) => { const r = casa.mover(String(id), obj(c)); if (c && c.contar) casa.evento('decorar'); return r; })(...a),
+    puerta: async (...a) => conCasa((c, x) => casa.moverPuerta(String(c), obj(x)))(...a),
+    ventana: async (...a) => conCasa((c, x) => casa.moverVentana(String(c), obj(x)))(...a),
+    guardar: async (...a) => conCasa((id, si) => casa.guardarEnBaul(String(id), !!si))(...a),
+    poner: async (...a) => conCasa((id, c) => casa.ponerDesdeBaul(String(id), String(c)))(...a),
+    vender: async (...a) => conCasa((id) => casa.vender(String(id)))(...a),
+    desbloquear: async (...a) => conCasa((c) => casa.desbloquear(String(c)))(...a),
+    estilo: async (...a) => conCasa((c, t, k) => casa.estilo(String(c), String(t), String(k)))(...a),
+    chamba: async (...a) => conCasa((p, m) => casa.chambear(String(p), Number(m)))(...a),
+    hornear: async (...a) => conCasa((r) => casa.hornear(String(r)))(...a),
+    cobrarHorno: async (...a) => conCasa(() => casa.cobrarHorno())(...a),
+    sembrar: async (...a) => conCasa((id, c) => casa.sembrar(String(id), String(c)))(...a),
+    regar: async (...a) => conCasa((id) => casa.regar(String(id)))(...a),
+    cosechar: async (...a) => conCasa((id) => casa.cosechar(String(id)))(...a),
+    banar: async (...a) => conCasa(() => casa.banar())(...a),
+    alCambiar: (cb) => oyentes.push(cb),
+  },
+  visitas: { lista: async () => [], pedir: async () => ({ error: 'Las visitas aún no están en Android' }) },
+  loadModel: async (cual) => new Uint8Array(await (await fetch(cual === 'nuevo' ? '../assets/capi-nuevo.glb' : '../assets/capi.glb')).arrayBuffer()),
+  accion: () => {},
+};
+// ganar el día de hoy (misiones, regalo diario), igual que Windows al abrir
+try { casa.nuevoDia(); guardar(); } catch {}
+
+// ---------- menú de Ajustes dentro de la app (en Android no hay panel aparte como en Windows) ----------
+const OPCIONES = [
+  ['apilarLibre', 'Apilar cosas chicas sobre muebles', 'Pon objetos encima de camas, sillones y mesas.'],
+  ['ventanasNuevas', 'Ventanas con diseños nuevos', 'Seis diseños de ventana que se pueden mover.'],
+  ['lamparasSoloNoche', 'Lámparas solo de noche', 'Las luces se prenden cuando oscurece.'],
+  ['arbustosFijos', 'Setos del jardín', 'Quítalos si prefieres el jardín despejado.'],
+  ['busquedaTienda', 'Buscador en la tienda', 'Busca muebles escribiendo, por ejemplo «algo para dormir».'],
+  ['ranaViva', 'Ranita con vida', 'La ranita del jardín se mueve sola.'],
+];
+function menuAjustes() {
+  const css = document.createElement('style');
+  css.textContent = `#aj-btn{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)}
+#aj{position:fixed;inset:0;z-index:30;display:none;background:rgba(58,46,57,.45);align-items:flex-end;justify-content:center}#aj.abierto{display:flex}
+#aj .hoja{background:var(--panel,#FFFDFB);color:var(--tinta,#3A2E39);width:min(520px,100%);max-height:88%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#aj h2{margin:0 0 4px;font-size:20px;text-transform:none;letter-spacing:0}#aj label{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0E2D6}
+#aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
+  document.head.append(css);
+  const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
+<label><span>Mostrar un compa sobre otras apps<small id="aj-b-txt">Se arrastra con el dedo y un toque abre la app. Apagado por omisión.</small></span><input type="checkbox" id="aj-b"></label>
+<label><span>¿Cuál compa?</span><select id="aj-b-kind"><option value="capi">Capi</option><option value="tibu">Tibu</option><option value="zana">Zana</option></select></label>
+<div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
+<p class="pista">Si tu teléfono es Huawei: en Batería → Inicio de aplicaciones elige esta app y deja "Administrar manualmente" con todo activado, para que Android no cierre al compa.</p>
+<h2 style="margin-top:14px">💻 Mi PC</h2>
+<p class="pista" id="aj-pc-txt">Sincroniza tu casita y galletas con la app de la PC por la Wi-Fi de casa. Sin nube. Apagado por omisión.</p>
+<div class="fila"><button id="aj-pc-buscar">🔎 Buscar mi PC</button><button id="aj-pc-sync" style="display:none">🔄 Sincronizar ahora</button><button id="aj-pc-olvidar" style="display:none">Olvidar PC</button></div>
+<div id="aj-pc-lista"></div>
+<label><span>Escribir la IP a mano<small>Por si tu router no deja encontrarla (ej. 192.168.1.20)</small></span><input type="text" id="aj-pc-ip" placeholder="192.168.1.20:47821" style="width:140px;height:34px"></label>
+<div class="fila"><button id="aj-pc-ipbtn">Emparejar con esa IP</button></div>
+<h2 style="margin-top:14px">🔋 Batería y versión</h2>
+<label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
+<label><span>Avisarme de versiones nuevas<small>Revisa en internet al abrir (máximo cada 6 horas) y te deja bajar el APK nuevo.</small></span><input type="checkbox" id="aj-upd"></label>
+<div class="fila"><button id="aj-buscar">🔄 Buscar versión nueva</button></div><p class="pista" id="aj-ver"></p>
+<h2 style="margin-top:14px">🧪 Modo de prueba</h2><label><span>Activar modo de prueba<small>Para probar todo rápido. Apagado por omisión.</small></span><input type="checkbox" id="aj-prueba"></label><div id="aj-prueba-bt" class="fila" style="display:none"><button id="aj-g1">+1,000 🍪</button><button id="aj-g2">+100,000 🍪</button><button id="aj-ti">⏩ Terminar esperas</button></div><div class="fila"><button id="aj-cerrar" class="primario">Listo</button><button id="aj-borrar">Borrar mi progreso</button></div><p class="pista">Compañeros virtuales para Android · versión de prueba A1. Todo se guarda solo en este teléfono.</p></div>`;
+  document.body.append(btn, hoja);
+  const lista = hoja.querySelector('#aj-lista');
+  for (const [k, titulo, ayuda] of OPCIONES) {
+    const l = document.createElement('label'); l.innerHTML = `<span>${titulo}<small>${ayuda}</small></span><input type="checkbox">`;
+    const c = l.querySelector('input'); c.checked = AJUSTES[k] !== false;
+    c.onchange = () => { AJUSTES[k] = c.checked; try { localStorage.setItem(LLAVE_AJ, JSON.stringify(AJUSTES)); } catch {} avisarTodos(); };
+    lista.append(l);
+  }
+  const sel = hoja.querySelector('#aj-ahorro'), upd = hoja.querySelector('#aj-upd');
+  sel.value = MOVIL.ahorro; upd.checked = !!MOVIL.avisarActualizacion;
+  sel.onchange = () => { MOVIL.ahorro = sel.value; guardarMovil(); sessionStorage.removeItem('cv.ahorroListo'); location.reload(); };
+  upd.onchange = () => { MOVIL.avisarActualizacion = upd.checked; guardarMovil(); };
+  hoja.querySelector('#aj-ver').textContent = 'Versión de prueba · compilación ' + (window.CV_BUILD || 'local').slice(0, 7);
+  hoja.querySelector('#aj-buscar').onclick = async (e) => { e.target.textContent = 'Buscando…'; const r = await buscarActualizacion(true); e.target.textContent = r === 'nueva' ? '¡Hay una nueva! Mira abajo' : r === 'igual' ? '✓ Ya tienes la última' : 'No pude revisar (¿sin internet?)'; };
+  burbujaUI(hoja);
+  pcUI(hoja);
+  const pr = hoja.querySelector('#aj-prueba'), bt = hoja.querySelector('#aj-prueba-bt');
+  const verPrueba = () => { bt.style.display = pr.checked ? 'flex' : 'none'; };
+  pr.checked = !!PRUEBAS.activo; verPrueba();
+  pr.onchange = () => { PRUEBAS.activo = pr.checked; try { localStorage.setItem('cv.pruebas', JSON.stringify(PRUEBAS)); } catch {} verPrueba(); };
+  const dar = (n) => () => { if (!PRUEBAS.activo) return; vida.galletas = (vida.galletas || 0) + n; cambio(); };
+  hoja.querySelector('#aj-g1').onclick = dar(1000); hoja.querySelector('#aj-g2').onclick = dar(100000);
+  hoja.querySelector('#aj-ti').onclick = () => { // deja listos cultivos, horno, chamba y spa
+    if (!PRUEBAS.activo) return; const c = vida.casa, t = Date.now() - 1000;
+    for (const p of c?.piezas || []) if (p.cultivo) p.cultivo.fin = Math.min(p.cultivo.fin, t);
+    for (const k of ['horno', 'chamba', 'spa']) if (c?.eco?.[k]) c.eco[k].fin = Math.min(c.eco[k].fin, t);
+    try { casa.tick(); } catch {} cambio();
+  };
+  const cierraAj = () => hoja.classList.remove('abierto');
+  const cerrarAj = () => { cierraAj(); capaCerrada(cierraAj); };
+  btn.onclick = () => { hoja.classList.add('abierto'); abrirCapa(cierraAj); };
+  hoja.querySelector('#aj-cerrar').onclick = cerrarAj;
+  hoja.onclick = (e) => { if (e.target === hoja) cerrarAj(); };
+  hoja.querySelector('#aj-borrar').onclick = (e) => {
+    if (e.target.dataset.seguro !== '1') { e.target.dataset.seguro = '1'; e.target.textContent = 'Toca otra vez para confirmar'; setTimeout(() => { e.target.dataset.seguro = ''; e.target.textContent = 'Borrar mi progreso'; }, 4000); return; }
+    localStorage.removeItem(LLAVE); location.reload();
+  };
+}
+document.addEventListener('DOMContentLoaded', menuAjustes);
+if (document.readyState !== 'loading') menuAjustes();
+
+// ---------- interfaz móvil: barra de pestañas abajo + hoja deslizable + chip de galletas ----------
+function interfazMovil() {
+  if (!matchMedia('(max-width: 800px), (max-height: 520px)').matches) return;
+  const aside = document.querySelector('aside'), pest = document.querySelector('#pestanas'), esc = document.querySelector('#escena');
+  if (!aside || !pest || document.getElementById('asa')) return;
+  const asa = Object.assign(document.createElement('div'), { id: 'asa' }); aside.prepend(asa);
+  document.body.append(pest);
+  const chip = Object.assign(document.createElement('div'), { id: 'm-galletas' }); esc.append(chip);
+  const fuente = document.getElementById('galletas');
+  const poner = () => { chip.textContent = '🍪 ' + (fuente?.textContent ?? '0'); };
+  poner(); new MutationObserver(poner).observe(fuente, { childList: true, characterData: true, subtree: true });
+  const cierraHoja = () => aside.classList.remove('abierta');
+  const cerrar = () => { cierraHoja(); capaCerrada(cierraHoja); };
+  asa.onclick = cerrar; esc.addEventListener('pointerdown', () => { if (aside.classList.contains('abierta')) cerrar(); });
+  pest.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (aside.classList.contains('abierta') && b.dataset.p === pest.dataset.ult) { cerrar(); pest.dataset.ult = ''; return; }
+    pest.dataset.ult = b.dataset.p; aside.classList.add('abierta'); abrirCapa(cierraHoja);
+  }, true);
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(interfazMovil, 0));
+if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
+
+// ---------- cámara táctil: un dedo en el piso vacío mueve la vista, dos dedos acercan/alejan, doble toque reinicia ----------
+(() => {
+  let cam = null, pedir = () => {}, arrastrando = () => false, lienzo = null;
+  const vista = { zoom: 1, x: 0, z: 0 };
+  const P0 = [6.5, 7.2, 10.5], T0 = [-0.3, 1, -0.6];
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  function aplicar() {
+    if (!cam) return;
+    const V = cam.position.constructor, asp = cam.aspect || 1;
+    const dir = new V(P0[0] - T0[0], P0[1] - T0[1], P0[2] - T0[2]);
+    const ajuste = lim(1.25 / asp, 1, 2) * vista.zoom;           // en vertical se aleja para que quepa todo el cuarto
+    const t = new V(T0[0] + vista.x, T0[1], T0[2] + vista.z);
+    cam.position.copy(t).addScaledVector(dir, ajuste); cam.lookAt(t);
+    cam.fov = asp < 1.5 ? Math.min(46, 34 * 1.5 / asp) : 34;
+  }
+  window.cvCamaraListo = (o) => { cam = o.camara; pedir = o.pedir; arrastrando = o.arrastrando; lienzo = o.lienzo; enganchar(); aplicar(); };
+  window.cvCamaraAjustar = aplicar;
+  function enganchar() {
+    const dedos = new Map(); let d0 = 0, z0 = 1, ultimo = 0;
+    lienzo.addEventListener('pointerdown', (e) => {
+      if (arrastrando()) return;
+      dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      if (dedos.size === 2) { const [a, b] = [...dedos.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = vista.zoom; }
+      const t = Date.now(); if (dedos.size === 1 && t - ultimo < 320) { vista.zoom = 1; vista.x = 0; vista.z = 0; aplicar(); cam.updateProjectionMatrix(); pedir(); } ultimo = t;
+    });
+    lienzo.addEventListener('pointermove', (e) => {
+      if (!dedos.has(e.pointerId) || arrastrando()) return;
+      const [px, py] = dedos.get(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]);
+      if (dedos.size === 2) {
+        const [a, b] = [...dedos.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (d0 > 10) vista.zoom = lim(z0 * d0 / d, 0.45, 1.5);
+      } else if (dedos.size === 1) {
+        const dist = cam.position.distanceTo(new cam.position.constructor(T0[0] + vista.x, T0[1], T0[2] + vista.z));
+        const k = 2 * dist * Math.tan(cam.fov * Math.PI / 360) / lienzo.clientHeight;      // metros por píxel
+        const dx = (e.clientX - px) * k, dy = (e.clientY - py) * k;
+        const f = [-0.52, -0.85], r = [0.85, -0.52];           // hacia el fondo y hacia la derecha, sobre el piso
+        vista.x = lim(vista.x - r[0] * dx + f[0] * dy * 2, -6, 6);
+        vista.z = lim(vista.z - r[1] * dx + f[1] * dy * 2, -5, 5);
+      }
+      aplicar(); cam.updateProjectionMatrix(); pedir();
+    });
+    const fin = (e) => dedos.delete(e.pointerId);
+    lienzo.addEventListener('pointerup', fin); lienzo.addEventListener('pointercancel', fin);
+  }
+})();
+
+// ---------- toque fantasma: el toque que abre el menú de la puerta/ventana no debe elegir la opción que queda bajo el dedo ----------
+(() => {
+  let abiertoEn = 0;
+  const enganchar = () => {
+    const m = document.getElementById('menu-puerta'); if (!m) return;
+    let visible = !m.classList.contains('oculto');
+    const cierraMenu = () => m.classList.add('oculto');
+    new MutationObserver(() => { const v = !m.classList.contains('oculto'); if (v && !visible) { abiertoEn = Date.now(); abrirCapa(cierraMenu); } if (!v && visible) capaCerrada(cierraMenu); visible = v; }).observe(m, { attributes: true, attributeFilter: ['class'] });
+    const bloquear = (e) => { if (Date.now() - abiertoEn < 450 && m.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } };
+    for (const t of ['click', 'pointerup', 'pointerdown', 'mouseup', 'mousedown', 'touchend']) m.addEventListener(t, bloquear, true);
+  };
+  document.addEventListener('DOMContentLoaded', enganchar);
+  if (document.readyState !== 'loading') enganchar();
+})();
+
+// ---------- modo ahorro: es el "modo tostadora" de Windows (?t=1: sin suavizado, resolución 1x, sombras simples) ----------
+(async () => {
+  const tiene = new URLSearchParams(location.search).get('t') === '1';
+  let quiero = MOVIL.ahorro === 'si';
+  if (MOVIL.ahorro === 'auto' && navigator.getBattery) { try { const b = await navigator.getBattery(); quiero = !b.charging && b.level < 0.25; } catch {} }
+  if (quiero !== tiene && !sessionStorage.getItem('cv.ahorroListo')) { sessionStorage.setItem('cv.ahorroListo', '1'); location.replace(location.pathname + (quiero ? '?t=1' : '')); }
+})();
+
+// ---------- actualización: compara la compilación instalada con la última del repositorio y deja bajar el APK ----------
+const APK = 'https://github.com/XxBrokenWingsxX/companeros-virtuales/raw/android-app-apk/cv-casita-debug.apk';
+async function buscarActualizacion(manual) {
+  try {
+    if (!window.CV_BUILD) return manual ? 'error' : 'nada';
+    const r = await fetch('https://api.github.com/repos/XxBrokenWingsxX/companeros-virtuales/commits/android-app-apk', { cache: 'no-store' });
+    if (!r.ok) return 'error';
+    const msg = (await r.json()).commit?.message || '';
+    const ultima = (msg.match(/([0-9a-f]{40})/) || [])[1];
+    if (!ultima) return 'error';
+    localStorage.setItem('cv.updRevisado', String(Date.now()));
+    if (ultima === window.CV_BUILD) return 'igual';
+    avisoActualizacion(); return 'nueva';
+  } catch { return 'error'; }
+}
+function avisoActualizacion() {
+  if (document.getElementById('upd')) return;
+  const d = document.createElement('div'); d.id = 'upd';
+  d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 100px);z-index:25;background:var(--panel,#fff);color:var(--tinta,#333);border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center';
+  d.innerHTML = '<span style="flex:1">✨ Hay una versión nueva</span><button class="primario" id="upd-ir">Bajar</button><button id="upd-no">Luego</button>';
+  document.body.append(d);
+  d.querySelector('#upd-ir').onclick = () => { location.href = APK; };
+  d.querySelector('#upd-no').onclick = () => d.remove();
+}
+setTimeout(() => { const ult = +localStorage.getItem('cv.updRevisado') || 0; if (MOVIL.avisarActualizacion && Date.now() - ult > 6 * 3600e3) buscarActualizacion(false); }, 4000);
+
+// ---------- compa flotante (servicio nativo Android; ver nativo/) ----------
+const Burbuja = () => window.Capacitor?.Plugins?.Burbuja;
+async function burbujaSincronizar(pedirSiFalta) {
+  const B = Burbuja(); if (!B) return 'nada';
+  const e = await B.estado();
+  if (!MOVIL.burbuja) { if (e.activa) await B.detener(); return 'apagada'; }
+  if (!e.permiso) { if (pedirSiFalta) await B.pedirPermiso(); return 'sin-permiso'; }
+  if (!e.activa) await B.iniciar({ kind: MOVIL.burbujaKind, ahorro: MOVIL.ahorro === 'si' || new URLSearchParams(location.search).get('t') === '1' });
+  return 'activa';
+}
+function burbujaUI(hoja) {
+  const chk = hoja.querySelector('#aj-b'), sel = hoja.querySelector('#aj-b-kind'), txt = hoja.querySelector('#aj-b-txt');
+  chk.checked = !!MOVIL.burbuja; sel.value = MOVIL.burbujaKind;
+  const pinta = (r) => { txt.textContent = r === 'sin-permiso' ? 'Falta un permiso: activa "Mostrar sobre otras apps" para esta app y vuelve aquí.' : r === 'activa' ? 'Flotando. Arrástralo; un toque abre la app.' : 'Se arrastra con el dedo y un toque abre la app. Apagado por omisión.'; };
+  if (!Burbuja()) { chk.disabled = sel.disabled = true; txt.textContent = 'Solo disponible en la app instalada en el teléfono.'; return; }
+  chk.onchange = async () => { MOVIL.burbuja = chk.checked; guardarMovil(); pinta(await burbujaSincronizar(true)); };
+  sel.onchange = async () => { MOVIL.burbujaKind = sel.value; guardarMovil(); if (MOVIL.burbuja) { await Burbuja().detener(); pinta(await burbujaSincronizar(false)); } };
+  hoja.querySelector('#aj-b-bat').onclick = () => Burbuja().ajustesBateria();
+  burbujaSincronizar(false).then(pinta);
+}
+// al volver de la pantalla de permisos, arranca la burbuja si ya se concedió
+document.addEventListener('visibilitychange', () => { if (!document.hidden && MOVIL.burbuja) burbujaSincronizar(false); });
+setTimeout(() => { if (MOVIL.burbuja) burbujaSincronizar(false); }, 3000);
+
+// ---------- sincronizar con la PC (protocolo de red de casa; ver red-cliente.js y app/src/sincronizar.js) ----------
+const red = crearCliente({ nombre: 'Celular', guardar: (e) => { try { localStorage.setItem('cv.red', JSON.stringify(e)); } catch {} }, cargar: () => { try { return JSON.parse(localStorage.getItem('cv.red') || 'null'); } catch { return null; } } });
+const PARTES_SYNC = ['galletas', 'amistad', 'juegos', 'casa'];
+const ultimoSync = () => +localStorage.getItem('cv.ultimoSync') || 0;
+async function sincronizarConPC(eq) {
+  const c = await red.conectar(eq, { alMensaje: (m) => { if (m.t === 'progreso-datos') esperando?.(m); } });
+  let esperando = null;
+  try {
+    const respuesta = new Promise((ok, mal) => { esperando = ok; setTimeout(() => mal(new Error('La PC no contestó. ¿Tiene la app abierta?')), 20000); });
+    const mia = {}; for (const k of PARTES_SYNC) if (vida[k] !== undefined) mia[k] = JSON.parse(JSON.stringify(vida[k]));
+    await c.enviar({ t: 'progreso-sync', vida: mia });
+    const r = await respuesta;
+    if (r.error) throw new Error(r.error.includes('apagada') ? 'En la PC activa «Sincronizar el progreso con mi celular» en Ajustes (red).' : r.error);
+    localStorage.setItem('cv.vida.respaldo', JSON.stringify(vida));   // copia de seguridad antes de aplicar lo mezclado
+    Object.assign(vida, r.vida); guardar(); localStorage.setItem('cv.ultimoSync', String(Date.now())); avisarTodos();
+    return r.resumen;
+  } finally { c.cerrar(); }
+}
+function pcUI(hoja) {
+  const $ = (q) => hoja.querySelector(q), txt = $('#aj-pc-txt'), lista = $('#aj-pc-lista');
+  const pinta = () => {
+    const eq = red.emparejados()[0];
+    $('#aj-pc-sync').style.display = $('#aj-pc-olvidar').style.display = eq ? '' : 'none';
+    $('#aj-pc-buscar').style.display = $('#aj-pc-ipbtn').parentElement.style.display = eq ? 'none' : '';
+    const t = ultimoSync();
+    txt.textContent = eq ? `Emparejado con «${eq.nombre}». ${t ? 'Última sincronización: ' + new Date(t).toLocaleString() : 'Aún no has sincronizado.'}` : 'Sincroniza tu casita y galletas con la app de la PC por la Wi-Fi de casa. Sin nube. En la PC debes activar «Sincronizar el progreso con mi celular».';
+  };
+  pinta();
+  const emparejar = async (host, puerto) => {
+    const caja = document.createElement('div');
+    caja.style.cssText = 'position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    caja.innerHTML = '<div style="background:var(--panel,#fff);color:var(--tinta,#333);border-radius:20px;padding:18px;max-width:360px;text-align:center"><h2 style="margin:0 0 6px">Emparejar con tu PC</h2><p id="e-t">Conectando…</p><div id="e-c" style="font-size:40px;font-weight:800;letter-spacing:3px;margin:8px 0"></div><div id="e-b" class="fila" style="justify-content:center"></div></div>';
+    document.body.append(caja);
+    const t = caja.querySelector('#e-t'), cod = caja.querySelector('#e-c'), bt = caja.querySelector('#e-b');
+    try {
+      const r = await red.emparejar(host, puerto, {
+        alCodigo: (c, nombre) => { cod.textContent = c; t.textContent = `¿Ves el MISMO número en la PC (${nombre})?`; },
+        confirmar: () => new Promise((ok) => { bt.innerHTML = '<button class="primario" id="e-si">Sí, es el mismo</button><button id="e-no">No</button>'; bt.querySelector('#e-si').onclick = () => { bt.innerHTML = ''; t.textContent = 'Confirma también en la PC…'; ok(true); }; bt.querySelector('#e-no').onclick = () => ok(false); }),
+      });
+      t.textContent = r.ok ? '¡Listo! Emparejadas.' : 'No se emparejó.'; cod.textContent = '';
+    } catch (e) { t.textContent = e.message || 'No se pudo emparejar.'; cod.textContent = ''; }
+    bt.innerHTML = '<button class="primario" id="e-ok">Cerrar</button>'; bt.querySelector('#e-ok').onclick = () => { caja.remove(); pinta(); };
+  };
+  $('#aj-pc-buscar').onclick = async (e) => {
+    const N = window.Capacitor?.Plugins?.Descubrir; if (!N) { txt.textContent = 'Buscar solo funciona en la app instalada. Escribe la IP a mano.'; return; }
+    e.target.textContent = 'Buscando…'; lista.innerHTML = '';
+    try {
+      const { equipos } = await N.buscar();
+      if (!equipos.length) lista.textContent = 'No encontré ninguna PC. ¿La app está abierta y en la misma Wi-Fi? Puedes escribir la IP a mano.';
+      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host + ':' + q.puerto }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
+    } catch (err) { lista.textContent = 'No pude buscar: ' + (err.message || err); }
+    e.target.textContent = '🔎 Buscar mi PC';
+  };
+  $('#aj-pc-ipbtn').onclick = () => { const [ip, p] = $('#aj-pc-ip').value.trim().split(':'); if (/^[\w.-]+$/.test(ip || '')) emparejar(ip, Number(p) || 47821); };   // acepta 192.168.1.20 o 192.168.1.20:47822
+  $('#aj-pc-sync').onclick = async (e) => {
+    e.target.textContent = 'Sincronizando…'; e.target.disabled = true;
+    try { const r = await sincronizarConPC(red.emparejados()[0]); txt.textContent = `✓ Listo. Galletas: ${r?.galletas?.final ?? '?'} · muebles nuevos: ${r?.mueblesNuevos ?? 0}`; setTimeout(pinta, 5000); }
+    catch (err) { txt.textContent = '⚠️ ' + (err.message || err); }
+    e.target.textContent = '🔄 Sincronizar ahora'; e.target.disabled = false;
+  };
+  $('#aj-pc-olvidar').onclick = (e) => {
+    if (e.target.dataset.seguro !== '1') { e.target.dataset.seguro = '1'; e.target.textContent = 'Toca otra vez para olvidarla'; setTimeout(() => { e.target.dataset.seguro = ''; e.target.textContent = 'Olvidar PC'; }, 4000); return; }
+    red.olvidar(red.emparejados()[0].id); e.target.dataset.seguro = ''; e.target.textContent = 'Olvidar PC'; pinta();
+  };
+}

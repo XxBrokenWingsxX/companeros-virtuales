@@ -1,0 +1,9 @@
+{
+  "name": "cv-android-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A1: Compañeros virtuales en Android (la casita con tacto). Reusa app/ sin tocarla.",
+  "scripts": { "preparar": "node preparar.js" },
+  "dependencies": { "@capacitor/android": "7.4.4", "@capacitor/cli": "7.4.4", "@capacitor/core": "7.4.4", "three": "0.181.0" },
+  "devDependencies": { "esbuild": "0.25.10" }
+}

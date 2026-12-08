@@ -1,0 +1,8 @@
+{
+  "name": "cv-android-spike",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A0: spike para medir Three.js en WebView Android (no es la app)",
+  "scripts": { "preparar": "node preparar.js" },
+  "dependencies": { "@capacitor/android": "7.4.4", "@capacitor/cli": "7.4.4", "@capacitor/core": "7.4.4", "three": "0.181.0" }
+}
