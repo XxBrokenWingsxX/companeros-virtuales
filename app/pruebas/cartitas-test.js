@@ -1,8 +1,13 @@
-const { elegir } = require('../src/cartitas');
+const { elegir, leer, recibir, MAX_CARTAS } = require('../src/cartitas');
+const fs = require('fs'), os = require('os'), path = require('path');
 let mal = 0; const ok = (n, c) => { console.log((c ? '✔ ' : '✘ ') + n); if (!c) mal++; };
 const cs = [{ texto: 'a', fecha: '' }, { texto: 'b', fecha: '' }, { texto: 'especial', fecha: '12-25' }];
 const e = {};
 ok('una por día en orden', elegir(cs, e, new Date(2026, 11, 7)) === 'a' && elegir(cs, e, new Date(2026, 11, 7)) === null && elegir(cs, e, new Date(2026, 11, 8)) === 'b' && elegir(cs, e, new Date(2026, 11, 9)) === 'a');
 ok('la de fecha gana ese día', elegir(cs, {}, new Date(2026, 11, 25)) === 'especial');
 ok('sin cartas no hace nada', elegir([], {}) === null);
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cartas-')), f = path.join(dir, 'cartitas.json');
+ok('recibir limpia y guarda', recibir(dir, ['hola', { texto: 'x'.repeat(900), fecha: '12-25', extra: 1 }, 5, null]) === 2 && leer(f)[1].texto.length === 300 && !fs.readFileSync(f, 'utf8').includes('extra'));
+ok('basura no borra lo que había', recibir(dir, 'no-es-lista') === 0 && recibir(dir, []) === 0 && leer(f).length === 2);
+ok('con tope', recibir(dir, Array(500).fill('a')) === MAX_CARTAS);
 process.exit(mal ? 1 : 0);

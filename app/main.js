@@ -20,7 +20,7 @@ const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos } = require('./src/avisos');
-const { crearCartitas } = require('./src/cartitas');
+const { crearCartitas, leer: leerCartitas, recibir: recibirCartitas, MAX_CARTAS } = require('./src/cartitas');
 const { crearCalendario } = require('./src/calendario');
 const ordenar = require('./src/ordenar');
 const guardian = require('./src/guardian');
@@ -78,7 +78,7 @@ const pendientesRecordatorio = [];
 // ---------- utilidades ----------
 function send(cmd, arg) { if (win && !win.isDestroyed()) win.webContents.send('command', cmd, arg); }
 function aPanel(canal, arg) { if (panel && !panel.isDestroyed()) panel.webContents.send(canal, arg); }
-function avisarModelos() { send('modelos', modelos.lista); aPanel('modelos', modelos.lista); }
+function avisarModelos() { send('modelos', modelos.lista); aPanel('modelos', modelos.lista); avisarCuarto(); }
 function avisarAjustes() {
   send('ajustes', A());
   aPanel('ajustes', A());
@@ -352,7 +352,8 @@ function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
     ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
-    mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })), ...extra,
+    mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })),
+    modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
 }
 function avisarCuarto() { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto()); }
@@ -773,7 +774,12 @@ function iniciarRed() {
   red.on('archivo-enviado', (d) => { send('red:enviado', d); aPanel('aviso', `${d.nombre} llegó a ${d.de.nombre} ✔`); });
   red.on('archivo-rechazado', (d) => send('aviso', `${d.de.nombre} no quiso ${d.nombre} por ahora`));
   red.on('en-espera', (d) => send('red:en-espera', d));
-  red.on('entregado', (d) => send('red:entregado', d));
+  red.on('entregado', (d) => (d.que === 'cartitas' ? aPanel('aviso', `💌 Las cartitas ya están en ${d.de.nombre} ✔`) : send('red:entregado', d)));
+  // cartitas que manda la compu emparejada: se guardan calladitas (es sorpresa). Apagable: avisos.cartitas
+  red.on('cartitas', ({ cartas, listo }) => {
+    if (A().avisos.cartitas === false) return;
+    try { if (recibirCartitas(CARPETA, cartas)) listo(); } catch (e) { log('cartitas recibir', e.message); }
+  });
   // sincronizar progreso con un cel (apagable: red.sincronizarProgreso). Copia de seguridad antes de mezclar.
   red.on('progreso', ({ de, m, responder }) => {
     try {
@@ -1110,6 +1116,11 @@ function registrarIPC() {
     const ok = red?.mensaje(para, mascota, texto);
     if (ok) send('red:sale', { mascotaId: mascota.id, que: 'mensaje', para: nombreDe(para) });
     return ok;
+  });
+  // el envío de cartitas solo existe en la compu que tenga cartitas-para-enviar.json (en las demás ni se ve el botón)
+  ipcMain.handle('red:cartitas', (_e, { para } = {}) => {
+    const cartas = leerCartitas(path.join(CARPETA, 'cartitas-para-enviar.json')).slice(0, MAX_CARTAS);
+    return { n: cartas.length, ok: !!(para && cartas.length && red?.cartitas(para, cartas)) };
   });
   ipcMain.handle('red:visita', (_e, { para, mascota, minutos }) => {
     const vid = Math.random().toString(36).slice(2);

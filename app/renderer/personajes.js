@@ -296,7 +296,7 @@ function makeMurloc() {
     a.add(at(sc(fz(.16, AZUL2, 7, .03), 1.2, .9, 1), s * .1, -.55, .1));
     rig.arms.push(a);
   }
-  const lanza = new THREE.Group(); lanza.position.set(.2, 1.3, .98); lanza.rotation.z = Math.PI / 2 - .12; b.add(lanza); rig.log = lanza; rig.sujeta = true;
+  const lanza = new THREE.Group(); lanza.position.set(-.23, 1.3, .98); lanza.rotation.z = Math.PI / 2; b.add(lanza); rig.log = lanza; rig.sujeta = true;
   lanza.add(mesh(new THREE.CylinderGeometry(.05, .05, 2.5, 6), flat(0x2e2a22)));
   const punta = mesh(new THREE.ConeGeometry(.13, .5, 5), flat(0xc9d0d6, { metalness: .6, roughness: .3 })); punta.position.y = -1.47; punta.rotation.z = Math.PI; lanza.add(punta);
   // patas de rana

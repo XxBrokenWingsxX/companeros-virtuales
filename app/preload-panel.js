@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('app', {
     mensaje: (d) => ipcRenderer.invoke('red:mensaje', d),
     visita: (d) => ipcRenderer.invoke('red:visita', d),
     archivo: (d) => ipcRenderer.invoke('red:archivo', d),
+    cartitas: (d) => ipcRenderer.invoke('red:cartitas', d),
   },
   gaming: { info: () => ipcRenderer.invoke('gaming:info'), quitar: () => ipcRenderer.invoke('gaming:quitar'), elegirJuego: () => ipcRenderer.invoke('gaming:elegir-juego'), semana: () => ipcRenderer.invoke('gaming:semana') },
   diario: { lista: () => ipcRenderer.invoke('diario:lista'), agregar: (d) => ipcRenderer.invoke('diario:agregar', d), borrar: (id) => ipcRenderer.invoke('diario:borrar', id) },

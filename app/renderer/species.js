@@ -29,7 +29,7 @@ const SPECIES = {
   // Los peluches de David (de izq. a der. en su foto: Capi, Tibu, Salchicha, Calabaza,
   // el Pomposo, Guevito y Balli), en low poly (personajes.js). "andar": camina, brinca o nada.
   murloc: {
-    nombre: 'Murlocito', is3d: true, w: 150, h: 145, speed: 70, andar: 'camina',
+    nombre: 'Murlocito', is3d: true, w: 150, h: 145, speed: 70, andar: 'camina', yawAnda: 0.7,   // con 1.05 la lanza se ve en diagonal
     body: '#3AA2C6', belly: '#A6DCEB', dark: '#1F6A88', inner: '#9A3F1E', ears: null, tail: null, mouth: 'wide',
     frases: ['¡mrglglgl!', 'aaaughibbrgubugbugrguburgle!', 'mrrrggk', '¡mi lancita!', 'mglrmglmglmgl ♪'],
     caricia: '¡mrgl mrgl! ♥',

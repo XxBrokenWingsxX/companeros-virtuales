@@ -392,6 +392,13 @@ $('#btn-carta').onclick = async () => {
   if (!texto) { aviso('Escribe algo en la carta ✉️'); return; }
   if (await app.red.mensaje({ ...d, texto })) { $('#env-texto').value = ''; aviso(`✉️ ${d.mascota.nombre} va en camino`); }
 };
+$('#btn-cartitas').onclick = async () => {
+  const para = $('#env-para').value;
+  if (!para) { aviso('Primero conecta otra compu 🏡'); return; }
+  const r = await app.red.cartitas({ para });
+  if (r.ok) aviso(`💌 Mandando ${r.n} cartitas… te aviso cuando lleguen`);
+};
+app.red.cartitas({}).then((r) => { $('#btn-cartitas').hidden = !r.n; });
 $('#btn-archivo').onclick = async () => { const d = datosEnvio(); if (d) enviarArchivos(d, null); };
 $('#btn-visita').onclick = async () => {
   const d = datosEnvio(); if (!d) return;

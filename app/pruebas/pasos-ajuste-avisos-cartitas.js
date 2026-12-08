@@ -8,5 +8,6 @@ module.exports = async (ctx) => {
   await t.ajuste('avisos.cartitas', false);
   t.ok('se guarda al cambiarlo', (await A()) === false);
   await t.ajuste('avisos.cartitas', true);
+  t.ok('sin cartitas-para-enviar.json el botón de mandar no se ve', await t.P(`getComputedStyle(document.querySelector('#btn-cartitas')).display`) === 'none');
   t.resumen();
 };
