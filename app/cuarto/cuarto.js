@@ -53,7 +53,10 @@ let pendiente = false;
 function pedirCuadro() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
 let ultimo = performance.now();
 const visibles = () => [...mascotas.values()].filter((o) => o.g.visible);
+// en el celular (puente.js define cvCamaraListo) nunca más de 30 cuadros por segundo, aunque se arrastre la cámara
+const ENTRE_CUADROS = window.cvCamaraListo ? 1000 / 30 - 4 : 0;
 function cuadro(t) {
+  if (t - ultimo < ENTRE_CUADROS) { requestAnimationFrame(cuadro); return; }
   pendiente = false;
   const dt = Math.min(0.1, (t - ultimo) / 1000); ultimo = t;
   for (const o of visibles()) {
@@ -112,7 +115,7 @@ setInterval(zumbar, 500);
 document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
   get zumbido() { return zumbido?.vol || 0; },
-  get cuadros() { return renderer.info.render.frame; }, camara, scene, muebles, mascotas, CAT,
+  get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
   get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
@@ -558,7 +561,7 @@ function mostrarMascotas() {
   const llave = [...mascotas.entries()].map(([i, o]) => i + o.cuarto).join();
   if (llave !== vistaGente) { vistaGente = llave; pintarPlano(); }
 }
-setInterval(() => simular(0.1), 100);
+setInterval(() => { if (!document.hidden) simular(0.1); }, 100);   // con la ventana escondida nadie camina
 
 let cargandoMascotas = 0;
 async function ponerMascotas() {

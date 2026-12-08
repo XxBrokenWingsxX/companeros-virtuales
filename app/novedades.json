@@ -1,0 +1,455 @@
+{
+  "4.9.0": {
+    "titulo": "Casita más ligera",
+    "cambios": [
+      "La casita va mucho más ligera, sobre todo el jardín, y se ve igual.",
+      "En el celular la casita gasta menos batería.",
+      "En el celular ya puedes escoger cualquiera de los 10 compas como compa flotante.",
+      "Nueva ventanita \"¿Qué hay de nuevo?\": al actualizar te cuenta los cambios. Se puede apagar en Ajustes."
+    ]
+  },
+  "4.8.0": {
+    "titulo": "Mailo y las galletas solas",
+    "cambios": [
+      "Llegó Mailo, un perrito manchado que camina, ladra, come y duerme. Préndelo en tu lista de compas.",
+      "Los compas ya cosechan, siembran y hornean solitos: ganan la mitad de galletas que tú, sin tope.",
+      "Usan azada y trinche cuando trabajan en el huerto.",
+      "Ahora eliges quién anda en el escritorio y quién vive en la casita."
+    ]
+  },
+  "4.7.0": {
+    "titulo": "Fresquito, jueguitos y carne asada",
+    "cambios": [
+      "Ventiladores de techo, de pie y de pared, y aire acondicionado. Andan cuando hay alguien en el cuarto.",
+      "La tele y el monitor ahora muestran jueguitos que se mueven.",
+      "Terracita en el jardín: asador y mesa para que los compas coman juntos.",
+      "Sonidos más tiernos para cada compa.",
+      "Arreglado: el gorro de temporada ya no quita lo que tú le pusiste en la cabeza."
+    ]
+  },
+  "4.6.0": {
+    "titulo": "Recámara y clóset",
+    "cambios": [
+      "Recámara nueva: cajonera, perchero y una cama grande para cuatro, con sábanas del color que quieras.",
+      "El clóset se abre y desde ahí vistes a tus compas.",
+      "Toca a un compa en la casita para ponerle nombre, darle galleta, acariciarlo o vestirlo.",
+      "Ropa nueva: pantuflas, bata y sombrero de jardinero, y se pueden usar juntas."
+    ]
+  },
+  "4.5.0": {
+    "titulo": "Spa, baño y un jardín más grande",
+    "cambios": [
+      "La sauna ahora es de vidrio, con banca y vapor, y se ve a los compas dentro.",
+      "El jardín es más amplio y el huerto queda aparte. No se pierde nada de lo que ya tenías.",
+      "Cosas nuevas de baño: inodoro, lavabo, champú, jabón y cepillos. En la cocina hay garrafón de agua.",
+      "Los compas usan la sauna, el baño y el garrafón."
+    ]
+  },
+  "4.4.0": {
+    "titulo": "Paisajes en tus ventanas",
+    "cambios": [
+      "Cada ventana de la casita puede tener un paisaje que se mueve: cielo con sol, jardín o colina. De noche se ve de noche.",
+      "También puedes dibujar tú lo que se ve por la ventana.",
+      "O poner una foto tuya."
+    ]
+  },
+  "4.3.0": {
+    "titulo": "Tu casita, a tu manera",
+    "cambios": [
+      "Las ventanas de la casita se pueden agregar, quitar, mover, ensanchar y ponerles cortinas. Si te equivocas, hay deshacer.",
+      "En la compu puedes mover la vista: arrastra el fondo, gira con el botón derecho y acerca con la rueda.",
+      "Luz de día, de noche o automática, lámparas que se prenden una por una y dos focos de pared nuevos.",
+      "La repisa y la toalla del spa ya se pueden mover, guardar y comprar más."
+    ]
+  },
+  "4.2.0": {
+    "titulo": "Su casita, sus caritas",
+    "cambios": [
+      "En la casita, los compas hechos con tus imágenes ya salen con su dibujo en lugar de una bolita.",
+      "Arreglado: Murlocito camina derecho, con la lanza centrada.",
+      "Buzón nuevo: los mensajes y archivos que te mandan se quedan guardados con su fecha."
+    ]
+  },
+  "4.1.0": {
+    "titulo": "Sincronizar con el celular",
+    "cambios": [
+      "Nuevo: tu casita y tus galletas se pueden sincronizar con la app de Android por la Wi-Fi de casa, sin nube. Emparejas una sola vez con un número de 6 cifras y listo.",
+      "Está apagado de fábrica: se activa en Ajustes (red) con «Sincronizar el progreso con mi celular».",
+      "Antes de mezclar guarda una copia de seguridad de tu progreso. El diario y las fotos nunca se sincronizan.",
+      "Si juegas en los dos lados, las galletas se suman y los muebles se juntan, sin perder lo que hiciste en cada uno."
+    ]
+  },
+  "4.0.0": {
+    "titulo": "Los compas se meten en tu compu 🎉",
+    "cambios": [
+      "🪟 Se sientan encima de tus ventanas, se asoman por el borde y se esconden detrás de las grandes.",
+      "🎵 Bailan al ritmo real de tu música (si Windows no deja escuchar, usan el ritmo estimado de siempre).",
+      "🖥️ Escritorio con vida: juegan con tus íconos, posan cuando sacas una captura y te avisan de archivos repetidos en Descargas (siempre te preguntan y todo va a la Papelera).",
+      "🔎 La búsqueda de la tienda entiende más cosas: prueba «donde duerme mi compa», «preparar la cena» o «quiero relajarme».",
+      "⚙️ Todo lo nuevo se puede apagar en Ajustes."
+    ]
+  },
+  "3.25.0": {
+    "titulo": "Orejitas de gato",
+    "cambios": [
+      "Nuevas orejitas de gato lilas para tus compas 🐱 (elígelas en el panel, en accesorios)."
+    ]
+  },
+  "3.24.0": {
+    "titulo": "Ritmo real más firme",
+    "cambios": [
+      "Los compas siguen mejor el ritmo de la música: detectan el beat con más precisión y se acomodan al compás.",
+      "Si Windows no deja escuchar el audio, usan el ritmo estimado de siempre, sin errores.",
+      "No escuchan cuando juegas, estás en No molestar o en modo tostadora (se apaga en Ajustes > \"Bailar al ritmo de verdad\")."
+    ]
+  },
+  "3.23.0": {
+    "titulo": "Compas metidos en las ventanas",
+    "cambios": [
+      "Los compas ahora se meten en tus ventanas: se sientan un rato encima, se asoman por el borde de arriba (solo se les ve de la panza para arriba) y se esconden detrás de una ventana grande para salir después con un \"¡buu!\". Si mueves la ventana se van con ella. Cada cosa se apaga en Ajustes > Viven en tu PC (con el modo tostadora, asomarse y esconderse quedan apagados)."
+    ]
+  },
+  "3.22.0": {
+    "titulo": "Escritorio con vida",
+    "cambios": [
+      "🧹 Una vez por semana te avisan si hay archivos repetidos o viejos en Descargas. Tú marcas lo que quieras y todo va a la Papelera.",
+      "🖱️ Juegan con los íconos de tu escritorio: los rodean, se sientan junto a ellos o los \"empujan\" de mentiras. Tus íconos nunca se mueven.",
+      "📸 Cuando sacas una captura de pantalla (Imprimir pantalla, Win+Shift+S o Recortes), un par de compas va a la esquina y posa. Solo se fijan en que haya una imagen, nunca en lo que dice.",
+      "⚙️ Las tres cosas se apagan en Mi compu > \"Escritorio con vida\"."
+    ]
+  },
+  "3.21.0": {
+    "titulo": "Parpadeo",
+    "cambios": [
+      "Los compas de imagen (los que cargas tú) ahora parpadean de vez en cuando si su hoja trae el cuadro de parpadeo."
+    ]
+  },
+  "3.16.1": {
+    "titulo": "Setos movibles, bufandas y alitas bien puestas",
+    "cambios": [
+      "Los arbustos del jardín que venían de fábrica ahora son piezas sueltas: cada uno se mueve o se quita (gratis, sin galletas). El interruptor \"Setos del jardín\" en Ajustes los oculta todos de un jalón.",
+      "Las bufandas ya no quedan grandes ni estiradas en Capi, Murlocito y el Pomposo.",
+      "Las alitas de Tibu van en medio de la espalda y no en la cola."
+    ]
+  },
+  "3.16.0": {
+    "titulo": "Buscador en la tienda",
+    "cambios": [
+      "La tienda de la casita ahora tiene buscador: escribe «algo para dormir» y te salen la cama, el cojín y el nido. Entiende sinónimos, no importan los acentos y perdona errores de escritura.",
+      "Filtros nuevos: conteo por categoría, ordenar por precio o nombre y «solo lo que me alcanza».",
+      "Los cuartos de la casita ocupan menos espacio en el panel, y la lista ya no se desborda hacia un lado.",
+      "La ranita del estanque ahora respira, parpadea y salta entre lugares.",
+      "Se pueden apagar en Ajustes > Su día a día > Mi casita."
+    ]
+  },
+  "3.15.0": {
+    "titulo": "Peceras y jardín",
+    "cambios": [
+      "Peceras de tres tamaños (chica, mediana y grande) con pececitos nadando.",
+      "El nido ya es más chico y trae huevitos y un pollito.",
+      "Jardín: el columpio ya tiene los postes bien puestos, los huertos ocupan menos espacio y los árboles tienen manzanas rojas.",
+      "Los setos fijos del jardín se pueden apagar (Ajustes > Mi casita) y hay una pieza «Arbusto» en la tienda que sí se mueve."
+    ]
+  },
+  "3.14.0": {
+    "titulo": "Compas propios y balbuceo",
+    "cambios": [
+      "Compas con modelo propio: en Ajustes > Lo básico puedes agregar modelos 3D (.glb), imágenes de cuerpo entero (.png, con animación de caminar si traen su hoja de cuadros) o un .zip con varios; el zip se abre solo y acomoda cada uno. Se guardan solo en tu compu (apagable).",
+      "Ropa: en \"Cambiar\" de cada compa hay una lista de todo lo que trae puesto (Navidad, clima, premios…) con interruptor para quitar cada prenda.",
+      "Balbuceo: cada compa suena distinto al hablar; apagable y con su propio volumen en Ajustes > Sonido."
+    ]
+  },
+  "3.13.0": {
+    "titulo": "Serpi nueva y más cocina",
+    "cambios": [
+      "Serpi ahora es una serpiente de maíz bebé: chiquita, verde menta, lisita y cabezona, con cabeza de serpiente y lengüita (ya no parece oruga). Sus accesorios le siguen quedando.",
+      "Luces nuevas para el cuartito: foquitos de colores, farolito y candelabro. Igual que las lámparas, solo alumbran de noche (se apaga en Ajustes > Mi casita).",
+      "Cocina con más cosas: cocineta, barra-isla, taburetes, microondas, cafetera, campana y frutero.",
+      "Con mucho sol ya no usan lentes de sol: ahora llevan gorra, visera o sombrilla (según el compa). Se puede volver a los lentes en Ajustes > Clima."
+    ]
+  },
+  "3.12.0": {
+    "titulo": "Carreras parejas",
+    "cambios": [
+      "La carrera ahora es pareja: todos salen del mismo punto y corren igual, sin importar su tamaño (Tibu ya no gana casi siempre).",
+      "Arreglé unas rayitas transparentes que se les veían a los compas peluditos en las costuras, y los escaneos de Capi ya no tienen huecos.",
+      "Se quitó el límite diario de galletas (minijuegos, puzles, victorias, chamba, huerto y horno): cada cosa paga lo que anuncia.",
+      "Las lámparas del cuartito solo alumbran de noche (se puede apagar en Ajustes).",
+      "El librero de la sala ya muestra sus libros."
+    ]
+  },
+  "3.11.0": {
+    "titulo": "Apila muebles con libertad y ventanas nuevas",
+    "cambios": [
+      "En tu casita ahora puedes poner cosas encima de otras: cojines y lámparas sobre la cama, el sillón o el puf, plantas arriba del librero, peluchitos y más. Si mueves el mueble de abajo, lo de encima se va con él.",
+      "Las ventanas ya se pueden cambiar: toca la ventana y elige entre 6 diseños (clásica con cortinas, redonda, de arco, grande de 3 paneles, vitral y con persiana).",
+      "Y también se arrastran: ponla en la pared de al lado o en la del fondo, donde quieras.",
+      "Las dos cosas se pueden apagar en Ajustes › Su día a día › Mi casita."
+    ]
+  },
+  "3.10.3": {
+    "titulo": "Arreglo del agarre",
+    "cambios": [
+      "Arreglado: después de esconder a los compas y volver a mostrarlos, ya se pueden arrastrar."
+    ]
+  },
+  "3.10.1": {
+    "titulo": "Arreglo de arrastre + atuendos según el clima",
+    "cambios": [
+      "Atuendos por temperatura (sensación térmica): con 15° ya no usan lentes de sol sino bufanda fina; de 10° a 14° bufanda; hasta 9° gorro de lana y bufanda; con 3° o menos (o nieve) bufanda gruesa y gorro de lana; lluvia fría con gorro impermeable y paraguas; lentes de sol solo con sol y desde 24°; con 31° o más, también sombrero de paja.",
+      "Nuevos accesorios para los 9 compas: gorro de lana, gorro de lluvia, sombrero de paja, bufanda gruesa y bufanda fina.",
+      "Se pueden apagar en Ajustes > Clima (\"Atuendos por temperatura\"); apagado vuelve a lo de antes."
+    ]
+  },
+  "3.10.0": {
+    "titulo": "Una sola puerta y las dos paredes de la casita",
+    "cambios": [
+      "Cada cuarto ahora tiene UNA sola puerta (antes eran hasta tres). Un clic en la puerta abre el menú \"🚪 Desplazarte a…\" con todos los lugares de la casa (los cerrados salen con su candadito y su precio).",
+      "La puerta se acomoda como un mueble: arrástrala por la pared del fondo o pásala a la pared lateral. Cada cuarto guarda la suya, y los compas la usan para pasearse entre cuartos. En el jardín la cerquita deja el hueco justo donde pongas la puerta.",
+      "La pared lateral ya sirve para decorar: cuadros, repisas, relojes y demás cosas de pared se pueden arrastrar de una pared a la otra.",
+      "Si la ventana de la casita está angosta, la cámara se abre un poquito para que quepan las dos paredes."
+    ]
+  },
+  "3.9.0": {
+    "titulo": "Modo tostadora",
+    "cambios": [
+      "Nuevo \"🍞 Modo tostadora\" en Ajustes > Lo básico, para compus lentitas: gasta menos y los compas se ven igual de lindos.",
+      "Si la compu es modesta, arranca ya con el modo tostadora prendido la primera vez.",
+      "Se prende y apaga al instante, sin reiniciar."
+    ]
+  },
+  "3.8.0": {
+    "titulo": "Más ligera",
+    "cambios": [
+      "Gasta bastante menos memoria y se ve igual.",
+      "\"Mis compañeros\" ya no se abre solo después de una actualización, y al cerrarlo libera su memoria de verdad.",
+      "Al empezar un minijuego el panel se cierra, y se vuelve a abrir solo cuando el minijuego termina.",
+      "Al cerrar o minimizar \"Mi casita\" el panel se abre solo."
+    ]
+  },
+  "3.7.1": {
+    "titulo": "Los dos Capis escaneados",
+    "cambios": [
+      "Ahora puedes elegir entre Capi (escaneado original) y Capi (escaneo nuevo) en \"Mis compañeros\"; los dos tienen accesorios.",
+      "El escaneo nuevo ya no tiene rayas blancas en el pelaje ni en la cola, se ve recto de frente y sin manta debajo."
+    ]
+  },
+  "3.7.0": {
+    "titulo": "Minijuegos más grandes y más difíciles",
+    "cambios": [
+      "Carrera: pista con un carril ancho para cada compa (tan alto como el más alto), números, línea de salida y meta; ya no se encimen.",
+      "Escondidas: además de las cajitas, se esconden detrás de iconos del escritorio y de ventanas abiertas. El panel ya no tapa el tablero al jugar.",
+      "Vasitos: 5 rondas, hasta 4 vasos con cambios dobles, más rápidos, la galleta se enseña menos y ya no se ve al levantar un vaso; en algunas rondas salta de vaso y hay fintas."
+    ]
+  },
+  "3.5.2": {
+    "titulo": "Arreglo de los clics trabados",
+    "cambios": [
+      "Arreglado: si después de suspender o bloquear la compu ya no podías tocar a los compas, ahora se arreglan solos.",
+      "Si el dibujo se queda pegado, se reinicia solo."
+    ]
+  },
+  "3.5.1": {
+    "titulo": "Que se note que viven en tu PC",
+    "cambios": [
+      "Si aparece una ventana nueva (que no esté maximizada), alguien se asoma y se sube, aunque estuviera dormido.",
+      "Al actualizar, los compas se presentan una sola vez: te cuentan que ahora viven en tu compu y dónde apagarlo.",
+      "En Ajustes → Viven en tu PC hay un cuadrito \"Lo que ven ahorita\": procesador, memoria, disco, ventanas donde pueden subirse y el programa al frente (solo el nombre)."
+    ]
+  },
+  "3.5.0": {
+    "titulo": "Capi escaneado, pulido",
+    "cambios": [
+      "El peluche escaneado de Capi usa un escaneo nuevo: sin manta ni suelo debajo, con su colita, más detallado y más claro.",
+      "Se ve recto y de frente cuando está quieto; sombreros, lentes, bufanda y corona le quedan bien en la cabeza y el cuello."
+    ]
+  },
+  "3.4.0": {
+    "titulo": "Los compas viven en tu PC",
+    "cambios": [
+      "Sienten tu compu: sudan y se abanican si trabaja muy duro, se aprietan si la memoria se llena, se ponen panzones si el disco casi no tiene espacio y se echan a descansar cuando todo está tranquilo.",
+      "Batería e internet: tiemblan y buscan el cargador con la batería baja; si se va el internet se asustan con una lamparita y festejan cuando vuelve.",
+      "La hora y cuánto llevas: te saludan al prender la compu, te avisan que te pares a estirarte tras un rato sin parar, te reciben con \"¡volviste!\" y de madrugada se duermen contigo.",
+      "Ventanas: brincan al borde de tus ventanas, pasean ahí y se van con ellas si las mueves (funciona con ventanas que no estén maximizadas).",
+      "Comentan lo que abres (navegador, Word, Excel, chats, juegos...) viendo solo el nombre del programa; en videollamadas se quedan callados.",
+      "Ajustes más claros: seis grupos, interruptor general y uno por cada idea, \"qué tan platicadores\" y un botón \"Ver cómo se ve\" para cada una."
+    ]
+  },
+  "3.3.1": {
+    "titulo": "YouTube ya no cuenta como música",
+    "cambios": [
+      "Los videos de YouTube (y otros videos en el navegador) ya no ponen a bailar con audífonos a los compas: ahora se sientan a verlos con palomitas.",
+      "La música de verdad (Spotify, YouTube Music, canciones con álbum o \"- Topic\", videos oficiales y letras) sigue haciéndolos bailar.",
+      "También detecta Firefox, Opera GX, Zen y otros navegadores, y reproductores de video como VLC."
+    ]
+  },
+  "3.3.0": {
+    "titulo": "Galletas ×2",
+    "cambios": [
+      "Todo lo que ganas vale el doble: regalo diario (10 y sube hasta 16 con racha, +20 el día 7), misiones, pomodoro, minijuegos, puzles, victorias, diario, visitas, spa, chamba, horno y huerto.",
+      "Los topes diarios en galletas (chamba y huerto) también se duplicaron. Los precios no cambiaron."
+    ]
+  },
+  "3.2.1": {
+    "titulo": "Arreglo de los puzles",
+    "cambios": [
+      "Los minijuegos de puzles ya se pueden jugar con clic. El panel \"Mis compañeros\" quedaba justo encima del tablero y se comía los clics; ahora se esconde solo al darle \"Jugar\"."
+    ]
+  },
+  "3.2.0": {
+    "titulo": "Puzles",
+    "cambios": [
+      "4 minijuegos nuevos de puzles que dan galletas: 🃏 Parejas, 🎵 Simón dice, 🥤 Vasitos y ⭐ Estrellitas. Se abren desde la pestaña \"Juegos y notas\".",
+      "Las 6 primeras partidas del día pagan completo (hasta 4 🍪); después, 1 🍪 por partida. También cuentan para la misión de jugar."
+    ]
+  },
+  "3.1.1": {
+    "titulo": "Compas en el cliente de LoL",
+    "cambios": [
+      "Los compas ya no se esconden en la ventana de inicio de League of Legends: solo se apagan cuando estás dentro de la partida."
+    ]
+  },
+  "3.1.0": {
+    "titulo": "Jardín, spa, visitas y temporadas",
+    "cambios": [
+      "Jardín nuevo (100 🍪): huerto con parcelas donde siembras zanahorias, fresas y calabazas. Crecen solas con las horas aunque cierres la app, se pueden regar una vez para que tarden menos, y al cosechar dan galletas (después de 16 🍪 al día rinden a la mitad). También hay estanque, columpio, fuentecita, árbol, banca, flores y espantapájaros.",
+      "Spa nuevo (180 🍪): tina de burbujas, saunita, regadera de lluvia, velitas, toallas, bambú y más. Con \"Baño de burbujas\" los compas se van a la tina; el primero del día da +2 🍪.",
+      "Visitas: desde la casita puedes visitar la casa de la otra compu emparejada (solo se mira, no se toca nada). Visitar da +1 🍪 al día y recibir visita da +1 🍪 (hasta 2 al día).",
+      "Muebles de temporada: Navidad, Halloween, Día de muertos, San Valentín, primavera, verano y otoño. Solo se venden en su época, pero lo que compras se queda para siempre.",
+      "3 misiones nuevas (huerto, riego y spa), y la casa ahora tiene hasta 3 puertas por cuarto."
+    ]
+  },
+  "3.0.2": {
+    "titulo": "Mi compu más rápida",
+    "cambios": [
+      "La pestaña \"Mi compu\" abre más rápido.",
+      "El Modo gaming tiene menos tropiezos."
+    ]
+  },
+  "3.0.0": {
+    "titulo": "¡La casita!",
+    "cambios": [
+      "Ahora hay una casa con cuatro cuartos: dormitorio, sala, cocina y sala de videojuegos. El dormitorio ya es tuyo; los demás se abren con galletas. Pasas de uno a otro por las puertas o por el plano.",
+      "Más de 39 muebles nuevos (refri, estufa, horno, tele, arcade, puf, escritorio gamer, librero, pecera...). Ya no están atados a un cuarto: los compras, los guardas en el baúl y los pones donde quieras. Se giran, se agrandan o achican, se apilan y los de pared se cuelgan a la altura que quieras.",
+      "Papel tapiz y piso para cada cuarto.",
+      "Los compas que están en casa andan de cuarto en cuarto, y de noche duermen en camas, nidos y sillones.",
+      "Galletas nuevas: regalo diario con racha, tres misiones cada día, bonus de pomodoros, compas de chamba (los mandas a trabajar y vuelven con galletas) y un horno en la cocina para hornear. Los muebles se pueden vender a la mitad de su precio.",
+      "Tus muebles de antes se mudan solitos al dormitorio, y te llegan 60 galletas de regalo por la mudanza. Los precios cambiaron (todo cuesta más, pero ahora se gana más).",
+      "El botón del panel ahora dice \"Mi casita\"."
+    ]
+  },
+  "2.2.0": {
+    "titulo": "Los compas ya piensan un poquito",
+    "cambios": [
+      "Si dos chocan al caminar, ahora reaccionan: una pide perdón (\"¡perdón!\", y la otra contesta \"no pasa nada\"), o dice \"¡quítate!\" y la otra le cede el paso brincándole por encima (o se enoja con un \"¡hmpf!\" y se da la vuelta), o simplemente se da la vuelta.",
+      "A veces brincan por encima de otra para cruzarla. Si está dormida, brincan calladitas con un \"shh\".",
+      "Si alguien cae justo encima de otra, la de abajo a veces grita \"¡cuidado!\" y se quita.",
+      "Si dejas el cursor quieto sobre una mascota porque querías hacer clic en algo que está atrás, se hace a un ladito para dejarte pasar. No se apartan cuando las acaricias o les haces clic, y tampoco caminan encima de tu cursor.",
+      "Si el cursor lleva rato quieto, una se asoma con curiosidad (sin taparlo).",
+      "Se pueden apagar en Ajustes → General (dos interruptores nuevos).",
+      "Arreglo chiquito: si una mascota se quita de debajo del cursor, el clic pasa de una vez al escritorio sin tener que mover el ratón."
+    ]
+  },
+  "2.1.0": {
+    "titulo": "A pulir los modelos",
+    "cambios": [
+      "Peluches más redonditos y mejor hechos: Serpi más gordita y con cabeza grande, la Calabaza con gajos suaves y piecitos, Guevito con la clara ondulada y su yemita brillante, Balli y Tibu con panzas y aletas más grandes, Salchicha con más hojitas y Murlocito con ojos más grandes.",
+      "Accesorios que se acomodan bien en los 9: la bufanda de Tibu, Guevito y Balli ya queda en su lugar, los lentes de Tibu van en cada ojito y los sombreros de Tibu se sientan en su cabeza (antes flotaban), los gorros navideño y de dormir ya van derechitos (y tapan al Pomposo completo), los lentes de Guevito van sobre cada ojo y los sombreros grandes de Capi, Murlocito y el Pomposo reemplazan su casco o boina en vez de apilarse encima.",
+      "Cuartito más bonito: muebles con orillas suaves, cortinas, reloj de pared, florerito en la mesita, cobija con pliegues y hasta tres compañeros en la cama sin encimarse.",
+      "Incluye el arreglo de los clics de la 2.0.1."
+    ]
+  },
+  "2.0.1": {
+    "titulo": "Arreglo de los clics",
+    "cambios": [
+      "Arreglo para cuando, después de un rato, ya no se podía hacer clic en los compañeros hasta reiniciar la app. Ahora la app se da cuenta sola (en menos de 3 segundos) y lo recupera.",
+      "Nuevo botón en el ícono de la bandeja: \"Despertar el ratón\", por si algún día vuelve a pasar.",
+      "Si se suelta el botón del ratón fuera de la ventana mientras arrastras un compañero, ya no se queda agarrado."
+    ]
+  },
+  "2.0.0": {
+    "titulo": "El diario",
+    "cambios": [
+      "Nuevo \"Diario\": notas y fotos que aparecen solitas en las dos compus conectadas. Cada quien pone su nombre y solo puede borrar lo suyo.",
+      "Cuando la otra persona escribe algo, una mascota llega a avisarte."
+    ]
+  },
+  "1.4.1": {
+    "titulo": "Actualizar al momento",
+    "cambios": [
+      "Al picarle a \"Buscar actualizaciones\", si hay versión nueva se instala en ese momento y la app se cierra y se vuelve a abrir sola. Ya no hay que cerrarla y abrirla a mano.",
+      "Si estás jugando, espera a que termines y luego se instala sola."
+    ]
+  },
+  "1.4.0": {
+    "titulo": "Gaming 2.0",
+    "cambios": [
+      "\"Mi semana jugando\" en Mi compu: horas de la semana, una barrita por día, horas por juego y la racha de días seguidos.",
+      "League of Legends: al terminar la partida, las mascotas leen el resultado del cliente de LoL de esta compu. Si ganaste festejan con tu campeón y tu KDA; si perdiste, apapacho. Sin internet y sin llaves de Riot.",
+      "Se puede apagar en Mi compu."
+    ]
+  },
+  "1.3.0": {
+    "titulo": "Avisos",
+    "cambios": [
+      "Cuando te escriben en WhatsApp, Discord o Telegram, una mascota llega con un sobre ✉️. Solo dice dónde te escribieron, nunca quién ni qué.",
+      "Calendario de Google: pega la dirección de tu calendario en Recordatorios y te avisan 15 minutos antes de cada evento.",
+      "En \"Mi compu\" puedes ordenar tu carpeta de Descargas. Nunca se borra nada y se puede deshacer.",
+      "Nada de esto sale durante un juego ni en \"no molestar\". Cada aviso se puede apagar."
+    ]
+  },
+  "1.2.0": {
+    "titulo": "Cuartito 3D",
+    "cambios": [
+      "Un cuartito low poly en su propia ventana (botón 🏠 Cuartito en \"Mis compañeros\" o en el ícono junto al reloj).",
+      "Muebles que se compran con galletas: cama, sillón, cojín, tapete, lámpara, planta, mesita, repisa y cuadro. Se acomodan arrastrándolos, se giran y se guardan.",
+      "En la noche (a la hora de la piyama) o cuando las escondes, las mascotas se van a dormir ahí.",
+      "Solo gasta mientras la ventana está abierta."
+    ]
+  },
+  "1.1.1": {
+    "titulo": "Celos y abrazos",
+    "cambios": [
+      "Arreglos chiquitos en los celos y los abrazos."
+    ]
+  },
+  "1.1.0": {
+    "titulo": "Vida",
+    "cambios": [
+      "Niveles: ganan puntos con toques, caricias, comida, juegos, abrazos y acompañándote. Cada nivel se festeja, y en los niveles 2, 3, 5 y 7 desbloquean corona, capita, alitas y aureola.",
+      "Rutinas del día: desayuno con tacita, siesta después de comer y piyama en la noche, con horario editable en Ajustes.",
+      "Emociones: celos si consientes mucho a una sola, abrazos entre amigas y abrazo grupal cuando juntas a tres o más."
+    ]
+  },
+  "1.0.11": {
+    "titulo": "Más seguridad",
+    "cambios": [
+      "La conexión entre compus está mejor protegida contra extraños.",
+      "Los archivos que llegan de otra compu se revisan más antes de abrirlos."
+    ]
+  },
+  "1.0.8": {
+    "titulo": "Ya no desaparecen",
+    "cambios": [
+      "Las mascotas ya no desaparecen con el escritorio vacío, el menú Inicio o la búsqueda (Windows 11 lo marcaba como \"pantalla completa\").",
+      "Se pueden volver a agarrar y lanzar después de que se esconden o se mueve la barra de tareas.",
+      "Barra de tareas vertical, arriba o auto-oculta: la ventana se reacomoda sola (también con otro monitor o al volver de suspender)."
+    ]
+  },
+  "1.0.7": {
+    "titulo": "La barra de tareas",
+    "cambios": [
+      "Arreglo para la barra de tareas a un lado (vertical), arriba o auto-oculta: las mascotas se reacomodan solas al moverla, al conectar otro monitor o al volver de suspender.",
+      "Con la barra auto-oculta, la barra vuelve a salir al acercar el ratón (antes Windows creía que había algo en pantalla completa).",
+      "Primera actualización que llega sola 🎉"
+    ]
+  },
+  "1.0.6": {
+    "titulo": "Modo gaming y Serpi",
+    "cambios": [
+      "Desde aquí la app se actualiza solita.",
+      "Modo gaming: las mascotas se apagan mientras juegas.",
+      "Llegaron Serpi y la pestaña \"Mi compu\"."
+    ]
+  }
+}

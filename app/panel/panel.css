@@ -118,6 +118,8 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .vista .previa img { width: 90%; }
 .pie { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 .codigo { font-size: 46px; font-weight: 800; letter-spacing: 4px; text-align: center; margin: 16px 0; color: var(--morado); }
+.novedades li { margin: 4px 0; }
+.novedades .pie { position: sticky; bottom: -24px; background: var(--fondo); padding: 10px 0; margin-bottom: -10px; }
 .bienvenida { text-align: center; }
 .bienvenida .grande-emoji { font-size: 80px; margin: 10px 0; }
 .puntos { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }

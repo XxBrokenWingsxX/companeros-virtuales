@@ -12,7 +12,8 @@ r.setPixelRatio(ahorro ? 1 : Math.min(devicePixelRatio, 2)); r.setClearColor(0, 
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 50); cam.position.set(0, 1.6, 6.2); cam.lookAt(0, 1.0, 0);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 1.7)); const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(2, 4, 4); scene.add(sol);
 let pet; try { pet = kind === 'capi' ? makeCapi() : makePeluche(kind); } catch { pet = makePeluche('bolita'); }
-const caja = new THREE.Box3().setFromObject(pet), alto = caja.max.y - caja.min.y || 1; pet.scale.setScalar(2.1 / alto); pet.position.y -= caja.min.y * (2.1 / alto);
+const caja = new THREE.Box3().setFromObject(pet), alto = caja.max.y - caja.min.y || 1, escala = Math.min(2.1 / alto, 2.4 / (Math.max(caja.max.x - caja.min.x, caja.max.z - caja.min.z) || 1));   // los anchos (Serpi) no se salen
+pet.scale.setScalar(escala); pet.position.y -= caja.min.y * escala;
 scene.add(pet);
 const hueco = 1000 / (ahorro ? 10 : 15); let ult = 0;
 function cuadro(t) {

@@ -777,6 +777,20 @@ function bienvenida() {
   pintar();
 }
 
+// ---------- novedades de la versión ----------
+async function verNovedades(todas) {
+  if (!todas && !$('#modal').classList.contains('oculto')) return;   // no pisa otra ventanita
+  const l = await app.novedades(todas);
+  if (!l.length) return;
+  abrirModal(h('div', { class: 'novedades' },
+    h('h2', {}, '✨ ¿Qué hay de nuevo?'),
+    l.flatMap((n) => [h('h3', {}, `${n.titulo} `, h('small', { class: 'pista' }, 'versión ' + n.version)), h('ul', {}, n.cambios.map((c) => h('li', {}, c)))]),
+    h('div', { class: 'pie' }, h('button', { class: 'primario', onclick: cerrarModal }, '¡Listo!'))));
+  $('#modal-contenido').scrollTop = 0;
+}
+$('#btn-novedades').onclick = () => verNovedades(true);
+app.on.novedades(() => verNovedades());
+
 // ---------- todo junto ----------
 function pintarTodo() {
   enlazarControles();
@@ -799,7 +813,7 @@ function pintarTodo() {
   $('#galletas b').textContent = vida.galletas;
   pintarTodo();
   if (location.hash.length > 1) irA(location.hash.slice(1));
-  if (estado.primeraVez) bienvenida();
+  if (estado.primeraVez) bienvenida(); else verNovedades();
   setInterval(async () => { vida = await app.vida(); $('#galletas b').textContent = vida.galletas; if (!document.hidden && $('#tab-mascotas')?.classList.contains('visible')) pintarMascotas(); }, 5000);
 })();
 app.on.ajustes((a) => { A = a; pintarTodo(); });
