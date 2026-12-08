@@ -1,12 +1,17 @@
-# Corre la suite completa repartida en 6 máquinas a la vez (cada una con su propio perfil, pantalla virtual y puerto).
-# Mismo comando que en local: node herramientas/cv.js pruebas --shard i/6
+# Corre la suite completa repartida en 8 máquinas a la vez (cada una con su propio perfil, pantalla virtual y puerto).
+# Mismo comando que en local: node herramientas/cv.js pruebas --shard i/8
 name: Pruebas
 on:
   pull_request:
-    paths: ['app/**', 'herramientas/**', '.github/workflows/pruebas.yml']
+    # Solo lo que puede cambiar el resultado de las pruebas (cambios en otras herramientas, notas o publicar/ no la corren).
+    paths: ['app/**', 'herramientas/lib.js', 'herramientas/comandos/pruebas.js', 'herramientas/pruebas.config.json', '.github/workflows/pruebas.yml']
   workflow_dispatch:
 permissions:
   contents: read
+# Un push nuevo al mismo PR cancela la corrida vieja (ya no sirve de nada y ocupa las máquinas).
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   pruebas:
     runs-on: ubuntu-latest
@@ -14,20 +19,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lote: [1, 2, 3, 4, 5, 6]
+        lote: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
+      # El repo pesa ~500 MB por los instaladores de publicar/: bajarlo entero tardaba ~2 min por máquina. Solo se trae lo que usan las pruebas.
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            app
+            herramientas
+      # Misma huella (código + pruebas + reparto) que ya pasó en este lote = mismo resultado: no se repite.
+      - name: ¿Este lote ya pasó con este mismo código?
+        id: ya
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ya-paso
+          key: pruebas-ok-${{ matrix.lote }}-de-8-${{ hashFiles('app/**', 'herramientas/lib.js', 'herramientas/comandos/pruebas.js', 'herramientas/pruebas.config.json') }}
       - uses: actions/setup-node@v4
+        if: steps.ya.outputs.cache-hit != 'true'
         with:
           node-version: 20
           cache: npm
           cache-dependency-path: app/package-lock.json
       - name: Pantalla virtual y librerías de Electron
+        if: steps.ya.outputs.cache-hit != 'true'
         run: sudo apt-get update && sudo apt-get install -y xvfb libgbm1 libasound2t64 libgtk-3-0t64 libnss3
-      - name: Pruebas (lote ${{ matrix.lote }} de 6)
+      - name: Pruebas (lote ${{ matrix.lote }} de 8)
+        if: steps.ya.outputs.cache-hit != 'true'
         env:
           CV_TRABAJO: ${{ runner.temp }}/cv-trabajo
-        run: node herramientas/cv.js pruebas --shard ${{ matrix.lote }}/6
+        run: node herramientas/cv.js pruebas --shard ${{ matrix.lote }}/8 && mkdir -p "$RUNNER_TEMP/ya-paso" && date > "$RUNNER_TEMP/ya-paso/ok"
       - name: Logs
         if: failure()
         uses: actions/upload-artifact@v4

@@ -43,7 +43,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await espera(1500); await foto(overlay, 'lol-perdio');
   // sin cliente de LoL: regresa la pregunta de siempre
   fs.rmSync(path.join(dir, 'lockfile'));
-  global.__estadisticas.anotar({ juego: 'VALORANT-Win64-Shipping', desde: Date.now() - 86400000, minutos: 75 });
+  global.__estadisticas.anotar({ juego: 'VALORANT-Win64-Shipping', desde: Math.max(new Date().setHours(0, 0, 0, 0), Date.now() - 3600000), minutos: 75 });
 
   // panel
   panel.show(); await espera(600);
