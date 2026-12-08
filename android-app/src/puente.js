@@ -335,7 +335,7 @@ function pcUI(hoja) {
     try {
       const { equipos } = await N.buscar();
       if (!equipos.length) lista.textContent = 'No encontré ninguna PC. ¿La app está abierta y en la misma Wi-Fi? Puedes escribir la IP a mano.';
-      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
+      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host + ':' + q.puerto }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
     } catch (err) { lista.textContent = 'No pude buscar: ' + (err.message || err); }
     e.target.textContent = '🔎 Buscar mi PC';
   };
