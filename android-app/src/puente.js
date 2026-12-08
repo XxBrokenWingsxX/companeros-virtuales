@@ -13,17 +13,19 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbujaKind: 'capi' };
+const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbujaKind: 'capi', compas: ['capi', 'tibu', 'zana'] };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
-const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true };
+const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, galletasAuto: true, herramientas: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
-const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
+// 4.8: se elige quién vive en la casita (los tres de siempre conservan su id y su nombre)
+const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Zana', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', mailo: 'Mailo' };
+const MASCOTAS = Object.entries(NOMBRES).map(([k, nombre]) => ({ id: k, kind: k, nombre }));
 // 4.6: nombre y ropa de cada compa (en la PC viven en sus ajustes; aquí, en el teléfono)
 const COMPAS = {};
 try { Object.assign(COMPAS, JSON.parse(localStorage.getItem('cv.compas') || '{}')); } catch {}
-const mascotas = () => MASCOTAS.map((m) => ({ ...m, ...COMPAS[m.id], xp: vida.pets?.[m.id]?.xp || 0 }));
+const mascotas = () => MASCOTAS.filter((m) => MOVIL.compas.includes(m.id)).map((m) => ({ ...m, ...COMPAS[m.id], xp: vida.pets?.[m.id]?.xp || 0 }));
 const oyentes = [];
 const casa = crearCasa({ vida: () => vida, guardar, avisar: () => setTimeout(avisarTodos, 0), ajuste: () => AJUSTES });
 
@@ -98,6 +100,8 @@ const OPCIONES = [
   ['climatizacion', 'Ventiladores y minisplit', 'Echan aire y se apagan solos si no hay nadie.'],
   ['sonidoAire', 'Sonido del aire', 'Un zumbido suave mientras andan.'],
   ['jueguitos', 'Jueguitos en la tele', 'La tele y el monitor muestran jueguitos (no en modo ahorro).'],
+  ['galletasAuto', 'Los compas cosechan y hornean solos', 'Rinde la mitad, máximo 24 galletas al día.'],
+  ['herramientas', 'Azada y trinche en el huerto', 'Las usan cuando trabajan los cultivos.'],
 ];
 function menuAjustes() {
   const css = document.createElement('style');
@@ -108,7 +112,7 @@ function menuAjustes() {
 #aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
   document.head.append(css);
   const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
-  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🏠 Quién vive en la casita</h2><div id="aj-compas"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
 <label><span>Mostrar un compa sobre otras apps<small id="aj-b-txt">Se arrastra con el dedo y un toque abre la app. Apagado por omisión.</small></span><input type="checkbox" id="aj-b"></label>
 <label><span>¿Cuál compa?</span><select id="aj-b-kind"><option value="capi">Capi</option><option value="tibu">Tibu</option><option value="zana">Zana</option></select></label>
 <div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
@@ -131,6 +135,12 @@ function menuAjustes() {
     const c = l.querySelector('input'); c.checked = AJUSTES[k] !== false;
     c.onchange = () => { AJUSTES[k] = c.checked; try { localStorage.setItem(LLAVE_AJ, JSON.stringify(AJUSTES)); } catch {} avisarTodos(); };
     lista.append(l);
+  }
+  for (const m of MASCOTAS) {
+    const l = document.createElement('label'); l.innerHTML = `<span>${m.nombre}</span><input type="checkbox">`;
+    const c = l.querySelector('input'); c.checked = MOVIL.compas.includes(m.id);
+    c.onchange = () => { MOVIL.compas = c.checked ? [...MOVIL.compas, m.id] : MOVIL.compas.filter((x) => x !== m.id); guardarMovil(); avisarTodos(); };
+    hoja.querySelector('#aj-compas').append(l);
   }
   const sel = hoja.querySelector('#aj-ahorro'), upd = hoja.querySelector('#aj-upd');
   sel.value = MOVIL.ahorro; upd.checked = !!MOVIL.avisarActualizacion;
@@ -318,7 +328,7 @@ async function sincronizarConPC(eq) {
   try {
     const respuesta = new Promise((ok, mal) => { esperando = ok; setTimeout(() => mal(new Error('La PC no contestó. ¿Tiene la app abierta?')), 20000); });
     const mia = {}; for (const k of PARTES_SYNC) if (vida[k] !== undefined) mia[k] = JSON.parse(JSON.stringify(vida[k]));
-    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 470 });   // = SABE de app/src/sincronizar.js
+    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 480 });   // = SABE de app/src/sincronizar.js
     const r = await respuesta;
     if (r.error) throw new Error(r.error.includes('apagada') ? 'En la PC activa «Sincronizar el progreso con mi celular» en Ajustes (red).' : r.error);
     localStorage.setItem('cv.vida.respaldo', JSON.stringify(vida));   // copia de seguridad antes de aplicar lo mezclado

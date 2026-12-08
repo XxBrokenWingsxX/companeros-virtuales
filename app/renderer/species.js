@@ -34,6 +34,13 @@ const SPECIES = {
     frases: ['¡mrglglgl!', 'aaaughibbrgubugbugrguburgle!', 'mrrrggk', '¡mi lancita!', 'mglrmglmglmgl ♪'],
     caricia: '¡mrgl mrgl! ♥',
   },
+  // 4.8: Mailo, el perrito manchado de la casa. Ladra quedito (sonidos.js: guau).
+  mailo: {
+    nombre: 'Mailo', is3d: true, w: 150, h: 130, speed: 70, andar: 'camina', yawQuieto: 0.7, ladra: 'guau',
+    body: '#F4EFE6', belly: '#FFFFFF', dark: '#5A3A28', inner: '#E89AA0', ears: null, tail: null, mouth: 'smile',
+    frases: ['¡guau!', '¡guau guau! ♥', '*mueve la colita*', '¿vamos a pasear?', '¿eso es una galleta?'],
+    caricia: '¡guau! ♥',
+  },
   tibu: {
     nombre: 'Tibu', is3d: true, w: 220, h: 95, speed: 75, andar: 'nada', largo: true, yawQuieto: 1.0,
     body: '#557F97', belly: '#EEE6DC', dark: '#2E4A5A', inner: '#EEE6DC', ears: null, tail: null, mouth: 'wide',

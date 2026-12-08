@@ -10,7 +10,8 @@
 const { EventEmitter } = require('events');
 const path = require('path');
 const { ESCENAS } = require('./fondos');
-const { ACCESORIOS, CUERPO, PIES } = require('./ajustes');
+const { ACCESORIOS, CUERPO, PIES, KINDS_NUEVOS } = require('./ajustes');
+const { SABE } = require('./sincronizar');
 const PREMIOS = ['corona', 'capita', 'alitas', 'aureola'];
 
 const MAX_PIEZAS = 150, MAX_MASCOTAS = 12, MAX_NOMBRE = 40;
@@ -125,7 +126,7 @@ function crearVisitas({ red, snapshot, ajustes, catalogo, ahora = Date.now, espe
       const plazo = setTimeout(() => terminar(id, { error: 'Nadie abrió la puerta. Puede que esa compu esté ocupada o dormida.' }), espera);
       pendientes.set(id, { resolver, plazo });
       let mandado = false;
-      try { mandado = red.mandar(id, { t: 'casa-pide' }); } catch {}
+      try { mandado = red.mandar(id, { t: 'casa-pide', sabe: SABE }); } catch {}
       if (!mandado) terminar(id, { error: 'No pude llegar a esa compu. Prueba otra vez en un momento.' });
     });
   }
@@ -140,6 +141,7 @@ function crearVisitas({ red, snapshot, ajustes, catalogo, ahora = Date.now, espe
       let casa = null;
       try { casa = sanear(snapshot(), cat); } catch (e) { log('visitas: no pude armar la casa', e.message); }
       if (!casa) { red.mandar(de.id, { t: 'casa-datos', error: 'no-pude' }); return; }
+      casa.mascotas = casa.mascotas.filter((c) => !(KINDS_NUEVOS[c.kind] > (Number(m.sabe) || 0)));   // quien visita sin actualizar no ve a los compas que no conoce
       red.mandar(de.id, { t: 'casa-datos', casa });
       if (t - (ultimoAviso.get(de.id) || -Infinity) >= avisoCada) {
         ultimoAviso.set(de.id, t);

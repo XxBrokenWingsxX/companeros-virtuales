@@ -182,7 +182,7 @@ class Pet {
     const perdon = this.world.carino?.(this); this.world.ganar?.(this, 1, 'toque');
     this.jump(rand(620, 760), true);
     this.world.burst('heart', this.x, this.top, 4);
-    this.world.sonar?.('boing', this);
+    this.world.sonar?.(this.sp.ladra || 'boing', this);
     if (perdon) return;   // ya dijo que se le pasaron los celos
     if (Math.random() < 0.25) this.say(`¡soy ${this.nombre}!`, 1.6);
     else if (this.hambre > 0.7) this.say(pick(['tengo hambre... 🍪', '¿me das una galleta?']), 1.8);

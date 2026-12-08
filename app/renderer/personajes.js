@@ -335,5 +335,39 @@ function makeSerpi() {
   g.userData.rig = rig; return g;
 }
 
-const PELUCHES = { murloc: makeMurloc, tibu: makeTibu, zana: makeZana, cala: makeCala, flan: makeFlan, yemita: makeYemita, bolita: makeBolita, serpi: makeSerpi };
-export function makePeluche(kind) { return PELUCHES[kind](); }
+// Mailo: perrito manchado a cuatro patas, orejas caídas, parche en un ojo y collar rojo. rig.perro lo agacha a comer y lo echa a dormir.
+function makeMailo() {
+  const [g, b, rig] = nuevoRig(); const BLANCO = 0xf4efe6, CAFE = 0x5a3a28, NEGRO = 0x2a2220;
+  rig.perro = true; rig.cabezaManda = true;
+  b.add(at(sc(fz(.75, BLANCO, 14, .05), 1, .92, 1.35), 0, .95, -.15));
+  // manchas: discos pegados a la piel del lomo (dirección desde el centro del cuerpo)
+  for (const [x, y, z, r, c] of [[.9, .35, -.25, .3, CAFE], [-.8, .55, .25, .22, NEGRO], [-.85, 0, -.55, .28, CAFE], [.25, 1, -.45, .26, NEGRO], [.55, .1, .7, .16, NEGRO], [-.2, .8, -.8, .2, CAFE]]) {
+    const d = new THREE.Vector3(x, y, z).normalize(), m = sc(fz(r, c, 8, .12), 1, 1, .3);
+    m.position.set(d.x * .72, .95 + d.y * .66, -.15 + d.z * .98); m.lookAt(m.position.x + d.x, m.position.y + d.y, m.position.z + d.z); b.add(m);
+  }
+  const head = new THREE.Group(); head.position.set(0, 1.78, .72); head.userData.y0 = 1.78; b.add(head); rig.head = head;
+  head.add(sc(fz(.64, BLANCO, 13, .05), 1.05, .95, .95));
+  head.add(at(sc(fz(.24, CAFE, 9, .06), 1, 1.1, .45), .26, .13, .5));            // parche del ojo
+  head.add(at(sc(fz(.33, BLANCO, 10, .03), 1.05, .72, 1), 0, -.2, .52));         // hocico
+  head.add(at(sc(fz(.12, NEGRO, 8, .02), 1.3, .9, .8), 0, -.08, .85));
+  ojos(head, rig, [[-.26, .13, .58], [.26, .13, .64]], .085);
+  sonrisa(head, 0, -.27, .83, .09, NEGRO);
+  head.add(at(sc(fz(.08, 0xe86f7e, 7, 0), 1, .35, 1.2), 0, -.37, .76));           // lengüita
+  rubor(head, [[-.46, -.1, .48, -.7], [.46, -.1, .48, .7]], .08);
+  for (const s of [-1, 1]) { const e = new THREE.Group(); e.position.set(s * .54, .34, -.02); head.add(e); rig.ears.push(e); const o = sc(fz(.36, CAFE, 9, .05), .45, 1.15, .75); o.position.set(s * .15, -.3, 0); o.rotation.z = s * .35; e.add(o); }
+  const collar = mesh(new THREE.TorusGeometry(.43, .07, 5, 14), flat(0xe8384f)); collar.position.set(0, 1.34, .62); collar.rotation.x = 1.15; b.add(collar);
+  b.add(at(mesh(new THREE.IcosahedronGeometry(.09, 0), flat(0xf2c14e, { metalness: .4, roughness: .35 })), 0, 1.13, 1.02));
+  const tail = new THREE.Group(); tail.position.set(0, 1.25, -1.05); b.add(tail); rig.tail = tail;
+  tail.add(at(sc(fz(.17, BLANCO, 8, .04), 1, 2.4, 1), 0, .3, -.12)); tail.children[0].rotation.x = -.45;
+  tail.add(at(fz(.16, CAFE, 8, .05), 0, .68, -.3));
+  // patas en orden: delantera izq., delantera der., trasera der., trasera izq. (así caminan cruzadas)
+  for (const [x, z] of [[-.4, .5], [.4, .5], [.4, -.75], [-.4, -.75]]) {
+    const f = new THREE.Group(); f.position.set(x, .42, z); g.add(f); rig.feet.push(f);
+    f.add(at(sc(fz(.2, BLANCO, 8, .03), 1, 1.9, 1), 0, -.03, 0));
+    f.add(at(sc(fz(.22, BLANCO, 8, .03), 1.05, .6, 1.3), 0, -.3, .08));
+  }
+  g.userData.rig = rig; return g;
+}
+
+const PELUCHES = { mailo: makeMailo, murloc: makeMurloc, tibu: makeTibu, zana: makeZana, cala: makeCala, flan: makeFlan, yemita: makeYemita, bolita: makeBolita, serpi: makeSerpi };
+export function makePeluche(kind) { return (PELUCHES[kind] || makeBolita)(); }   // un compa de una versión más nueva no debe tronar

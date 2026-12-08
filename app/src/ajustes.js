@@ -11,7 +11,12 @@ const { log } = require('./registro');
 const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato', 'sombreroJardinero'];   // cabeza, cara o cuello (mascota.accesorio)
 // 4.6: se combinan con lo de arriba (mascota.cuerpo y mascota.pies)
 const CUERPO = ['ninguno', 'bata'], PIES = ['ninguno', 'pantuflas'];
-const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', capiScan: 'Capi original', capiScan2: 'Capi nuevo' };
+const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', capiScan: 'Capi original', capiScan2: 'Capi nuevo', mailo: 'Mailo' };
+// compas que una versión anterior no sabe dibujar (campo = desde cuál se conocen, como "nueva" del catálogo)
+const KINDS_NUEVOS = { mailo: 480 };
+// se guardan aparte (compasNuevos): si alguien regresa a una versión anterior, ni los ve ni los pierde
+const separar = (d) => (Array.isArray(d.mascotas) ? { ...d, mascotas: d.mascotas.filter((m) => !KINDS_NUEVOS[m.kind]), compasNuevos: d.mascotas.filter((m) => KINDS_NUEVOS[m.kind]) } : d);
+function unir(d) { if (Array.isArray(d.compasNuevos)) { d.mascotas.push(...d.compasNuevos); delete d.compasNuevos; } return d; }
 
 let siguiente = Date.now() % 100000;
 const nuevoId = () => 'm' + (siguiente++).toString(36);
@@ -24,7 +29,7 @@ function ajustesIniciales() {
   return {
     version: 1,
     primeraVez: true,
-    mascotas: ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc']
+    mascotas: ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'mailo']
       .map((k) => nuevaMascota(k, { activo: ['capi', 'tibu', 'flan'].includes(k) })),
     general: { iniciarConWindows: true, reaccionarMedios: true, ritmoReal: true, volumen: 60, sonidos: true, tamGeneral: 1, saludos: true, necesidades: true, convivencia: true, dejanPasar: true, modelosExternos: true, balbuceo: true, balbuceoVol: 60, sonidosTiernos: true },
     noMolestar: { manual: false, pantallaCompleta: true, horario: { activo: false, desde: '22:00', hasta: '07:00' } },
@@ -42,7 +47,7 @@ function ajustesIniciales() {
     diario: { firma: '' },
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00' },
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
-    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true },
+    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true, galletasAuto: true, herramientas: true },
     escritorio: { guardian: true, iconos: true, posar: true },
     sprites: { parpadeo: true },
     notas: [],
@@ -75,7 +80,7 @@ class Almacen {
 
   leer() {
     for (const f of [this.archivo, this.archivo + '.bak']) {
-      try { return mezclar(this.inicial(), JSON.parse(fs.readFileSync(f, 'utf8'))); }
+      try { return unir(mezclar(this.inicial(), JSON.parse(fs.readFileSync(f, 'utf8')))); }
       catch (e) { if (e.code !== 'ENOENT') log('No pude leer', f, e.message); }
     }
     this.nuevo = true;
@@ -89,7 +94,7 @@ class Almacen {
       try {
         fs.mkdirSync(path.dirname(this.archivo), { recursive: true });
         const tmp = this.archivo + '.tmp';
-        fs.writeFileSync(tmp, JSON.stringify(this.datos, null, 2));
+        fs.writeFileSync(tmp, JSON.stringify(separar(this.datos), null, 2));
         try { fs.copyFileSync(this.archivo, this.archivo + '.bak'); } catch {}
         fs.renameSync(tmp, this.archivo);
       } catch (e) { log('No pude guardar', this.archivo, e); }
@@ -98,4 +103,4 @@ class Almacen {
   }
 }
 
-module.exports = { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES, NOMBRES };
+module.exports = { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES, NOMBRES, KINDS_NUEVOS };

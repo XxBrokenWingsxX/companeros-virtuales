@@ -32,6 +32,7 @@ const SONIDOS = {
   pop: (t, v, k) => tono(t, { f0: 600 * k, f1: 900 * k, dur: 0.07, vol: 0.25 * v }),
   wii: (t, v, k) => tono(t, { f0: 500 * k, f1: 1100 * k, dur: 0.3, tipo: 'sine', vol: 0.18 * v }),
   nam: (t, v, k) => { tono(t, { f0: 300 * k, f1: 220 * k, dur: 0.1, tipo: 'square', vol: 0.08 * v }); tono(t + 0.16, { f0: 320 * k, f1: 230 * k, dur: 0.1, tipo: 'square', vol: 0.08 * v }); },
+  guau: (t, v, k) => { for (const d of [0, 0.17]) tono(t + d, { f0: 560 * k, f1: 330 * k, dur: 0.11, tipo: 'triangle', vol: 0.26 * v, ataque: 0.008 }); },
   campana: (t, v) => { [880, 1175, 1568].forEach((f, i) => tono(t + i * 0.12, { f0: f, dur: 0.5, vol: 0.18 * v })); },
   llega: (t, v) => { [660, 990].forEach((f, i) => tono(t + i * 0.1, { f0: f, dur: 0.25, tipo: 'triangle', vol: 0.2 * v })); },
   foto: (t, v) => { tono(t, { f0: 2400, f1: 900, dur: 0.06, tipo: 'square', vol: 0.12 * v }); tono(t + 0.08, { f0: 1800, f1: 600, dur: 0.08, tipo: 'square', vol: 0.1 * v }); },
@@ -45,7 +46,7 @@ const SONIDOS = {
 };
 
 // timbre distinto por especie: las chiquitas suenan más agudo
-const AGUDO = { bolita: 1.5, yemita: 1.35, murloc: 1.2, zana: 1.15, capi: 1, flan: 0.95, cala: 0.9, tibu: 0.8, capiScan: 1, capiScan2: 1 };
+const AGUDO = { mailo: 1.05, bolita: 1.5, yemita: 1.35, murloc: 1.2, zana: 1.15, capi: 1, flan: 0.95, cala: 0.9, tibu: 0.8, capiScan: 1, capiScan2: 1 };
 
 // Voz de cada compa para el balbuceo: tono base (Hz), forma de onda, cuánto sube/baja cada sílaba, ritmo y temblor.
 // Un modelo propio (o cualquiera sin voz) saca una voz propia a partir de su nombre, así cada uno suena distinto.
@@ -55,6 +56,7 @@ const VOCES = {
   capiScan2: { f: 340, tipo: 'triangle', mov: 0.3, ritmo: 0.11, vol: 0.2 },
   tibu: { f: 150, tipo: 'sine', mov: -0.35, ritmo: 0.16, vol: 0.26 },
   zana: { f: 560, tipo: 'square', mov: 0.3, ritmo: 0.07, vol: 0.07 },
+  mailo: { f: 360, tipo: 'triangle', mov: -0.4, ritmo: 0.1, vol: 0.2 },
   cala: { f: 250, tipo: 'triangle', mov: 0.15, ritmo: 0.13, vol: 0.22 },
   flan: { f: 390, tipo: 'triangle', mov: -0.3, ritmo: 0.1, vol: 0.2 },
   yemita: { f: 640, tipo: 'sine', mov: 0.2, ritmo: 0.08, vol: 0.2 },
@@ -69,6 +71,7 @@ const VOCES_TIERNAS = {
   capiScan2: { f: 440, mov: 0.18, ritmo: 0.12 },
   tibu: { f: 280, mov: -0.2, ritmo: 0.15 },
   zana: { f: 720, mov: 0.22, ritmo: 0.08 },
+  mailo: { f: 480, mov: -0.25, ritmo: 0.11 },
   cala: { f: 350, mov: 0.12, ritmo: 0.13, vib: { hz: 6, prof: 0.04 } },
   flan: { f: 520, mov: -0.18, ritmo: 0.11, vib: { hz: 9, prof: 0.06 } },
   yemita: { f: 860, mov: 0.15, ritmo: 0.08 },
@@ -95,6 +98,7 @@ export function crearSonidos(world, contexto = null) {
     if (!letras.length || /^z+$/i.test(letras)) return;
     const vol = (g.balbuceoVol ?? 60) / 100 * (g.volumen ?? 60) / 100 * ((pet.cfg?.volumen ?? 70) / 70);
     if (vol <= 0.01) return;
+    if (pet.sp?.ladra && /guau/i.test(texto)) { pet._habloT = ahora; return sonar(pet.sp.ladra, pet); }   // el perrito no balbucea sus guaus: los ladra
     try {
       const a = audio();
       despertar(a);
