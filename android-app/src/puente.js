@@ -96,7 +96,7 @@ function menuAjustes() {
 <p class="pista" id="aj-pc-txt">Sincroniza tu casita y galletas con la app de la PC por la Wi-Fi de casa. Sin nube. Apagado por omisión.</p>
 <div class="fila"><button id="aj-pc-buscar">🔎 Buscar mi PC</button><button id="aj-pc-sync" style="display:none">🔄 Sincronizar ahora</button><button id="aj-pc-olvidar" style="display:none">Olvidar PC</button></div>
 <div id="aj-pc-lista"></div>
-<label><span>Escribir la IP a mano<small>Por si tu router no deja encontrarla (ej. 192.168.1.20)</small></span><input type="text" id="aj-pc-ip" placeholder="192.168.1.20" style="width:140px;height:34px"></label>
+<label><span>Escribir la IP a mano<small>Por si tu router no deja encontrarla (ej. 192.168.1.20)</small></span><input type="text" id="aj-pc-ip" placeholder="192.168.1.20:47821" style="width:140px;height:34px"></label>
 <div class="fila"><button id="aj-pc-ipbtn">Emparejar con esa IP</button></div>
 <h2 style="margin-top:14px">🔋 Batería y versión</h2>
 <label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
@@ -339,7 +339,7 @@ function pcUI(hoja) {
     } catch (err) { lista.textContent = 'No pude buscar: ' + (err.message || err); }
     e.target.textContent = '🔎 Buscar mi PC';
   };
-  $('#aj-pc-ipbtn').onclick = () => { const ip = $('#aj-pc-ip').value.trim(); if (/^[\d.]+$/.test(ip) || /^[\w.-]+$/.test(ip)) emparejar(ip, 47821); };
+  $('#aj-pc-ipbtn').onclick = () => { const [ip, p] = $('#aj-pc-ip').value.trim().split(':'); if (/^[\w.-]+$/.test(ip || '')) emparejar(ip, Number(p) || 47821); };   // acepta 192.168.1.20 o 192.168.1.20:47822
   $('#aj-pc-sync').onclick = async (e) => {
     e.target.textContent = 'Sincronizando…'; e.target.disabled = true;
     try { const r = await sincronizarConPC(red.emparejados()[0]); txt.textContent = `✓ Listo. Galletas: ${r?.galletas?.final ?? '?'} · muebles nuevos: ${r?.mueblesNuevos ?? 0}`; setTimeout(pinta, 5000); }
