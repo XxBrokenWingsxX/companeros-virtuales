@@ -3,8 +3,11 @@
 import { crearCasa, cambiosCompa } from '../../app/src/casa.js';
 import { HUECOS } from '../../app/renderer/ropa-nombres.js';
 import { crearCliente } from './red-cliente.js';
+import { entradas, sinVer } from '../../app/src/novedades.js';
+import NOVEDADES from '../../app/novedades.json';
 
 const LLAVE = 'cv.vida';
+const INSTALACION_NUEVA = !localStorage.getItem(LLAVE);   // antes de que la casita guarde nada
 const vidaInicial = () => ({ galletas: 12, pets: {}, amistad: {}, juegos: { carrerasGanadas: 0, escondidas: 0 } });
 let vida;
 try { vida = { ...vidaInicial(), ...JSON.parse(localStorage.getItem(LLAVE) || '{}') }; } catch { vida = vidaInicial(); }
@@ -13,7 +16,7 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbujaKind: 'capi', compas: ['capi', 'tibu', 'zana'] };
+const MOVIL = { ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', compas: ['capi', 'tibu', 'zana'] };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
@@ -126,7 +129,8 @@ function menuAjustes() {
 <h2 style="margin-top:14px">🔋 Batería y versión</h2>
 <label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
 <label><span>Avisarme de versiones nuevas<small>Revisa en internet al abrir (máximo cada 6 horas) y te deja bajar el APK nuevo.</small></span><input type="checkbox" id="aj-upd"></label>
-<div class="fila"><button id="aj-buscar">🔄 Buscar versión nueva</button></div><p class="pista" id="aj-ver"></p>
+<label><span>Contarme las novedades<small>Una ventanita con los cambios después de actualizar.</small></span><input type="checkbox" id="aj-nov"></label>
+<div class="fila"><button id="aj-buscar">🔄 Buscar versión nueva</button><button id="aj-vernov">✨ Ver novedades</button></div><p class="pista" id="aj-ver"></p>
 <h2 style="margin-top:14px">🧪 Modo de prueba</h2><label><span>Activar modo de prueba<small>Para probar todo rápido. Apagado por omisión.</small></span><input type="checkbox" id="aj-prueba"></label><div id="aj-prueba-bt" class="fila" style="display:none"><button id="aj-g1">+1,000 🍪</button><button id="aj-g2">+100,000 🍪</button><button id="aj-ti">⏩ Terminar esperas</button></div><div class="fila"><button id="aj-cerrar" class="primario">Listo</button><button id="aj-borrar">Borrar mi progreso</button></div><p class="pista">Compañeros virtuales para Android · versión de prueba A1. Todo se guarda solo en este teléfono.</p></div>`;
   document.body.append(btn, hoja);
   const lista = hoja.querySelector('#aj-lista');
@@ -148,6 +152,10 @@ function menuAjustes() {
   upd.onchange = () => { MOVIL.avisarActualizacion = upd.checked; guardarMovil(); };
   hoja.querySelector('#aj-ver').textContent = 'Versión de prueba · compilación ' + (window.CV_BUILD || 'local').slice(0, 7);
   hoja.querySelector('#aj-buscar').onclick = async (e) => { e.target.textContent = 'Buscando…'; const r = await buscarActualizacion(true); e.target.textContent = r === 'nueva' ? '¡Hay una nueva! Mira abajo' : r === 'igual' ? '✓ Ya tienes la última' : 'No pude revisar (¿sin internet?)'; };
+  const nov = hoja.querySelector('#aj-nov');
+  nov.checked = MOVIL.novedades !== false;
+  nov.onchange = () => { MOVIL.novedades = nov.checked; guardarMovil(); };
+  hoja.querySelector('#aj-vernov').onclick = () => verNovedades(entradas(NOV, VERSION));
   burbujaUI(hoja);
   pcUI(hoja);
   const pr = hoja.querySelector('#aj-prueba'), bt = hoja.querySelector('#aj-prueba-bt');
@@ -293,6 +301,26 @@ function avisoActualizacion() {
   d.querySelector('#upd-no').onclick = () => d.remove();
 }
 setTimeout(() => { const ult = +localStorage.getItem('cv.updRevisado') || 0; if (MOVIL.avisarActualizacion && Date.now() - ult > 6 * 3600e3) buscarActualizacion(false); }, 4000);
+
+// ---------- ventanita "¿Qué hay de nuevo?" (una vez tras actualizar) ----------
+const NOV = JSON.parse(NOVEDADES), VERSION = entradas(NOV, '999')[0].version;
+function verNovedades(l) {
+  const el = (tag, texto, estilo = '') => { const e = document.createElement(tag); e.textContent = texto; e.style.cssText = estilo; return e; };
+  const fondo = el('div', '', 'position:fixed;inset:0;z-index:40;background:rgba(58,46,57,.45);display:grid;place-items:center');
+  const caja = el('div', '', 'background:var(--panel,#fff);color:var(--tinta,#333);border-radius:20px;padding:16px;width:min(420px,90vw);max-height:80vh;overflow-y:auto');
+  caja.append(el('h2', '✨ ¿Qué hay de nuevo?', 'margin:0;text-transform:none;letter-spacing:0'));
+  for (const n of l) { const ul = el('ul', '', 'padding-left:20px'); ul.append(...n.cambios.map((c) => el('li', c, 'margin:4px 0'))); caja.append(el('h3', `${n.titulo} · ${n.version}`), ul); }
+  const ok = el('button', '¡Listo!'); ok.className = 'primario';
+  const quitar = () => fondo.remove();
+  ok.onclick = () => { quitar(); capaCerrada(quitar); };
+  caja.append(ok); fondo.append(caja); document.body.append(fondo); abrirCapa(quitar);
+}
+setTimeout(() => {
+  if (localStorage.getItem('cv.novedadesVista') === VERSION) return;
+  const l = INSTALACION_NUEVA || MOVIL.novedades === false ? [] : sinVer(NOV, VERSION, localStorage.getItem('cv.novedadesVista'));
+  localStorage.setItem('cv.novedadesVista', VERSION);
+  if (l.length) verNovedades(l);
+}, 1500);
 
 // ---------- compa flotante (servicio nativo Android; ver nativo/) ----------
 const Burbuja = () => window.Capacitor?.Plugins?.Burbuja;

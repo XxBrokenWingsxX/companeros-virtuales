@@ -38,10 +38,11 @@ contextBridge.exposeInMainWorld('app', {
   buzon: () => ipcRenderer.invoke('buzon:lista'),
   abrirDescargas: () => ipcRenderer.send('abrir-descargas'),
   actualizar: () => ipcRenderer.send('app:actualizar'),
+  novedades: (todas) => ipcRenderer.invoke('novedades', todas),
   bitacora: () => ipcRenderer.send('app:bitacora'),
   salir: () => ipcRenderer.send('app:salir'),
   on: {
-    ajustes: escuchar('ajustes'), modelos: escuchar('modelos'), estado: escuchar('estado'), aviso: escuchar('aviso'), irA: escuchar('ir-a'),
+    ajustes: escuchar('ajustes'), modelos: escuchar('modelos'), estado: escuchar('estado'), aviso: escuchar('aviso'), irA: escuchar('ir-a'), novedades: escuchar('novedades'),
     equipos: escuchar('red:equipos'), emparejar: escuchar('red:emparejar'), emparejado: escuchar('red:emparejado'),
     progreso: escuchar('red:progreso'), album: escuchar('album'), clima: escuchar('clima'), calendario: escuchar('calendario'), diario: escuchar('diario'), gaming: escuchar('gaming'), estadisticas: escuchar('estadisticas'),
   },

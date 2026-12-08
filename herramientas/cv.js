@@ -11,6 +11,7 @@ const comandos = {
   lab: 'Levanta la app en modo prueba con perfil sembrado; foto / js / compas',
   estado: 'Resumen al empezar un hilo: versión, Release, PR abiertos, última suite',
   subir: 'Sube la versión en package.json (+lock) y deja el borrador de notas',
+  novedades: 'Mete las viñetas de las notas en app/novedades.json (ventanita "¿Qué hay de nuevo?")',
   pruebas: 'Corre las pruebas (solo repite las que fallaron; marca las intermitentes conocidas)',
   armar: 'Arma el instalador firmado en carpeta limpia y verifica el paquete final',
   'verificar-paquete': 'Revisa app.asar, firma, latest.yml y que la app abra desde el paquete',

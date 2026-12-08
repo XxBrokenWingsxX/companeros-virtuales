@@ -899,6 +899,23 @@ function avisarSiSeActualizo() {
   if (antes && !A().primeraVez) setTimeout(() => send('aviso', `¡Me actualicé! Ahora soy la versión ${v} ✨`), 6000);
 }
 
+// ---------- ventanita "¿Qué hay de nuevo?" (una sola vez tras actualizar; la pinta el panel) ----------
+const novedades = require('./src/novedades');
+const ahoraNo = () => ocupado() || pantallaCompleta || protector || !!panelPendiente;   // sale después
+function novedadesPorVer() {
+  const v = require('./package.json').version;
+  if (A().novedadesVista === v) return [];
+  // instalación nueva o apagada: se da por vista sin enseñar nada
+  const l = A().primeraVez || A().general.novedades === false ? [] : novedades.sinVer(require('./novedades.json'), v, A().novedadesVista);
+  if (!l.length) { A().novedadesVista = v; ajustes.guardar(); }
+  return l;
+}
+function revisarNovedades() {
+  if (!novedadesPorVer().length || ahoraNo()) return;
+  if (panel && !panel.isDestroyed()) aPanel('novedades'); else abrirPanel();
+}
+global.__revisarNovedades = revisarNovedades;   // para las pruebas
+
 // ---------- inicio con Windows ----------
 function aplicarInicioConWindows() {
   if (!app.isPackaged) return;   // en desarrollo no registramos electron.exe
@@ -1023,6 +1040,13 @@ function registrarIPC() {
     }
   });
   ipcMain.handle('vida:obtener', () => vida.datos);
+  ipcMain.handle('novedades', (_e, todas) => {
+    const v = require('./package.json').version;
+    if (todas) return novedades.entradas(require('./novedades.json'), v);
+    const l = ahoraNo() ? [] : novedadesPorVer();
+    if (l.length) { A().novedadesVista = v; ajustes.guardar(); }
+    return l;
+  });
   // visitar la casita de otra compu emparejada (solo lectura)
   ipcMain.handle('visita:lista', () => (red ? red.lista().filter((e) => e.emparejado).map(({ id, nombre, conectado }) => ({ id, nombre, conectada: !!conectado })) : []));
   ipcMain.handle('visita:pedir', (_e, id) => (visitas ? visitas.pedir(String(id)) : { error: 'La red de casa está apagada.' }));
@@ -1201,6 +1225,10 @@ app.whenReady().then(() => {
   win.webContents.on('did-finish-load', () => aplicarVisibilidad());   // también si la ventana se recarga
   win.webContents.once('did-finish-load', () => {
     avisarSiSeActualizo();
+    novedadesPorVer();   // ya: así una instalación nueva queda marcada antes de que termine la bienvenida
+    setTimeout(revisarNovedades, 8000);
+    const idNovedades = setInterval(revisarNovedades, 30000);
+    paradas.push(() => clearInterval(idNovedades));
     presentarHabitat();
     avisarRectPanel();
     paradas.push(iniciarMedios(enviarMedio));
