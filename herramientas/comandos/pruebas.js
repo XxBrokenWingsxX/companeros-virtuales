@@ -50,7 +50,7 @@ module.exports = async (o) => {
     const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), TMPDIR: home, OUT: out, CV_REPO_DIR: L.cfg.repo, PASOS: './' + t.f, ELECTRON_DISABLE_SECURITY_WARNINGS: '1', COMPANEROS_PUERTO: String(48100 + hueco * 10), ...(conf.env[t.f] || {}) };
     const [cmd, args] = t.tipo === 'node'
       ? ['timeout', ['--signal=KILL', '300', process.execPath, path.join('pruebas', t.f)]]
-      : ['timeout', ['--signal=KILL', '420', ...(L.tiene('xvfb-run') ? ['xvfb-run', '-n', String(100 + hueco), '-s', '-screen 0 1280x1024x24'] : []), electron, '--no-sandbox', path.join('pruebas', 'prueba.js')]];
+      : ['timeout', ['--signal=KILL', '420', ...(L.tiene('xvfb-run') ? ['xvfb-run', '-a', '-n', String(100 + hueco), '-s', '-screen 0 1280x1024x24'] : []), electron, '--no-sandbox', path.join('pruebas', 'prueba.js')]];
     const t0 = Date.now(); let s = '';
     const h = L.cp.spawn(cmd, args, { cwd: base, env });
     h.stdout.on('data', (d) => { s += d; }); h.stderr.on('data', (d) => { s += d; });
