@@ -5,12 +5,11 @@ const path = require('path');
 const { MAX_IMAGENES, fondoDe } = require('./fondos');
 
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cuarto', 'catalogo.json'), 'utf8'));
-const { TOPE_AUTO } = require('./mezcla-progreso');
 const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
 const MAX_POR_CUARTO = 60, MAX_TOTAL = 150;
-// 4.8: los compas cosechan y hornean solos (ajuste casa.galletasAuto). Rinde menos que a mano: entregan la mitad (se comen lo demás),
-// hay tope diario, esperan a que lo listo lleve un rato sin que lo recojas y su horneado te cede el horno.
-const GRACIA_AUTO = 60 * 60000, PAUSA_AUTO = 10 * 60000;
+// 4.8: los compas cosechan, resiembran y hornean solos (ajuste casa.galletasAuto). Entregan la mitad (se comen lo demás), sin tope:
+// rinde según las parcelas y el horno que tengas. Esperan un ratito por si quieres recogerlo tú y su horneado te cede el horno.
+const GRACIA_AUTO = 10 * 60000, PAUSA_AUTO = 60000, PAUSA_AVISO = 30 * 60000;   // el aviso va aparte para no llenarte de globitos
 // dónde estaban los setos fijos del jardín (3.15 y antes), para mudarlos a piezas sueltas con la misma posición
 function setosDeAntes(puerta) {
   const pf = puerta?.lado === 'fondo' ? puerta.x : null, pi = puerta?.lado === 'izq' ? puerta.z : null, r = [];
@@ -462,26 +461,28 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   }
   // ---------- 4.8: los compas trabajan solos ----------
   const autoDeHoy = (e) => { const dia = ahora().getFullYear() + '-' + mmdd(ahora()); return e.auto?.dia === dia ? e.auto : { dia, n: 0 }; };
-  function deLosCompas(c, premio) {   // lo que entregan, sin pasar el tope del día
-    const a = (c.eco.auto = autoDeHoy(c.eco)), n = Math.max(0, Math.min(premio, TOPE_AUTO - a.n));
-    a.n += n; ganado(c, 'tus compas', n); return n;
-  }
+  function deLosCompas(c, premio) { (c.eco.auto = autoDeHoy(c.eco)).n += premio; ganado(c, 'tus compas', premio); return premio; }
+  let ultimoAviso = 0;
   function trabajarSolos(c, t) {
-    const e = c.eco, a = autoDeHoy(e), h = e.horno;
-    if (ajuste().galletasAuto === false || a.n >= TOPE_AUTO || t - (a.ultimo?.t || 0) < PAUSA_AUTO) return false;
+    const e = c.eco, h = e.horno;
+    if (ajuste().galletasAuto === false || t - (autoDeHoy(e).ultimo?.t || 0) < PAUSA_AUTO) return false;
     const horno = c.piezas.find((p) => p.tipo === 'horno' && p.cuarto);
-    const libre = TOPE_AUTO - a.n - (h?.auto ? h.premio : 0);   // se aparta lo que ya está en el horno
-    const p = libre > 0 && c.piezas.find((q) => q.cuarto && q.cultivo && CULTIVOS[q.cultivo.tipo] && t >= q.cultivo.fin + GRACIA_AUTO);
-    const hecho = (que, pieza, texto) => { (e.auto = autoDeHoy(e)).ultimo = { t, que, pieza }; avisar(texto, null, 'auto'); return true; };
+    const hecho = (que, pieza, texto) => {
+      (e.auto = autoDeHoy(e)).ultimo = { t, que, pieza };
+      if (texto && t - ultimoAviso >= PAUSA_AVISO) { ultimoAviso = t; avisar(texto, null, 'auto'); }
+      return true;
+    };
     if (h?.auto && t >= h.fin) { const n = deLosCompas(c, h.premio); e.horno = null; return hecho('hornear', horno?.id, `¡horneamos galletas! te guardamos ${n} 🍪 (las otras... ñam)`); }
+    const p = c.piezas.find((q) => q.cuarto && q.cultivo && CULTIVOS[q.cultivo.tipo] && t >= q.cultivo.fin + GRACIA_AUTO);
     if (p) {
-      const d = CULTIVOS[p.cultivo.tipo], n = deLosCompas(c, Math.min(libre, Math.floor(d.premio / 2))); p.cultivo = null;
+      const tipo = p.cultivo.tipo, d = CULTIVOS[tipo], n = deLosCompas(c, Math.floor(d.premio / 2));
+      p.cultivo = pagar(d.costo) ? { tipo, inicio: t, fin: t + d.minutos * 60000, regada: false, avisado: false } : null;
       return hecho('cosechar', p.id, `¡cosechamos tu ${d.nombre.toLowerCase()} ${d.emoji}! te toca +${n} 🍪`);
     }
-    const r = RECETAS.galletas, premio = Math.floor(r.premio / 2);
-    if (h || !horno || libre < premio || !pagar(r.costo)) return false;
-    e.horno = { receta: 'galletas', inicio: t, fin: t + r.minutos * 60000, premio, auto: true, avisado: true };
-    return hecho('hornear', horno.id, '¡vamos a hornear galletas! 🧑‍🍳');
+    const r = RECETAS.galletas;
+    if (h || !horno || !pagar(r.costo)) return false;
+    e.horno = { receta: 'galletas', inicio: t, fin: t + r.minutos * 60000, premio: Math.floor(r.premio / 2), auto: true, avisado: true };
+    return hecho('hornear', horno.id);
   }
   // revisa cada rato si ya regresó el compa de chamba
   function tick() {
@@ -569,7 +570,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     return {
       cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas.filter((p) => PIEZAS[p.tipo]), luz: c.luz || 'auto',
       eco: { racha: e.racha, misiones: e.misiones, chamba: e.chamba, horno: e.horno, auto: autoDeHoy(e), spa: e.spa && ahora().getTime() < e.spa.fin ? e.spa : null, hoy: e.hoy, topes: { minijuegos: e.topes.minijuego || 0, chambaPagado: e.topes.chambaPagado || 0, horneadas: e.topes.horno || 0, huerto: e.topes.huertoBruto || 0 } },
-      topeChamba: TOPE_CHAMBA, topeHuerto: TOPE_HUERTO, topeAuto: TOPE_AUTO,
+      topeChamba: TOPE_CHAMBA, topeHuerto: TOPE_HUERTO,
       deshacerVentanas: Object.keys(antesVentanas).filter((q) => antesVentanas[q].length),
       temporadas: Object.entries(TEMPORADAS).map(([id, t]) => ({ id, nombre: t.nombre, emoji: t.emoji, activa: enTemporada(id, ahora()), faltan: diasPara(id, ahora()) })),
     };
@@ -577,4 +578,4 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, luz, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, darGalleta, mimar, catalogo: CAT };
 }
 
-module.exports = { crearCasa, cambiosCompa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO, TOPE_AUTO };
+module.exports = { crearCasa, cambiosCompa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };

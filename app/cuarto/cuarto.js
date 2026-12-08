@@ -768,7 +768,7 @@ function pintarGalletas() {
     hu.append(f);
   }
   if (parcelas.length) hu.append(txt('Cada cosecha paga lo que dice, sin límite al día.', 'pista'));
-  if (ajusteCasa('galletasAuto')) hu.append(txt(`🐾 Si algo lleva 1 h listo, tus compas lo cosechan y te dan la mitad. También hornean solos. Hoy: ${e.auto?.n || 0} de ${estado.topeAuto} 🍪.`, 'pista'));
+  if (ajusteCasa('galletasAuto')) hu.append(txt(`🐾 Si algo lleva 10 min listo, tus compas lo cosechan, vuelven a sembrar y te dan la mitad. También hornean solos. Hoy: ${e.auto?.n || 0} 🍪.`, 'pista'));
   s.append(hu);
   const hayTina = estado.piezas.some((m) => m.cuarto && PIEZAS[m.tipo].funcion === 'spa');
   const sp = tarjeta('🛁 Spa');

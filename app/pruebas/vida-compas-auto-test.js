@@ -1,7 +1,7 @@
-// 4.8: galletas automáticas (rinden menos que a mano, tope diario, apagable), la mezcla compu-celular sin saltarse el tope,
+// 4.8: galletas automáticas (la mitad que a mano, sin tope, resiembran, apagable), la mezcla compu-celular,
 // y que una versión anterior no se tope con Mailo (ni guardado ni de visita).
 const fs = require('fs'), os = require('os'), path = require('path');
-const { crearCasa, CAT, TOPE_AUTO } = require('../src/casa');
+const { crearCasa, CAT } = require('../src/casa');
 const { mezclar } = require('../src/mezcla-progreso');
 const { Almacen, ajustesIniciales } = require('../src/ajustes');
 const { crearVisitas } = require('../src/visitas');
@@ -19,30 +19,26 @@ const pasar = (min) => { t = new Date(t.getTime() + min * 60000); };
 const a = nueva(), parcela = a.C.comprar('parcela', 'jardin').nuevo;
 a.C.sembrar(parcela, 'calabaza'); a.C.nuevoDia();
 let antes = a.vida.galletas;
-pasar(CAT.cultivos.calabaza.minutos + 30); a.C.tick();
+pasar(CAT.cultivos.calabaza.minutos + 5); a.C.tick();
 ok('recién lista no la tocan (te dan chance de cosechar a mano)', !!a.C.casa().piezas.find((p) => p.id === parcela).cultivo && a.vida.galletas === antes);
-pasar(31); a.C.tick();
-ok('pasada una hora cosechan y te dan la mitad', !a.C.casa().piezas.find((p) => p.id === parcela).cultivo && a.vida.galletas - antes === CAT.cultivos.calabaza.premio / 2, a.vida.galletas - antes);
+pasar(6); a.C.tick();
+const resembrada = () => a.C.casa().piezas.find((p) => p.id === parcela).cultivo;
+ok('pasados 10 min cosechan, te dan la mitad y vuelven a sembrar', resembrada()?.tipo === 'calabaza' && resembrada().fin > t.getTime() && a.vida.galletas - antes === CAT.cultivos.calabaza.premio / 2 - CAT.cultivos.calabaza.costo, a.vida.galletas - antes);
 ok('avisan y queda anotado para la animación', a.avisos.length === 1 && a.C.vista().eco.auto.ultimo.que === 'cosechar');
 
-// horno: a lo largo de todo el día no pasan el tope
+// sin tope: con horno y huerto siguen juntando todo el día
 a.C.comprar('horno', 'cocina'); antes = a.vida.galletas;
-const yaTraian = a.C.vista().eco.auto.n;
-for (let i = 0; i < 40; i++) { pasar(11); a.C.tick(); }
-const auto = a.C.vista().eco.auto;
-ok('tope diario: nunca pasan de ' + TOPE_AUTO, auto.n <= TOPE_AUTO && auto.n >= TOPE_AUTO - 4, auto.n);
-ok('con horno rinde la mitad y paga ingredientes', a.vida.galletas - antes <= TOPE_AUTO - yaTraian, a.vida.galletas - antes);
-ok('con el tope lleno ya no usan el horno', a.C.casa().eco.horno === null);
-a.C.sembrar(parcela, 'zanahoria'); pasar(100); a.C.tick();
-ok('la cosecha solo completa lo que falta del tope', a.C.vista().eco.auto.n === TOPE_AUTO, a.C.vista().eco.auto.n);
-a.C.sembrar(parcela, 'zanahoria'); pasar(100); a.C.tick();
-ok('con el tope lleno te dejan la cosecha', !!a.C.casa().piezas.find((p) => p.id === parcela).cultivo);
-antes = a.vida.galletas;
-ok('a mano sigue pagando completo', a.C.cosechar(parcela).ganado === CAT.cultivos.zanahoria.premio);
-pasar(24 * 60); a.C.tick();
-ok('al día siguiente vuelven a trabajar', a.C.casa().eco.horno?.auto === true && a.C.vista().eco.auto.n === 0);
+for (let i = 0; i < 300; i++) { pasar(2); a.C.tick(); }
+ok('sin tope: en 10 horas juntan mucho más que 24', a.C.vista().eco.auto.n > 100 && a.vida.galletas > antes + 100, a.C.vista().eco.auto.n);
+ok('no llenan de avisos (máximo uno cada 30 min)', a.avisos.length <= 21, a.avisos.length);
+a.C.sembrar(parcela, 'zanahoria');
+pasar(24 * 60); a.C.casa().eco.horno = null; resembrada() && (resembrada().fin = t.getTime() + 3600000); a.C.tick();
+ok('al día siguiente la cuenta empieza de cero', a.C.casa().eco.horno?.auto === true && a.C.vista().eco.auto.n === 0);
 a.C.nuevoDia(); antes = a.vida.galletas;
 ok('tu receta les quita el horno y devuelve sus ingredientes', a.C.hornear('tarta').ok && !a.C.casa().eco.horno.auto && a.vida.galletas === antes + CAT.recetas.galletas.costo - CAT.recetas.tarta.costo);
+resembrada().fin = t.getTime() - 1000; antes = a.vida.galletas;
+const premio = CAT.cultivos[resembrada().tipo].premio;
+ok('a mano sigue pagando completo', a.C.cosechar(parcela).ganado === premio);
 pasar(60); a.C.tick();
 ok('no sacan lo que horneaste tú', a.C.casa().eco.horno?.receta === 'tarta');
 
@@ -54,10 +50,9 @@ aj = {};
 
 // mezcla compu-celular
 const v = (galletas, n, dia = '2026-12-08') => ({ galletas, casa: { cuartos: {}, piezas: [], eco: { ultimoDia: 'x', ...(n === undefined ? {} : { auto: { dia, n } }) } } });
-let m = mezclar(v(124, 24), v(120, 20), v(100, 0)).vida;
-ok('sumando los dos lados no se salta el tope', m.galletas === 100 + TOPE_AUTO && m.casa.eco.auto.n === TOPE_AUTO, m.galletas);
+let m;
 m = mezclar(v(110, 10), v(105, 5), v(100, 0)).vida;
-ok('bajo el tope se suma todo', m.galletas === 115 && m.casa.eco.auto.n === 15);
+ok('se suma lo de los dos lados', m.galletas === 115 && m.casa.eco.auto.n === 15);
 const m2 = mezclar(m, m, m).vida;
 ok('sincronizar otra vez no cambia nada', m2.galletas === 115 && m2.casa.eco.auto.n === 15);
 m = mezclar(v(124, 24), v(100), v(100, 0)).vida;
@@ -65,7 +60,7 @@ ok('un celular sin actualizar no borra la cuenta', m.galletas === 124 && m.casa.
 m = mezclar(v(124, 24), v(120, 20), null).vida;
 ok('primera vez: la mayor, sin sumar', m.galletas === 124 && m.casa.eco.auto.n === 24);
 m = mezclar(v(120, 20, '2026-12-09'), v(124, 24), v(100, 0)).vida;
-ok('días distintos: cada uno con su tope', m.galletas === 144 && m.casa.eco.auto.dia === '2026-12-09' && m.casa.eco.auto.n === 20);
+ok('días distintos: queda la cuenta del más reciente', m.galletas === 144 && m.casa.eco.auto.dia === '2026-12-09' && m.casa.eco.auto.n === 20);
 
 // guardado: una versión anterior no ve a Mailo en `mascotas`, y no se pierde
 const archivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cv-')), 'ajustes.json');
