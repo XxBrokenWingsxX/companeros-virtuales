@@ -187,7 +187,8 @@
       "ancho": 3,
       "fondo": 2,
       "cat": "descanso",
-      "superficieLibre": 0.92
+      "superficieLibre": 0.92,
+      "cama": true
     },
     "cojin": {
       "nombre": "Cojín",
@@ -1135,6 +1136,36 @@
       "fondo": 0.8,
       "cat": "cocina",
       "nueva": 450
+    },
+    "cajonera": {
+      "nombre": "Cajonera",
+      "emoji": "🗃️",
+      "precio": 28,
+      "ancho": 1.5,
+      "fondo": 0.8,
+      "cat": "descanso",
+      "superficie": 1.18,
+      "nueva": 460
+    },
+    "perchero": {
+      "nombre": "Perchero",
+      "emoji": "🧥",
+      "precio": 18,
+      "ancho": 0.9,
+      "fondo": 0.9,
+      "cat": "descanso",
+      "nueva": 460
+    },
+    "camagrande": {
+      "nombre": "Cama grande",
+      "emoji": "🛌",
+      "precio": 75,
+      "ancho": 4,
+      "fondo": 3,
+      "cat": "descanso",
+      "superficieLibre": 0.92,
+      "cama": true,
+      "nueva": 460
     }
   },
   "cultivos": {
@@ -1203,6 +1234,16 @@
       "desde": "09-23",
       "hasta": "10-14"
     }
+  },
+  "colores": {
+    "blanco": { "nombre": "Blanco", "color": "#fdf8f2" },
+    "celeste": { "nombre": "Celeste", "color": "#8fd3ff" },
+    "rosa": { "nombre": "Rosa", "color": "#ffa8c5" },
+    "lila": { "nombre": "Lila", "color": "#c3a6ff" },
+    "menta": { "nombre": "Menta", "color": "#9fe3c0" },
+    "sol": { "nombre": "Amarillo", "color": "#ffd97a" },
+    "coral": { "nombre": "Coral", "color": "#ff8a72" },
+    "noche": { "nombre": "Azul noche", "color": "#4a5a9c" }
   },
   "cortinas": {
     "ninguna": { "nombre": "Sin cortinas" },

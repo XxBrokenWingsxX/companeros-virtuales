@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeCapi, makePeluche } from '../renderer/personajes.js';
 import { prepararExterno, cartelSprite } from '../renderer/escena3d.js';
-import { crearAccesorio, referencias, DE_CABEZA, vaEnCabeza } from '../renderer/accesorios.js';
+import { crearAccesorio, referencias, DE_CABEZA, QUITA_CASCO, vaEnCabeza } from '../renderer/accesorios.js';
 
 let renderer = null, scene = null, camara = null, escaneo = {};
 const cache = new Map();
@@ -65,6 +65,20 @@ export async function modelo(kind) {
   return makePeluche(kind);
 }
 
+// pone la ropa ('bufanda+capita') a un modelo recién creado, todavía sin mover ni escalar
+export function vestir(m, kind, ropa) {
+  const lista = String(ropa || '').split('+').filter((a) => a && a !== 'ninguno');
+  if (!lista.length || globalThis.SPECIES?.[kind]?.sprite) return;
+  if (m.userData.rig?.casco) m.userData.rig.casco.visible = !lista.some((a) => QUITA_CASCO.has(a));
+  const ref = referencias(m, !!globalThis.SPECIES?.[kind]?.largo, kind);
+  for (const acc of lista) {
+    const g = crearAccesorio(acc, ref);
+    if (!g) continue;
+    if (vaEnCabeza(acc, ref)) { g.position.sub(ref.cabeza.getWorldPosition(new THREE.Vector3())); ref.cabeza.add(g); }
+    else m.add(g);
+  }
+}
+
 export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   const clave = `${kind}|${accesorio}|${tam}`;
   if (cache.has(clave)) return cache.get(clave);
@@ -83,16 +97,7 @@ export async function miniatura(kind, accesorio = 'ninguno', tam = 320) {
   preparar();
   const m = await modelo(kind);
   const largo = typeof SPECIES !== 'undefined' && !!SPECIES[kind]?.largo;
-  const ref = referencias(m, largo, kind);
-  // puede venir más de uno: 'bufanda+capita'
-  for (const acc of String(accesorio || '').split('+')) {
-    if (!acc || acc === 'ninguno') continue;
-    const g = crearAccesorio(acc, ref);
-    if (g) {
-      if (vaEnCabeza(acc, ref)) { g.position.sub(ref.cabeza.getWorldPosition(new THREE.Vector3())); ref.cabeza.add(g); }
-      else m.add(g);
-    }
-  }
+  vestir(m, kind, accesorio);
   const pivote = new THREE.Group();
   pivote.add(m);
   m.rotation.y = largo ? 1.0 : ((typeof SPECIES !== 'undefined' && SPECIES[kind]?.yawQuieto) ?? 0.45);

@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { crearMueble, crearCuarto, crearPuerta, crearVentana, vidriosDe } from './muebles.js';
 import { FONDOS, crearFondo, crearLienzo, prepararImagen } from './fondos.js';
 import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
-import { modelo } from '../panel/miniaturas.js';
+import { modelo, vestir, miniatura } from '../panel/miniaturas.js';
+import { nombreRopa, ropaDe, ELEGIBLES } from '../renderer/ropa-nombres.js';
+import { PREMIOS, nivelDe } from '../renderer/vida.js';
 import { ponerCuadro } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 
@@ -42,7 +44,7 @@ let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = ''
 try { actual = sessionStorage.getItem('casa-cuarto') || actual; } catch {}
 const muebles = new Map();      // id -> Group (solo los del cuarto que se ve)
 const mascotas = new Map();     // id -> { g, base, fase, cuarto, ruta, espera, ... }
-let seleccion = null, arrastre = null;
+let seleccion = null, arrastre = null, closetAbierto = null;
 const zetas = new Map();
 
 // ---------- dibujo ----------
@@ -72,6 +74,7 @@ function cuadro(t) {
   }
   let animados = false;
   for (const g of muebles.values()) if (g.userData.animar) { g.userData.animar(t, { ranaViva: ((propio || estado)?.ajustesCasa || {}).ranaViva !== false }); animados = true; }
+  for (const [id, g] of muebles) if (g.userData.abrir) { g.userData.abrir(id === closetAbierto && !$('#menu-puerta').classList.contains('oculto')); if (g.userData.paso(dt)) animados = true; }
   renderer.render(scene, camara);
   if ((visibles().length || animados) && !document.hidden) setTimeout(pedirCuadro, 66);
 }
@@ -81,6 +84,7 @@ window.__cuarto = {
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
+  menuCompa: (id) => abrirMenuCompa(id), abrirCloset: (pet, mueble) => abrirCloset(pet, mueble), get closetAbierto() { return closetAbierto; },
   get luces() { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; },
   get lucesEncendidas() { let n = 0; scene.traverse((o) => { if (o.isPointLight && o.visible) n++; }); return n; },
 };
@@ -198,6 +202,9 @@ function ponerVentanas() {
   lista.forEach((v, i) => { const lim = limVentana(v.lado, v); ventanasG[i].scale.x = v.w; colocarVentana(ventanasG[i], v.lado, Math.max(-lim, Math.min(lim, v.a))); });
 }
 const fondosVentana = () => ((propio || estado)?.ajustesCasa || {}).fondosVentana !== false;
+// 4.6 (apagables): clóset, menú de cada compa, su ropa puesta y colores de la cama
+const ajusteCasa = (k) => ((propio || estado)?.ajustesCasa || {})[k] !== false;
+const closetOn = () => ajusteCasa('closet'), menuCompaOn = () => ajusteCasa('menuCompa'), coloresCama = () => ajusteCasa('coloresCama');
 function ventanaConFondo(v) {
   const con = fondosVentana() && (v.fondo === 'imagen' ? !!v.img : v.fondo !== 'ninguno' && !!FONDOS[v.fondo]);
   const g = crearVentana(v.estilo, nocheLuz(), CAT.cortinas[v.cortina], anchoBase(v), con);
@@ -243,7 +250,7 @@ function abrirMenuVentana(i = 0) {
   if (fondosVentana()) caja.append(...menuFondo(i, v));
   caja.append(Object.assign(document.createElement('p'), { className: 'pista', textContent: 'Tip: arrastra la ventana para ponerla donde quieras, en la pared del fondo o en la de al lado.' }));
   caja.querySelector('.lista').append(...botones);
-  m.replaceChildren(caja); m.classList.remove('oculto');
+  m.replaceChildren(caja); m.classList.remove('oculto', 'lado');
   m.onpointerdown = (e) => { if (e.target === m) cerrarMenuPuerta(); };
 }
 function menuFondo(i, v) {
@@ -283,6 +290,8 @@ function ponerMuebles() {
     g.userData.apagada = apagada(m);
     if (arrastre?.g !== g) colocar(g, m);
     if (m.tipo === 'parcela') plantarVisual(g, m);
+    const color = (k) => (coloresCama() ? CAT.colores[m[k]]?.color : null);
+    g.userData.colorear?.(color('sabana'), color('almohada'));
     if (elegida) elegir(g);
   }
   for (const [id, g] of muebles) if (!vistos.has(id)) { scene.remove(g); liberar(g); muebles.delete(id); if (seleccion === g) elegir(null); }
@@ -327,6 +336,7 @@ function animarSprite(o, t) {
 function quitarMascota(id) {
   const o = mascotas.get(id);
   dejar(o); scene.remove(o.g); if (o.sprite) liberar(o.g);
+  else o.g.traverse((x) => { if (x.name.startsWith('acc-')) liberar(x); });
   mascotas.delete(id); quitarZ(id);
 }
 let llaveModelos = '';
@@ -339,6 +349,7 @@ function registrarExternos() {   // la lista de modelos propios solo la manda la
 }
 const LUGARES = {
   cama: [[-.75, .97, -.2], [.2, .97, .05], [1.1, .97, .3]],
+  camagrande: [[-.8, .97, -.65], [-.8, .97, .65], [.85, .97, -.65], [.85, .97, .65]],   // separados: caben los gorditos
   sillon: [[-.6, .73, .1], [.6, .73, .1]],
   cojin: [[0, .42, 0]],
   tapete: [[-.9, .06, 0], [.9, .06, 0], [0, .06, .55]],
@@ -346,7 +357,7 @@ const LUGARES = {
   puf: [[0, .75, 0]],
 };
 Object.assign(LUGARES, LUGARES_JARDIN_SPA);
-const ORDEN_DORMIR = ['cama', 'nido', 'sillon', 'cojin', 'puf', 'tapete'];
+const ORDEN_DORMIR = ['camagrande', 'cama', 'nido', 'sillon', 'cojin', 'puf', 'tapete'];
 // un punto del mueble (en sus coordenadas) llevado al cuarto
 const puntoDe = (m, [x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(m.esc || 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.rot || 0).add(new THREE.Vector3(m.x, m.y || 0, m.z));
 // 4.5 (ajuste casa.usanMuebles): muebles que los compas usan de verdad: [globito, hacia dónde miran respecto al mueble]
@@ -377,7 +388,7 @@ function lugaresDe(id, tipos = null) {
   return lugares;
 }
 const pisoLibre = (i) => new THREE.Vector3(-3.5 + (i % 6) * 1.4, 0, 1.6 + Math.floor(i / 6) * 1.2);
-const FUNCIONES = { dormitorio: ['cama', 'nido', 'closet', 'buro'], sala: ['sillon', 'tele', 'mesacentro', 'librero'], cocina: ['refri', 'horno', 'mesa', 'estufa'], juegos: ['arcade', 'pantalla', 'consola', 'puf', 'escritorio'], jardin: ['parcela', 'estanque', 'columpio', 'banca', 'fuente', 'flores'], spa: ['tina', 'sauna', 'ducha', 'banquito'] };
+const FUNCIONES = { dormitorio: ['cama', 'camagrande', 'nido', 'closet', 'buro', 'cajonera', 'perchero'], sala: ['sillon', 'tele', 'mesacentro', 'librero'], cocina: ['refri', 'horno', 'mesa', 'estufa'], juegos: ['arcade', 'pantalla', 'consola', 'puf', 'escritorio'], jardin: ['parcela', 'estanque', 'columpio', 'banca', 'fuente', 'flores'], spa: ['tina', 'sauna', 'ducha', 'banquito'] };
 function destinoEn(id) {   // devuelve un paso: { pos, uso? }
   const fs = estado.piezas.filter((m) => m.cuarto === id && (FUNCIONES[id].includes(m.tipo) || (usanMuebles() && USOS[m.tipo])) && !PIEZAS[m.tipo].pared);
   if (fs.length) {
@@ -421,7 +432,7 @@ function simular(dt) {
   if (!estado?.aqui || estado.noche) return;
   const enSpa = spaActivo();
   for (const o of mascotas.values()) {
-    if (o.dormida) continue;
+    if (o.dormida || o.agarrada) continue;
     if (o.pos.y && !enSpa && !o.uso) { o.pos.y = 0; o.g.position.y = 0; }
     if (enSpa && !o.ruta[0] && o.cuarto === estado.eco.spa.cuarto) { o.moviendo = false; continue; }
     if (o.espera > 0) { o.espera -= dt; o.moviendo = false; if (o.espera <= 0) { dejar(o); elegirViaje(o); } continue; }
@@ -465,15 +476,22 @@ async function ponerMascotas() {
   let i = 0;
   for (const m of quiero) {
     let o = mascotas.get(m.id);
-    if (!o) {
+    const ropa = ajusteCasa('ropaEnCasa') ? ropaDe(m) : 'ninguno';
+    if (!o || o.ropa !== ropa) {
       const modeloM = await modelo(m.kind);
       if (turno !== cargandoMascotas) return;
+      const antes = mascotas.get(m.id);
+      if (antes) quitarMascota(m.id);
       const caja = new THREE.Box3().setFromObject(modeloM), alto = caja.max.y - caja.min.y || 1, ancho = Math.max(caja.max.x - caja.min.x, caja.max.z - caja.min.z) || 1;
-      const g = new THREE.Group(); g.add(modeloM); modeloM.position.y = -caja.min.y;
+      vestir(modeloM, m.kind, ropa);
+      const g = new THREE.Group(); g.add(modeloM); modeloM.position.y = -caja.min.y; g.userData.pet = m.id;
       g.traverse((x) => { if (x.isMesh) x.castShadow = true; });
       const sprite = modeloM.userData.sprite;
       o = { g, modeloM, model: modeloM, sprite, dir: 1, kind: m.kind, base: sprite ? 1.0 / alto : Math.min((m.kind === 'serpi' ? 0.75 : 1.0) / alto, (m.kind === 'serpi' ? 1.9 : 1.05) / ancho), fase: Math.random() * 6, cuarto: 'dormitorio', pos: new THREE.Vector3(), ruta: [], espera: 1 + Math.random() * 4, dormida: null };
+      o.ropa = ropa;
       mascotas.set(m.id, o); scene.add(g);
+      // al cambiarse de ropa se queda donde estaba
+      if (antes) { Object.assign(o, { cuarto: antes.cuarto, dormida: antes.dormida }); o.pos.copy(antes.pos).y = 0; o.g.position.copy(o.pos); o.g.scale.setScalar(o.base); }
     }
     const cambioModo = o.dormida !== dormir; o.dormida = dormir;
     if (dormir) dejar(o);
@@ -705,7 +723,64 @@ function ofrecerDesbloqueo(id) {
 }
 
 // ---------- menú de la puerta: "Desplazarte a…" ----------
-function cerrarMenuPuerta() { $('#menu-puerta').classList.add('oculto'); }
+function cerrarMenuPuerta() { $('#menu-puerta').classList.add('oculto'); closetAbierto = null; pedirCuadro(); }
+
+// ---------- 4.6: menú de cada compa y clóset (comparten la capa del menú de la puerta) ----------
+const crear = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
+function abrirCaja(clase, ...hijos) {
+  const m = $('#menu-puerta');
+  const x = crear('button', { className: 'cerrar', textContent: '✕', title: 'Cerrar', onclick: cerrarMenuPuerta });
+  m.replaceChildren(crear('div', { className: 'caja' }, x, ...hijos));
+  m.classList.remove('oculto'); m.classList.toggle('lado', clase === 'lado');
+  m.onpointerdown = (e) => { if (e.target === m) cerrarMenuPuerta(); };
+  pedirCuadro();
+}
+async function pedirCompa(promesa) { const r = await promesa; if (r.error) avisar(r.error); actualizar(r); return r; }
+function abrirMenuCompa(id, dicho = '') {
+  const c = estado.mascotas.find((x) => x.id === id); if (!c || visita) return;
+  const nombre = crear('input', { id: 'compa-nombre', value: c.nombre, maxLength: 20, ariaLabel: 'Nombre' });
+  const accion = (clave, texto, fn) => { const b = crear('button', { textContent: texto, onclick: fn }); b.dataset.accion = clave; return b; };
+  const con = (promesa, texto) => async () => { const r = await pedirCompa(promesa()); if (!r.error) abrirMenuCompa(id, r.textos?.[0] || texto); };
+  const guardarNombre = con(() => app.cuarto.compa(id, { nombre: nombre.value }), '✨ ¡Guardado!');
+  nombre.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') guardarNombre(); };
+  abrirCaja('',
+    crear('h2', { textContent: `${EMOJI[c.kind] || '🐾'} ${c.nombre} · ⭐ Nivel ${nivelDe(c.xp || 0)}` }),
+    crear('div', { className: 'fila' }, nombre, accion('nombre', 'Cambiar nombre', guardarNombre)),
+    crear('div', { className: 'fila' },
+      accion('galleta', '🍪 Darle una galleta', con(() => app.cuarto.galleta(id), '🍪 ¡ñam!')),
+      accion('mimar', '💗 Acariciar', con(() => app.cuarto.mimar(id), '💗 ¡qué rico!')),
+      accion('vestir', '👕 Vestir', () => abrirCloset(id)),
+      ...(estado.sinPanel ? [] : [accion('panel', '⚙️ Más opciones', () => { cerrarMenuPuerta(); app.accion('panel'); })])),
+    crear('p', { className: 'pista', id: 'compa-dicho', textContent: dicho, role: 'status' }));
+}
+function abrirCloset(pet = null, mueble = closetAbierto) {
+  if (visita || !estado.mascotas.length) return;
+  const c = estado.mascotas.find((x) => x.id === pet) || estado.mascotas[0];
+  closetAbierto = mueble;
+  const elegido = (b, si) => { b.classList.toggle('elegido', si); b.ariaPressed = String(si); return b; };
+  const quienes = crear('div', { className: 'fila' }, ...estado.mascotas.map((x) => { const b = crear('button', { textContent: `${EMOJI[x.kind] || '🐾'} ${x.nombre}`, onclick: () => abrirCloset(x.id) }); b.dataset.compa = x.id; return elegido(b, x.id === c.id); }));
+  const poner = async (cambios) => { const r = await pedirCompa(app.cuarto.compa(c.id, cambios)); if (!r.error) abrirCloset(c.id); };
+  const puesta = (k) => !(c.quitar || []).includes(k);
+  const hijos = [crear('h2', { textContent: '👕 Clóset' }), quienes];
+  if (globalThis.SPECIES?.[c.kind]?.sprite) hijos.push(crear('p', { className: 'pista', textContent: `${c.nombre} es un dibujo: ya trae su ropa puesta.` }));
+  else {
+    const prendas = ELEGIBLES.map((k) => {
+      const img = crear('img', { alt: '' }); miniatura(c.kind, k, 128).then((u) => { img.src = u; }).catch(() => {});
+      const b = crear('button', { className: 'lugar', onclick: () => poner({ accesorio: k }) }, img, crear('span', { textContent: nombreRopa(k) })); b.dataset.ropa = k;
+      return elegido(b, (c.accesorio || 'ninguno') === k && puesta(k));
+    });
+    const nivel = nivelDe(c.xp || 0);
+    const premios = [[0, 'ninguno'], ...Object.entries(PREMIOS)].map(([n, k]) => {
+      const b = crear('button', { textContent: nivel >= n ? nombreRopa(k) : `🔒 ${nombreRopa(k)} (nivel ${n})`, disabled: nivel < n, onclick: () => poner({ premio: k }) }); b.dataset.premio = k;
+      return elegido(b, (c.premio || 'ninguno') === k && puesta(k));
+    });
+    hijos.push(crear('div', { className: 'lista ropero' }, ...prendas), crear('h2', { textContent: 'Premios' }), crear('div', { className: 'fila' }, ...premios));
+    if (!ajusteCasa('ropaEnCasa')) hijos.push(crear('p', { className: 'pista', textContent: 'La ropa en la casita está apagada en Ajustes: se verá en el escritorio.' }));
+  }
+  const arriba = $('#menu-puerta .caja')?.scrollTop || 0;
+  abrirCaja('lado', ...hijos);
+  $('#menu-puerta .caja').scrollTop = arriba;
+}
 function abrirMenuPuerta() {
   const m = $('#menu-puerta'), gente = {};
   for (const o of mascotas.values()) gente[o.cuarto] = (gente[o.cuarto] || '') + (EMOJI[o.kind] || '🐾');
@@ -721,7 +796,7 @@ function abrirMenuPuerta() {
   const caja = Object.assign(document.createElement('div'), { className: 'caja' });
   caja.append(x, Object.assign(document.createElement('h2'), { textContent: '🚪 Desplazarte a…' }), Object.assign(document.createElement('div'), { className: 'lista' }), Object.assign(document.createElement('p'), { className: 'pista', textContent: visita ? 'Aquí solo se mira.' : 'Tip: arrastra la puerta para ponerla donde quieras, en la pared del fondo o en la de al lado.' }));
   caja.querySelector('.lista').append(...lugares);
-  m.replaceChildren(caja); m.classList.remove('oculto');
+  m.replaceChildren(caja); m.classList.remove('oculto', 'lado');
   m.onpointerdown = (e) => { if (e.target === m) cerrarMenuPuerta(); };
 }
 
@@ -743,8 +818,11 @@ function aRayo(e) {
 }
 function objetoEn(e) {
   aRayo(e);
-  const hits = rayo.intersectObjects([...muebles.values(), ...(puertaG ? [puertaG] : []), ...ventanasG, ...(cuarto ? [cuarto] : [])], true);
+  const compas = !visita && (menuCompaOn() || closetOn()) ? visibles().map((o) => o.g) : [];
+  const hits = rayo.intersectObjects([...compas, ...muebles.values(), ...(puertaG ? [puertaG] : []), ...ventanasG, ...(cuarto ? [cuarto] : [])], true);
   for (const h of hits) {
+    let p = h.object; while (p && !p.userData.pet) p = p.parent;
+    if (p) return { compa: p.userData.pet };
     if (h.object.userData.puerta) return { puerta: true };
     if (h.object.userData.ventana) { let g = h.object; while (g.userData.i === undefined && g.parent) g = g.parent; return { ventana: g }; }
     let o = h.object; while (o && !o.userData.id) o = o.parent;
@@ -753,6 +831,31 @@ function objetoEn(e) {
   return null;
 }
 const datos = (g) => estado.piezas.find((m) => m.id === g.userData.id);
+// el clóset que está bajo el puntero (para soltar ahí a un compa)
+function closetBajo(e) {
+  if (!closetOn()) return null;
+  aRayo(e);
+  let o = rayo.intersectObjects([...muebles.values()].filter((g) => g.userData.tipo === 'closet'), true)[0]?.object;
+  while (o && !o.userData.id) o = o.parent;
+  return o?.userData.id || null;
+}
+function soltarCompa(id, e) {
+  const o = mascotas.get(id); if (!o) return;
+  o.agarrada = false; o.pos.y = 0; o.g.position.copy(o.pos); o.ruta = []; o.espera = 4;
+  const z = zetas.get(id); if (z) { z.userData.desde = o.pos.clone().add(new THREE.Vector3(0.2, 1.1, 0)); z.position.copy(z.userData.desde); }
+  const closet = e && closetBajo(e);
+  if (closet) abrirCloset(id, closet);
+  pedirCuadro();
+}
+function pintarColoresCama(g) {
+  const si = !!g && !visita && coloresCama() && !!PIEZAS[g.userData.tipo].cama;
+  for (const [k, nombre] of [['sabana', 'Sábanas'], ['almohada', 'Almohadas']]) {
+    const s = $('#sel-' + k); s.classList.toggle('oculto', !si);
+    if (!si) continue;
+    if (s.options.length < 2) { s.replaceChildren(new Option(`${nombre}: como venían`, ''), ...Object.entries(CAT.colores).map(([id, c]) => new Option(`${nombre}: ${c.nombre.toLowerCase()}`, id))); s.onchange = () => cambiar({ [k]: s.value }); }
+    s.value = datos(g)?.[k] || '';
+  }
+}
 function elegir(g) {
   if (seleccion) seleccion.traverse((x) => { if (x.isMesh && x.material.emissive && x.userData.brillo != null) { x.material.emissive.setHex(x.userData.brillo); delete x.userData.brillo; } });
   seleccion = g;
@@ -764,7 +867,7 @@ function elegir(g) {
     for (const b of ['#btn-girar', '#btn-izq']) $(b).classList.toggle('oculto', !!c.pared);
     for (const b of ['#btn-sube', '#btn-baja']) $(b).classList.toggle('oculto', !c.pared);
   }
-  pintarBotonLuz();
+  pintarBotonLuz(); pintarColoresCama(g);
   pedirCuadro();
 }
 // el imán: paredes y vecinos (se apaga con Alt)
@@ -815,6 +918,11 @@ lienzo.addEventListener('pointerdown', (e) => {
   }
   cerrarMenuPuerta();
   if (visita) { lienzo.style.cursor = 'default'; return; }          // de visita solo se mira
+  if (o?.compa) {                                                   // clic = su menú; arrastrar = cargarlo (y soltarlo en el clóset)
+    elegir(null); lienzo.setPointerCapture(e.pointerId);
+    arrastre = { g: mascotas.get(o.compa).g, compa: o.compa, movio: false, ini: [e.clientX, e.clientY] };
+    return;
+  }
   const g = o?.mueble || null;
   elegir(g);
   if (!g) return;
@@ -822,9 +930,16 @@ lienzo.addEventListener('pointerdown', (e) => {
   arrastre = { g, movio: false, ini: [e.clientX, e.clientY] };
 });
 lienzo.addEventListener('pointermove', (e) => {
-  if (!arrastre) { const o = objetoEn(e); lienzo.style.cursor = o?.puerta || o?.ventana ? 'pointer' : o?.mueble ? 'grab' : 'default'; return; }
+  if (!arrastre) { const o = objetoEn(e); lienzo.style.cursor = o?.puerta || o?.ventana || o?.compa ? 'pointer' : o?.mueble ? 'grab' : 'default'; return; }
   if (!arrastre.movio && Math.hypot(e.clientX - arrastre.ini[0], e.clientY - arrastre.ini[1]) < 4) return;
   aRayo(e);
+  if (arrastre.compa) {
+    const o = mascotas.get(arrastre.compa), p = new THREE.Vector3();
+    if (!o || !rayo.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -.6), p)) return;
+    dejar(o); o.agarrada = true; o.moviendo = false;
+    o.pos.set(Math.max(-4.4, Math.min(4.4, p.x)), .6, Math.max(-3, Math.min(frente() - .4, p.z))); o.g.position.copy(o.pos);
+    arrastre.movio = true; lienzo.style.cursor = 'grabbing'; pedirCuadro(); return;
+  }
   if (arrastre.puerta) {
     const w = puntoPared(); if (!w) return;
     const lim = (w.lado === 'izq' ? 3.5 : 5) - .85, a = Math.max(-lim, Math.min(lim, Math.round(w.a * 10) / 10));
@@ -859,8 +974,14 @@ lienzo.addEventListener('pointermove', (e) => {
   lienzo.style.cursor = 'grabbing';
   pedirCuadro();
 });
-lienzo.addEventListener('pointerup', async () => {
+lienzo.addEventListener('pointercancel', () => { if (arrastre?.compa) { soltarCompa(arrastre.compa); arrastre = null; } });
+lienzo.addEventListener('pointerup', async (e) => {
   const a = arrastre; arrastre = null;
+  if (a?.compa) {
+    if (a.movio) soltarCompa(a.compa, e);
+    else if (menuCompaOn()) abrirMenuCompa(a.compa);
+    return;
+  }
   if (a?.ventana) {
     lienzo.style.cursor = 'pointer';
     if (!a.movio) { abrirMenuVentana(a.g.userData.i); return; }
@@ -873,6 +994,7 @@ lienzo.addEventListener('pointerup', async () => {
     if (r.error) avisar(r.error);
     actualizar(r); return;
   }
+  if (a && !a.movio && a.g.userData.tipo === 'closet' && closetOn()) { abrirCloset(null, a.g.userData.id); return; }
   if (a && !a.movio && a.g.userData.tipo === 'parcela') { abrirParcela(a.g.userData.id); return; }
   if (!a?.movio) return;
   const r = await app.cuarto.mover(a.g.userData.id, { ...a.final, contar: true });

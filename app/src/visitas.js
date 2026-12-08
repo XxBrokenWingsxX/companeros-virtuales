@@ -10,6 +10,8 @@
 const { EventEmitter } = require('events');
 const path = require('path');
 const { ESCENAS } = require('./fondos');
+const { ACCESORIOS } = require('./ajustes');
+const PREMIOS = ['corona', 'capita', 'alitas', 'aureola'];
 
 const MAX_PIEZAS = 150, MAX_MASCOTAS = 12, MAX_NOMBRE = 40;
 const ESPERA_MS = 6000, RITMO_MS = 3000, AVISO_MS = 10 * 60000;
@@ -71,6 +73,7 @@ function sanear(crudo, cat = cargarCatalogo()) {
       };
       if (p.lado === 'izq') n.lado = 'izq';
       if (p.apagada === true) n.apagada = true;
+      for (const k of ['sabana', 'almohada']) if (typeof p[k] === 'string' && tiene(cat.colores, p[k])) n[k] = p[k];
       const cv = p.cultivo;
       if (cv && typeof cv === 'object' && typeof cv.tipo === 'string' && tiene(cat.cultivos || {}, cv.tipo) && [0, 1, 2].includes(cv.etapa)) {
         n.cultivo = { tipo: cv.tipo, etapa: cv.etapa };
@@ -85,7 +88,8 @@ function sanear(crudo, cat = cargarCatalogo()) {
     for (const m of crudo.mascotas) {
       if (out.mascotas.length >= MAX_MASCOTAS) break;
       if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !ID.test(m.id) || typeof m.kind !== 'string' || !KIND.test(m.kind)) continue;
-      out.mascotas.push({ id: m.id, kind: m.kind, nombre: cadena(m.nombre, MAX_NOMBRE) || m.kind });
+      out.mascotas.push({ id: m.id, kind: m.kind, nombre: cadena(m.nombre, MAX_NOMBRE) || m.kind,
+        ...(ACCESORIOS.includes(m.accesorio) && m.accesorio !== 'ninguno' ? { accesorio: m.accesorio } : {}), ...(PREMIOS.includes(m.premio) ? { premio: m.premio } : {}) });
     }
   }
   return out;

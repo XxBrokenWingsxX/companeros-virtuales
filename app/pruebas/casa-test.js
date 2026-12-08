@@ -300,4 +300,25 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   v8.galletas = 900; const lav = K.comprar('lavabo', 'spa').nuevo, jab = K.comprar('jabon', 'spa').nuevo;
   ok('4.5: lo chiquito se pone sobre el lavabo', K.mover(jab, { x: 0, z: 0, y: 0.76, sobre: lav }).ok && p(jab).sobre === lav);
 }
+// 4.6: recámara, colores de la cama y menú de cada compa
+{
+  const { cambiosCompa } = require('../src/casa');
+  const v = { galletas: 5000 };
+  const K = crearCasa({ vida: () => v, guardar() {}, ahora: () => new Date(2026, 11, 8, 12) });
+  const p = (i) => K.casa().piezas.find((q) => q.id === i);
+  v.galletas = 5000;
+  const ids = ['cajonera', 'perchero', 'camagrande'].map((tipo) => K.comprar(tipo, 'dormitorio').nuevo);
+  ok('4.6: se compran los muebles de recámara', ids.every((i) => p(i)));
+  K.mover(ids[2], { sabana: 'rosa', almohada: 'noche' });
+  ok('4.6: la cama guarda sus colores', p(ids[2]).sabana === 'rosa' && p(ids[2]).almohada === 'noche');
+  K.mover(ids[2], { sabana: 'constructor', almohada: '' }); K.mover(ids[0], { sabana: 'rosa' });
+  ok('4.6: un color raro no entra, vacío lo quita y solo las camas', p(ids[2]).sabana === 'rosa' && !('almohada' in p(ids[2])) && !('sabana' in p(ids[0])));
+  K.nuevoDia(); K.casa().eco.misiones = []; v.galletas = 2; K.darGalleta('m1');   // sin el regalo del día ni misiones de por medio
+  ok('4.6: la galleta cuesta 1 y da puntos', v.galletas === 1 && v.pets.m1.xp === 5, v.galletas);
+  v.galletas = 0; ok('4.6: sin galletas no come', !!K.darGalleta('m1').error && v.pets.m1.xp === 5);
+  for (let i = 0; i < 20; i++) K.mimar('m2');
+  ok('4.6: las caricias tienen tope por hora', v.pets.m2.xp === 14, v.pets.m2.xp);
+  const c = cambiosCompa({ quitar: ['bata', 'paraguas'] }, { nombre: '  ' + 'x'.repeat(40), accesorio: 'bata', premio: 'dragon', activo: false }, ['ninguno', 'bata']);
+  ok('4.6: del compa solo cambian nombre, ropa y premio válidos', JSON.stringify(Object.keys(c)) === '["nombre","accesorio","quitar"]' && c.nombre.length === 20 && c.quitar.join() === 'paraguas', JSON.stringify(c));
+}
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);

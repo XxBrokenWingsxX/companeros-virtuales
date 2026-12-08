@@ -32,6 +32,14 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #menu-puerta h2 { margin: 0 0 10px; font-size: 17px; color: var(--tinta); text-transform: none; letter-spacing: 0; }
 #menu-puerta .caja { max-height: 94%; overflow-y: auto; } #menu-puerta .fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
 #menu-puerta .cerrar { position: absolute; right: 10px; top: 10px; padding: 2px 9px; }
+/* 4.6: clóset (a un lado, para ver cómo se abre) y menú de cada compa */
+#menu-puerta.lado { justify-content: flex-end; background: transparent; padding-right: 10px; }
+#menu-puerta.lado .caja { width: min(360px, 94%); }
+#menu-puerta .lista.ropero { grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
+#menu-puerta .ropero img { width: 92px; height: 92px; margin: -8px 0; } #menu-puerta .ropero span { font-size: 12px; }
+#menu-puerta .elegido { outline: 3px solid var(--rosa); }
+#herramientas select { max-width: 190px; }
+#compa-nombre, #herramientas select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--borde); background: white; color: var(--tinta); }
 #lienzo-fondo { display: block; width: 100%; aspect-ratio: 4 / 3; border: 2px solid var(--borde); border-radius: 12px; touch-action: none; cursor: crosshair; }
 #menu-puerta .color { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid var(--borde); }
 #menu-puerta .lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -71,7 +79,7 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
   button.primario, #pestanas button.activa, #chips button.activa, #cuartos button.actual { background: var(--rosa); color: white; }
   #cuartos button { background: rgba(47, 39, 51, .92); } #cuartos button.actual { background: var(--rosa); }
   #letrero, #herramientas { background: #2F2733; } #ayuda { background: rgba(47, 39, 51, .8); }
-  .fila select { background: #3D3245; color: var(--tinta); }
+  .fila select, #compa-nombre, #herramientas select { background: #3D3245; color: var(--tinta); }
   #escena { background: linear-gradient(#2B2233, #1F1925); }
 }
 

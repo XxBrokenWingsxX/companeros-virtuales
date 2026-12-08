@@ -1,6 +1,7 @@
 // Puente Android: hace de window.app (lo que en Windows hace main.js + preload-cuarto.js)
 // usando la misma lógica de la casita (app/src/casa.js) y guardando en localStorage.
-import { crearCasa } from '../../app/src/casa.js';
+import { crearCasa, cambiosCompa } from '../../app/src/casa.js';
+import { ELEGIBLES } from '../../app/renderer/ropa-nombres.js';
 import { crearCliente } from './red-cliente.js';
 
 const LLAVE = 'cv.vida';
@@ -16,9 +17,13 @@ const MOVIL = { ahorro: 'auto', avisarActualizacion: true, burbuja: false, burbu
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
-const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true };
+const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
 const MASCOTAS = ['capi', 'tibu', 'zana'].map((k) => ({ id: k, kind: k, nombre: k[0].toUpperCase() + k.slice(1) }));
+// 4.6: nombre y ropa de cada compa (en la PC viven en sus ajustes; aquí, en el teléfono)
+const COMPAS = {};
+try { Object.assign(COMPAS, JSON.parse(localStorage.getItem('cv.compas') || '{}')); } catch {}
+const mascotas = () => MASCOTAS.map((m) => ({ ...m, ...COMPAS[m.id], xp: vida.pets?.[m.id]?.xp || 0 }));
 const oyentes = [];
 const casa = crearCasa({ vida: () => vida, guardar, avisar: () => setTimeout(avisarTodos, 0), ajuste: () => AJUSTES });
 
@@ -26,7 +31,7 @@ const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; 
 function datos(extra = {}) {
   const v = casa.vista();
   const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
-  return { ...v, piezas, ajustesCasa: { ...AJUSTES }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: MASCOTAS, ...extra };
+  return { ...v, piezas, ajustesCasa: { ...AJUSTES }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
 const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
@@ -61,6 +66,9 @@ window.app = {
     regar: async (...a) => conCasa((id) => casa.regar(String(id)))(...a),
     cosechar: async (...a) => conCasa((id) => casa.cosechar(String(id)))(...a),
     banar: async (...a) => conCasa(() => casa.banar())(...a),
+    compa: async (...a) => conCasa((id, c) => { const k = String(id); COMPAS[k] = { ...COMPAS[k], ...cambiosCompa(COMPAS[k] || {}, c, ELEGIBLES) }; try { localStorage.setItem('cv.compas', JSON.stringify(COMPAS)); } catch {} return { ok: true }; })(...a),
+    galleta: async (...a) => conCasa((id) => casa.darGalleta(String(id)))(...a),
+    mimar: async (...a) => conCasa((id) => casa.mimar(String(id)))(...a),
     alCambiar: (cb) => oyentes.push(cb),
   },
   visitas: { lista: async () => [], pedir: async () => ({ error: 'Las visitas aún no están en Android' }) },
@@ -83,6 +91,10 @@ const OPCIONES = [
   ['lucesManuales', 'Elegir la iluminación', 'Día o noche a mano y apagar cada lámpara.'],
   ['objetosSpa', 'Repisa y toalla del spa', 'Quítalas si prefieres el spa despejado.'],
   ['usanMuebles', 'Los compas usan los muebles', 'Sauna, baño y garrafón de agua.'],
+  ['closet', 'Clóset interactivo', 'Tócalo o suelta un compa encima para vestirlo.'],
+  ['menuCompa', 'Menú de cada compa', 'Tócalo: nombre, galleta, caricia y ropa. También se arrastra.'],
+  ['ropaEnCasa', 'Ver su ropa en la casita', 'Los compas traen puesto lo que les elijas.'],
+  ['coloresCama', 'Colores de la cama', 'Sábanas y almohadas a tu gusto.'],
 ];
 function menuAjustes() {
   const css = document.createElement('style');
@@ -303,7 +315,7 @@ async function sincronizarConPC(eq) {
   try {
     const respuesta = new Promise((ok, mal) => { esperando = ok; setTimeout(() => mal(new Error('La PC no contestó. ¿Tiene la app abierta?')), 20000); });
     const mia = {}; for (const k of PARTES_SYNC) if (vida[k] !== undefined) mia[k] = JSON.parse(JSON.stringify(vida[k]));
-    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 450 });   // = SABE de app/src/sincronizar.js
+    await c.enviar({ t: 'progreso-sync', vida: mia, sabe: 460 });   // = SABE de app/src/sincronizar.js
     const r = await respuesta;
     if (r.error) throw new Error(r.error.includes('apagada') ? 'En la PC activa «Sincronizar el progreso con mi celular» en Ajustes (red).' : r.error);
     localStorage.setItem('cv.vida.respaldo', JSON.stringify(vida));   // copia de seguridad antes de aplicar lo mezclado

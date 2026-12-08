@@ -70,6 +70,14 @@ ok('4.5: a un cel sin actualizar no le llegan muebles que no conoce (la PC los c
 ok('4.5: y a la siguiente no se dan por vendidos', atender(viejo.vidaNueva, { t: 'progreso-sync', vida: viejo.respuesta.vida }, viejo.base).vidaNueva.casa.piezas.length === 2);
 ok('4.5: a un cel actualizado sí le llegan', atender(pc, { t: 'progreso-sync', vida: cel, sabe: SABE }).respuesta.vida.casa.piezas.length === 2);
 
+// 4.6: colores de la cama y muebles de recámara
+const lecho = (extra = {}) => pz('c', { tipo: 'cama', ...extra });
+const colores = mezclar(vida(100, [lecho({ x: 2 })]), vida(100, [lecho({ sabana: 'rosa' })]), vida(100, [lecho()])).vida.casa.piezas[0];
+ok('4.6: mover la cama en un lado no borra el color elegido en el otro', colores.x === 2 && colores.sabana === 'rosa', JSON.stringify(colores));
+const rec = vida(100, [pz('a'), pz('g', { tipo: 'camagrande' })]);
+const a450 = atender(rec, { t: 'progreso-sync', vida: vida(100, [pz('a')]), sabe: 450 });
+ok('4.6: a un cel 4.5 no le llegan los muebles de recámara (la PC los conserva)', a450.respuesta.vida.casa.piezas.length === 1 && a450.vidaNueva.casa.piezas.length === 2 && SABE === 460);
+
 // no se modifican los originales y es estable
 const A = vida(130, [pz('a')]), snapshot = JSON.stringify(A);
 mezclar(A, vida(70, [pz('a')]), base);

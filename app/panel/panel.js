@@ -1,6 +1,6 @@
 // Ventana "Mis compañeros": todo lo que la dueña puede elegir, sin nada técnico.
 import { miniatura, olvidarExterno } from './miniaturas.js';
-import { nombreRopa } from '../renderer/ropa-nombres.js';
+import { nombreRopa, ropaDe } from '../renderer/ropa-nombres.js';
 import { NIVELES, NIVEL_MAX, PREMIOS, nivelDe } from '../renderer/vida.js';
 
 const app = window.app;
@@ -21,11 +21,8 @@ const h = (tag, props = {}, ...hijos) => {
 let A = null, estado = {}, vida = {}, equipos = [];
 const ESPECIES = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'capiScan', 'capiScan2'];
 const DESCRIPCION = { capi: 'castor constructor', capiScan: 'el peluche escaneado (original)', capiScan2: 'el peluche escaneado, nuevo', tibu: 'tiburón', zana: 'zanahoria con osito', cala: 'calabaza', flan: 'Pompompurin', yemita: 'huevito con yemita', bolita: 'ballenita', serpi: 'serpiente de peluche', murloc: 'baby murloc' };
-const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato']];
+const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato'], ['pantuflas', '🥿 Pantuflas'], ['bata', '🥋 Bata'], ['sombreroJardinero', '👒 Sombrero de jardinero']];
 const PREMIOS_NOMBRE = { corona: '👑 Corona', capita: '🦸 Capita', alitas: '🪽 Alitas', aureola: '😇 Aureola' };
-const SOMBREROS = ['gorrito'];
-// lo que se ve en la foto: su ropa + su premio (la corona no va encima de otro sombrero)
-const ropaDe = (m) => [m.accesorio, m.premio === 'corona' && SOMBREROS.includes(m.accesorio) ? null : m.premio].filter((x) => x && x !== 'ninguno' && !(m.quitar || []).includes(x)).join('+') || 'ninguno';
 const xpDe = (id) => vida?.pets?.[id]?.xp || 0;
 function barraNivel(xp) {
   const n = nivelDe(xp), desde = NIVELES[n], hasta = NIVELES[n + 1];

@@ -10,23 +10,26 @@ const caja = (w, h, d, m) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, M
 const planita = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);   // para lo que debe quedar plano (zoclo, pared, vidrio)
 const en = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 
+// cama (la normal y la grande): cabecera a la izquierda; sábanas y almohadas cambian de color (userData.colorear)
+function cama(g, w, d) {
+  const madera = mat(0xc98a5a), sabana = mat(0x8fd3ff, { roughness: 1 }), pliegue = mat(0x76c2f2, { roughness: 1 }), blanco = mat(0xfdf8f2, { roughness: 1 }), almohada = mat(0xfdf8f2, { roughness: 1 });
+  g.add(en(caja(w, .4, d, madera), 0, .3, 0));
+  g.add(en(caja(w - .1, .3, d - .1, blanco), 0, .62, 0));
+  g.add(en(caja(w * .7, .16, d - .05, sabana), w * .14, .82, 0));
+  for (const z of [-d * .2, d * .2]) g.add(en(caja(.7, .22, d * .31, almohada), -w / 2 + .45, .87, z));
+  for (const f of [-.067, .167, .367]) g.add(en(caja(.14, .05, d - .03, pliegue), w * f, .92, 0));   // pliegues de la cobija
+  g.add(en(caja(.18, 1.3, d + .05, madera), -w / 2 - .05, .65, 0));                                    // cabecera
+  for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(en(caja(.18, .2, .18, madera), x * (w / 2 - .1), .05, z * (d / 2 - .1)));
+  g.userData.colorear = (s, a) => { sabana.color.set(s || 0x8fd3ff); pliegue.color.set(s || 0x8fd3ff).multiplyScalar(.82); almohada.color.set(a || 0xfdf8f2); };
+}
+
 const FABRICAS = {
   tapete(g) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, .05, 14), mat(0xb38cff, { roughness: 1 }));
     m.scale.z = .68; g.add(en(m, 0, .03, 0));
     const borde = new THREE.Mesh(new THREE.TorusGeometry(1.45, .05, 4, 20), mat(0xf6e7ff)); borde.rotation.x = Math.PI / 2; borde.scale.y = .68; g.add(en(borde, 0, .06, 0));
   },
-  cama(g) {
-    const madera = mat(0xc98a5a), sabana = mat(0x8fd3ff, { roughness: 1 }), blanco = mat(0xfdf8f2, { roughness: 1 });
-    g.add(en(caja(3, .4, 2, madera), 0, .3, 0));
-    g.add(en(caja(2.9, .3, 1.9, blanco), 0, .62, 0));
-    g.add(en(caja(2.1, .16, 1.95, sabana), .42, .82, 0));
-    g.add(en(caja(.7, .22, .62, blanco), -1.05, .87, -.4));             // almohadas
-    g.add(en(caja(.7, .22, .62, blanco), -1.05, .87, .4));
-    for (const x of [-.2, .5, 1.1]) g.add(en(caja(.14, .05, 1.97, mat(0x76c2f2, { roughness: 1 })), x, .92, 0));   // pliegues de la cobija
-    g.add(en(caja(.18, 1.3, 2.05, madera), -1.55, .65, 0));             // cabecera
-    for (const x of [-1.4, 1.4]) for (const z of [-.9, .9]) g.add(en(caja(.18, .2, .18, madera), x, .05, z));
-  },
+  cama(g) { cama(g, 3, 2); },
   cojin(g) {
     const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.62, 1), mat(0xffcf5c, { roughness: 1 }));
     c.scale.set(1, .38, 1); g.add(en(c, 0, .24, 0));
@@ -291,10 +294,31 @@ Object.assign(FABRICAS, {
     for (const x of [-.03, .03]) pollo.add(en(ico(.012, mat(0x2d2438)), x, .13, .1));
     g.add(en(pollo, .0, .3, .06));
   },
+  // 4.6: clóset hueco con su ropa colgada; las dos puertas se abren (userData.abrir / paso)
   closet(g) {
-    const m = mat(0xc9a27a), p = mat(0xe3c9a6), n = mat(0x6b5b7a);
-    g.add(en(caja(1.8, 2.6, .8, m), 0, 1.3, 0));
-    for (const x of [-.45, .45]) { g.add(en(caja(.84, 2.3, .06, p), x, 1.3, .4)); g.add(en(cil(.05, .05, .06, n, 6), x * .45 + (x < 0 ? .3 : -.3), 1.3, .45)); }
+    const m = mat(0xc9a27a), p = mat(0xe3c9a6), n = mat(0x6b5b7a), fondo = mat(0x8c6a4c);
+    g.add(en(caja(1.8, 2.6, .08, fondo), 0, 1.3, -.36));
+    for (const x of [-.86, .86]) g.add(en(caja(.08, 2.6, .8, m), x, 1.3, 0));
+    for (const y of [.08, 2.54]) g.add(en(caja(1.8, .12, .8, m), 0, y, 0));
+    g.add(en(planita(1.64, .04, .04, n), 0, 2.2, -.02));                                             // el tubo
+    [0xe8577a, 0x6fb7d9, 0x9b7bd8, 0xffd23f, 0x4f8a46].forEach((c, i) => {
+      const x = -.6 + i * .3, largo = i % 2 ? 1.15 : .9;
+      g.add(en(caja(.2, largo, .5, mat(c, { roughness: 1 })), x, 2.1 - largo / 2, -.03));
+    });
+    for (const x of [-.4, .4]) g.add(en(caja(.5, .22, .5, mat(x < 0 ? 0xff8a72 : 0x9fe3c0)), x, .25, 0));   // cajitas
+    const puertas = [-1, 1].map((s) => {
+      const eje = new THREE.Group(); eje.position.set(s * .88, 0, .4);
+      eje.add(en(caja(.87, 2.4, .06, p), -s * .44, 1.3, 0)); eje.add(en(cil(.05, .05, .06, n, 6), -s * .76, 1.3, .05));
+      g.add(eje); return eje;
+    });
+    let k = 0, meta = 0;
+    g.userData.abrir = (si) => { meta = si ? 1 : 0; };
+    g.userData.paso = (dt) => {
+      if (k === meta) return false;
+      k = meta ? Math.min(1, k + dt * 2.5) : Math.max(0, k - dt * 2.5);
+      puertas.forEach((e, i) => { e.rotation.y = (i ? 1 : -1) * k * 1.9; });
+      return true;
+    };
   },
   buro(g) {
     const m = mat(0xd9a066);
@@ -442,6 +466,25 @@ Object.assign(FABRICAS, {
     g.add(en(planita(.6, .08, .02, mat(0xff6bd6)), 0, -.4, .06));
   },
   control(g) { g.add(en(caja(.4, .1, .24, mat(0x3a3340)), 0, .05, 0)); g.add(en(ico(.04, mat(0xff4d6d)), .1, .12, 0)); g.add(en(ico(.04, mat(0x3ecf8e)), .16, .12, .03)); g.add(en(cil(.04, .04, .03, mat(0xaab4bb), 6), -.12, .11, 0)); },
+});
+
+// 4.6: recámara (usan cil/ico, que se definen a media tabla)
+Object.assign(FABRICAS, {
+  cajonera(g) {
+    const m = mat(0xc98a5a), frente = mat(0xe3c9a6), oro = mat(0xffd23f);
+    g.add(en(caja(1.5, 1, .8, m), 0, .6, 0)); g.add(en(caja(1.56, .08, .84, mat(0xf0c391)), 0, 1.14, 0));
+    for (const y of [.28, .6, .92]) { g.add(en(caja(1.34, .27, .04, frente), 0, y, .41)); for (const x of [-.3, .3]) g.add(en(ico(.045, oro), x, y, .45)); }
+    for (const x of [-.66, .66]) for (const z of [-.32, .32]) g.add(en(caja(.1, .1, .1, m), x, .05, z));
+  },
+  perchero(g) {
+    const m = mat(0x8a5a3a);
+    g.add(en(cil(.36, .4, .1, m, 10), 0, .05, 0)); g.add(en(cil(.06, .07, 2.1, m), 0, 1.1, 0)); g.add(en(ico(.1, m), 0, 2.2, 0));
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4, brazo = cil(.03, .03, .34, m, 5); brazo.position.set(Math.sin(a) * .14, 1.9, Math.cos(a) * .14); brazo.rotation.set(Math.cos(a) * 1, 0, -Math.sin(a) * 1); g.add(brazo); }
+    g.add(en(caja(.38, .85, .2, mat(0x6fb7d9, { roughness: 1 })), .12, 1.42, .27));        // abrigo
+    g.add(en(caja(.14, .8, .08, mat(0xe8577a, { roughness: 1 })), -.27, 1.5, -.06));       // bufanda
+    g.add(en(cil(.28, .28, .05, mat(0xcdb98a), 12), -.24, 1.98, .14).rotateZ(.5)); g.add(en(cil(.13, .16, .16, mat(0xcdb98a), 10), -.29, 2.07, .14).rotateZ(.5));   // sombrero
+  },
+  camagrande(g) { cama(g, 4, 3); },
 });
 
 Object.assign(FABRICAS, FABRICAS_JARDIN_SPA, FABRICAS_TEMPORADA);

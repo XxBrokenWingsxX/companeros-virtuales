@@ -19,7 +19,7 @@ const PERSONALIDADES = {
   jugueton: { vel: 1.25, salto: 2, charla: 1.4, cansancio: 0.9 },
   dormilon: { vel: 0.85, salto: 0.7, charla: 0.8, cansancio: 2.6 },
 };
-const SOMBREROS = ['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera'];
+const SOMBREROS = ['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera', 'sombreroJardinero'];
 
 class Pet {
   constructor(kind, x, world, cfg = null) {

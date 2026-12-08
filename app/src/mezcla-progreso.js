@@ -39,6 +39,8 @@ function mezclarPiezas(L = [], R = [], B = [], pref) {
       // el cultivo se decide aparte: mover la parcela de un lado no debe borrar lo sembrado en el otro
       const a = pl.cultivo || null, c = pr.cultivo || null, cv = a && c && a.tipo === c.tipo ? (a.fin <= c.fin ? a : c) : elegir(a, c, pb?.cultivo || null, pref);   // el más avanzado
       if (cv) p.cultivo = copia(cv); else if (p.cultivo) p.cultivo = null;
+      // los colores de la cama también van aparte: moverla en un lado no borra el color elegido en el otro
+      for (const k of ['sabana', 'almohada']) { const color = elegir(pl[k], pr[k], pb?.[k], pref); if (color) p[k] = color; else delete p[k]; }
     } else {
       const unico = pl || pr, otroLoBorro = !!pb;
       if (otroLoBorro && igual(unico, pb)) { quitadas++; continue; }   // lo vendió el otro lado y este no lo tocó
