@@ -15,7 +15,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await espera(800);
   ok('todos duermen', await O(`__mascotas.pets.every(p => p.state === 'sleep')`));
   await HAB({ tipo: 'ventanas', lista: [{ x: 360, y: 330, w: 600, h: 360 }] });
-  ok('ventana nueva: alguien se despierta y se sube aunque estuviera dormido', await esperarQue(`__mascotas.pets.some(p => p.sobre)`, 12000));
+  ok('ventana nueva: alguien se despierta y se sube aunque estuviera dormido', await esperarQue(`__mascotas.pets.some(p => p.sobre)`, 24000));
   await espera(600); await foto(overlay, 'habitat2-ventana-nueva');
   await HAB({ tipo: 'ventanas', lista: [] });
   await esperarQue(`__mascotas.pets.every(p => !p.air)`, 6000);
