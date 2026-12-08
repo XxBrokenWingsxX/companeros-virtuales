@@ -44,6 +44,8 @@ const tipos = Object.keys(cat.piezas);
   ok('no hay campos desconocidos en cuartos', Object.keys(s.cuartos.dormitorio).sort().join() === 'abierto,papel,piso,puerta,ventana');
   ok('la ventana de la visita se sanea', JSON.stringify(s.cuartos.dormitorio.ventana) === JSON.stringify({ estilo: 'clasica', lado: 'izq', a: -0.6 }), JSON.stringify(s.cuartos.dormitorio.ventana));
   ok('la puerta de la visita se sanea (lado y límites)', s.cuartos.dormitorio.puerta.lado === 'fondo' && Math.abs(s.cuartos.dormitorio.puerta.x) <= 4.15 && sanear({ cuartos: { dormitorio: { abierto: true, puerta: { lado: 'izq', z: 99 } } }, piezas: [{ id: 'abc1', tipo: 'cuadro', cuarto: 'dormitorio', lado: 'izq', z: 1 }] }, cat).cuartos.dormitorio.puerta.z === 2.65);
+  const fv = sanear({ cuartos: { dormitorio: { ventanas: [{ fondo: 'colina' }, { fondo: 'imagen', img: 'data:image/webp;base64,UklGRAAAA' }, { fondo: 'https://x.com', img: 'x' }] } } }, cat).cuartos.dormitorio.ventanas;
+  ok('de los fondos solo viajan las escenas conocidas', fv[0].fondo === 'colina' && !JSON.stringify(fv.slice(1)).includes('fondo') && !JSON.stringify(fv).includes('img'), JSON.stringify(fv));
   const sv = sanear({ cuartos: { dormitorio: { ventanas: [{ estilo: 'arco', lado: 'fondo', a: 99, w: 50, cortina: 'menta', hack: 1 }, null, ...Array(20).fill({ cortina: 'zzz' })] } } }, cat).cuartos.dormitorio.ventanas;
   ok('la lista de ventanas de la visita se sanea', sv.length === 6 && JSON.stringify(sv[0]) === JSON.stringify({ estilo: 'arco', lado: 'fondo', a: 4.15, w: 1.4, cortina: 'menta' }) && sv[1].estilo === 'clasica' && !('cortina' in sv[2]), JSON.stringify(sv.slice(0, 3)));
   const a1 = s.piezas.find((p) => p.id === 'a1');

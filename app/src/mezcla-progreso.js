@@ -5,6 +5,7 @@
 // - Galletas: base + lo que cambió en cada lado (así no se duplican ni se pierden gastos/ganancias). Sin base: la mayor.
 // - Muebles: unión por id. Si solo un lado lo tocó, gana ese; si los dos, gana `preferir`. Si un lado lo vendió y el otro no lo tocó, se va.
 // - Cultivos: el más avanzado. Cuartos abiertos: se suman. Estilos comprados: unión. Amistad y juegos: el valor mayor.
+const { fondoDe } = require('./fondos');
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
 
@@ -47,6 +48,17 @@ function mezclarPiezas(L = [], R = [], B = [], pref) {
   return { piezas: salida, quitadas, nuevas };
 }
 
+// los fondos de ventana que llegan se validan; una versión anterior los quita al guardar, así que se rescatan del otro lado
+const misma = (a, b) => a.estilo === b.estilo && a.lado === b.lado && a.a === b.a;
+function fondosAlDia(ventanas, ...lados) {
+  return ventanas.map((v) => {
+    if (!v || typeof v !== 'object') return v;
+    const { fondo, img, ...resto } = v;
+    const de = fondo === undefined ? lados.flatMap((x) => (Array.isArray(x) ? x : [])).find((o) => o && o.fondo !== undefined && misma(o, v)) : v;
+    return { ...resto, ...fondoDe(de) };
+  });
+}
+
 function mezclarCasa(l, r, b, pref) {
   if (!l) return copia(r);
   if (!r) return copia(l);
@@ -56,6 +68,7 @@ function mezclarCasa(l, r, b, pref) {
     const c = mezclarObjeto(l.cuartos?.[id], r.cuartos?.[id], b.cuartos?.[id], pref);
     const ab = (l.cuartos?.[id] || {}), ar = (r.cuartos?.[id] || {});
     for (const k of ['abierto', 'desbloqueado', 'comprado']) if (k in ab || k in ar) c[k] = !!(ab[k] || ar[k]);   // un cuarto abierto no se vuelve a cerrar
+    if (Array.isArray(c.ventanas)) c.ventanas = fondosAlDia(c.ventanas, ab.ventanas, ar.ventanas);
     cuartos[id] = c;
   }
   const estilos = []; const vistos = new Set();

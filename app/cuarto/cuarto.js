@@ -2,7 +2,8 @@
 // (imán, girar, tamaño, apilar, colgar), baúl, estilos de pared y piso, y la economía de galletas.
 // Solo se dibuja un cuarto a la vez, y solo cuando algo cambia o hay compas despiertos en él.
 import * as THREE from 'three';
-import { crearMueble, crearCuarto, crearPuerta, crearVentana } from './muebles.js';
+import { crearMueble, crearCuarto, crearPuerta, crearVentana, vidriosDe } from './muebles.js';
+import { FONDOS, crearFondo, crearLienzo, prepararImagen } from './fondos.js';
 import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo } from '../panel/miniaturas.js';
 import { ponerCuadro } from '../renderer/escena3d.js';
@@ -73,7 +74,7 @@ function cuadro(t) {
 }
 window.__cuarto = {
   get cuadros() { return renderer.info.render.frame; }, camara, scene, muebles, mascotas, CAT,
-  get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
+  get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
   get luces() { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; },
@@ -161,10 +162,10 @@ const ventanasEditables = () => ((propio || estado)?.ajustesCasa || {}).ventanas
 const ventanaLista = (v = {}) => {
   const estilo = CAT.ventanas[v.estilo] ? v.estilo : 'clasica', lado = v.lado === 'fondo' ? 'fondo' : 'izq';
   const cortina = CAT.cortinas[v.cortina] ? v.cortina : estilo === 'clasica' ? 'rosa' : 'ninguna';
-  return { estilo, lado, cortina, w: Number(v.w) || 1, a: Number.isFinite(Number(v.a)) && v.a !== null ? Number(v.a) : -0.6 };
+  return { estilo, lado, cortina, fondo: v.fondo, img: v.img, w: Number(v.w) || 1, a: Number.isFinite(Number(v.a)) && v.a !== null ? Number(v.a) : -0.6 };
 };
 // apagado casa.ventanasEditables: una sola, como antes (lo guardado de las demás no se pierde)
-const ventanasDe = (id) => { const c = estado?.cuartos?.[id] || {}; return ventanasEditables() && Array.isArray(c.ventanas) ? c.ventanas.map(ventanaLista) : [ventanaLista(c.ventana)]; };
+const ventanasDe = (id) => { const c = estado?.cuartos?.[id] || {}; return ventanasEditables() && Array.isArray(c.ventanas) ? c.ventanas.map(ventanaLista) : [ventanaLista({ ...c.ventana, fondo: c.ventanas?.[0]?.fondo, img: c.ventanas?.[0]?.img })]; };
 const anchoBase = (v) => CAT.ventanas[v.estilo].ancho + (v.estilo !== 'clasica' && v.cortina !== 'ninguna' ? 0.7 : 0);   // igual que casa.js
 const limVentana = (lado, v) => (lado === 'izq' ? 3.5 : 5) - anchoBase(v) * v.w / 2 - .1;
 let ventanasG = [], llaveVentana = '';
@@ -175,14 +176,30 @@ function colocarVentana(g, lado, a) {
 function ponerVentanas() {
   if (ventanasG.includes(arrastre?.g)) return;
   const lista = ventanasNuevas() && !cuarto?.userData.sinVentana ? ventanasDe(actual) : [];
-  const llave = [actual, nocheLuz(), ...lista.map((v) => v.estilo + v.cortina)].join('|');
+  const llave = [actual, nocheLuz(), fondosVentana(), ...lista.map((v) => v.estilo + v.cortina + v.fondo + v.img)].join('|');
   if (llave !== llaveVentana) {
     llaveVentana = llave;
     for (const g of ventanasG) { scene.remove(g); liberar(g); }
-    ventanasG = lista.map((v, i) => { const g = crearVentana(v.estilo, nocheLuz(), CAT.cortinas[v.cortina], anchoBase(v)); g.userData.i = i; scene.add(g); return g; });
+    ventanasG = lista.map((v, i) => { const g = ventanaConFondo(v); g.userData.i = i; scene.add(g); return g; });
   }
   lista.forEach((v, i) => { const lim = limVentana(v.lado, v); ventanasG[i].scale.x = v.w; colocarVentana(ventanasG[i], v.lado, Math.max(-lim, Math.min(lim, v.a))); });
 }
+const fondosVentana = () => ((propio || estado)?.ajustesCasa || {}).fondosVentana !== false;
+function ventanaConFondo(v) {
+  const con = fondosVentana() && (v.fondo === 'imagen' ? !!v.img : v.fondo !== 'ninguno' && !!FONDOS[v.fondo]);
+  const g = crearVentana(v.estilo, nocheLuz(), CAT.cortinas[v.cortina], anchoBase(v), con);
+  if (!con) return g;
+  const { vidrios, aspecto } = vidriosDe(g);
+  let textura = null;
+  const f = crearFondo(v, nocheLuz(), aspecto, () => { if (textura) { textura.needsUpdate = true; pedirCuadro(); } });
+  textura = new THREE.CanvasTexture(f.canvas); textura.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshBasicMaterial({ map: textura, toneMapped: false });
+  for (const o of vidrios) { o.material.dispose(); o.material = m; }
+  g.userData.fondo = f;
+  return g;
+}
+// los paisajes se mueven a 5 cuadros por segundo, solo si la casita se ve; en modo tostadora se quedan quietos
+if (!BAJA) setInterval(() => { if (!document.hidden) for (const g of ventanasG) if (g.userData.fondo?.animado) g.userData.fondo.pinta(performance.now() / 1000); }, 200);
 async function cambiarVentana(cambios) { const r = await app.cuarto.ventana(actual, cambios); if (r.error) avisar(r.error); actualizar(r); return r; }
 function abrirMenuVentana(i = 0) {
   const m = $('#menu-puerta'), lista = ventanasDe(actual), v = lista[i];
@@ -210,10 +227,32 @@ function abrirMenuVentana(i = 0) {
       accion('deshacer', '↩️ Deshacer', { deshacer: true }, i, !estado.deshacerVentanas?.includes(actual)));
     caja.append(filaV);
   }
+  if (fondosVentana()) caja.append(...menuFondo(i, v));
   caja.append(Object.assign(document.createElement('p'), { className: 'pista', textContent: 'Tip: arrastra la ventana para ponerla donde quieras, en la pared del fondo o en la de al lado.' }));
   caja.querySelector('.lista').append(...botones);
   m.replaceChildren(caja); m.classList.remove('oculto');
   m.onpointerdown = (e) => { if (e.target === m) cerrarMenuPuerta(); };
+}
+function menuFondo(i, v) {
+  const el = (tag, props) => Object.assign(document.createElement(tag), props);
+  const error = el('p', { id: 'fondo-error', className: 'pista', role: 'alert' });
+  const poner = async (cambios) => { const r = await cambiarVentana({ i, ...cambios }); if (r.error) error.textContent = r.error; else abrirMenuVentana(i); };
+  const sel = el('select', { id: 'sel-fondo', ariaLabel: 'Fondo de la ventana', onchange: () => { if (sel.value !== 'imagen') poner({ fondo: sel.value }); } });
+  for (const [id, n] of Object.entries(FONDOS)) sel.append(new Option(n, id, false, id === (v.fondo || 'ninguno')));
+  if (v.fondo === 'imagen') sel.append(new Option('🖼️ Mi imagen', 'imagen', false, true));
+  const archivo = el('input', { id: 'archivo-fondo', type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: async () => {
+    const f = archivo.files[0]; archivo.value = ''; if (!f) return;
+    try { await poner({ fondo: 'imagen', img: await prepararImagen(f) }); } catch (e) { error.textContent = e.message; }
+  } });
+  const dibujar = el('button', { textContent: '🎨 Dibujar', onclick: () => {
+    const m = $('#menu-puerta'), caja = el('div', { className: 'caja' });
+    caja.append(el('h2', { textContent: '🎨 Dibuja tu paisaje' }), ...crearLienzo(v.img, (img) => poner({ fondo: 'imagen', img }), () => abrirMenuVentana(i)), error);
+    error.textContent = ''; m.replaceChildren(caja); m.onpointerdown = null;   // un clic fuera no debe borrar el dibujo
+  } });
+  dibujar.dataset.accion = 'dibujar';
+  const subir = el('button', { textContent: '📷 Subir imagen', onclick: () => archivo.click() });
+  const fila = el('div', { className: 'fila' }); fila.append(sel, dibujar, subir, archivo);
+  return [fila, error];
 }
 const delCuarto = () => estado.piezas.filter((m) => m.cuarto === actual);
 function ponerMuebles() {

@@ -251,4 +251,22 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   v6.casa.luz = 'x'; p().apagada = 'si';
   ok('datos raros de luz se sanean', K.vista().luz === 'auto' && !('apagada' in p()));
 }
+// fondos de ventana: solo escenas conocidas o imágenes chicas, con tope para toda la casa
+{
+  const v7 = { galletas: 900 };
+  const K = crearCasa({ vida: () => v7, guardar() {}, ahora: () => new Date(2026, 11, 7, 12) });
+  const k = () => K.casa().cuartos.dormitorio, V = (x) => K.moverVentana('dormitorio', x);
+  const img = (n) => 'data:image/webp;base64,UklGR' + 'A'.repeat(n);
+  ok('pone una escena y se conserva al cambiar de diseño', V({ fondo: 'jardin' }).ok && V({ estilo: 'arco' }).ok && k().ventanas[0].fondo === 'jardin' && !('img' in k().ventanas[0]) && !('fondo' in k().ventana));
+  ok('guarda una imagen y deshacer la quita', V({ fondo: 'imagen', img: img(100) }).ok && k().ventanas[0].img === img(100) && V({ deshacer: true }).ok && k().ventanas[0].fondo === 'jardin' && !('img' in k().ventanas[0]));
+  const malas = [{ fondo: 'mar' }, { fondo: 'imagen' }, { fondo: 'imagen', img: 'https://x.com/a.png' }, { fondo: 'imagen', img: 'data:image/svg+xml;base64,PHN2Zz4=' }, { fondo: 'imagen', img: 'data:image/png;base64,aG9sYQ==' }, { fondo: 'imagen', img: img(90000) }];
+  ok('rechaza fondos raros, enlaces, SVG, png falso y enormes', malas.every((x) => !!V(x).error) && k().ventanas[0].fondo === 'jardin');
+  for (let n = 0; n < 5; n++) V({ agregar: 'redonda', w: 0.7 });
+  const puestas = k().ventanas.map((_, i) => V({ i, fondo: 'imagen', img: img(80000) }));
+  ok('todas las imágenes juntas tienen tope', puestas.filter((r) => r.ok).length === 4 && /muchas imágenes/.test(puestas.find((r) => r.error).error), JSON.stringify(puestas));
+  k().ventanas.forEach((q) => Object.assign(q, { fondo: 'imagen', img: img(80000) })); K.casa();
+  ok('si llegan de más (mezcla), se recortan', k().ventanas.filter((q) => q.img).length === 4 && k().ventanas.at(-1).fondo === 'ninguno');
+  Object.assign(k().ventanas[0], { fondo: 'imagen', img: 'javascript:1' });
+  ok('datos raros guardados se limpian', !('img' in k().ventanas[0]) && !('fondo' in k().ventanas[0]));
+}
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);

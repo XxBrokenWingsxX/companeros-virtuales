@@ -14,6 +14,6 @@ git diff --cached --quiet || git commit -qm "$V: $TITULO" -m "Co-Authored-By: Cl
 sh $CVD pruebas --jobs 2   # con más a la vez las pruebas de tiempos fallan en falso
 sh $CVD armar
 sh $CVD preparar --version "$V"
-CV_COMMIT_TRAILER="Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" \
+CV_HILO=cmsg_01MojQWPBTJgBqaa32Xt8yx82ffoVLRZH41iu4Vbj6EBA9 CV_COMMIT_TRAILER="Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" \
 CV_PR_PIE="🤖 Generated with [Claude Code](https://claude.com/claude-code)" \
 node herramientas/cv.js pr --version "$V"

@@ -42,6 +42,14 @@ ok('la lista nueva de ventanas viaja', mezclar(conV({ ventana: v1 }), conV({ ven
 const mv = mezclar(conV({ ventana: v1, ventanas: lista }), conV({ ventana: { ...v1, a: 1 } }), conV({ ventana: v1 })).vida.casa.cuartos.dormitorio;
 ok('una versión anterior que movió la suya no borra la lista', mv.ventanas.length === 2 && mv.ventana.a === 1, JSON.stringify(mv));
 
+// fondos de ventana: viajan validados, y una versión anterior (que no los conoce) no los borra
+const foto = { ...v1, fondo: 'imagen', img: 'data:image/webp;base64,UklGRAAAA' };
+const fondoMezclado = (l, r, b) => mezclar(conV({ ventanas: [l] }), conV({ ventanas: [r] }), conV({ ventanas: [b] })).vida.casa.cuartos.dormitorio.ventanas[0];
+ok('el dibujo viaja desde el otro lado', fondoMezclado(v1, foto, v1).img === foto.img);
+ok('quitar el fondo también viaja', fondoMezclado(foto, { ...v1, fondo: 'ninguno' }, foto).fondo === 'ninguno');
+ok('una versión anterior no borra el dibujo', fondoMezclado(foto, v1, foto).img === foto.img);
+ok('una imagen rara no entra', !('img' in fondoMezclado(v1, { ...foto, img: 'file:///c:/secreto.png' }, v1)));
+
 // iluminación: el día/noche a mano lo gana quien lo cambió; la lámpara apagada viaja con su pieza
 const conLuz = (luz, p = pz('a')) => vida(100, [p], luz ? { luz } : {});
 ok('el día/noche a mano viaja desde el otro lado', mezclar(conLuz(), conLuz('noche'), conLuz()).vida.casa.luz === 'noche');
