@@ -285,7 +285,7 @@ export class Escena3D {
     // patitas al caminar o colgando cuando lo cargas
     r.feet.forEach((f, i) => {
       const base = f.userData.baseY;
-      if (walking) { const ph = p.walkPhase + (i ? Math.PI : 0); f.position.y = base + Math.max(0, Math.sin(ph)) * .25; f.rotation.x = Math.sin(ph) * .4; }
+      if (walking) { const ph = p.walkPhase + (i % 2) * Math.PI; f.position.y = base + Math.max(0, Math.sin(ph)) * .25; f.rotation.x = Math.sin(ph) * .4; }
       else if (p.state === 'drag') { f.position.y = base - .05; f.rotation.x = Math.sin(t * 8 + i * 2) * .5; }
       else { f.position.y = base; f.rotation.x = 0; }
     });
@@ -319,6 +319,15 @@ export class Escena3D {
         a.rotation.z += (z - a.rotation.z) * .25;
         a.rotation.x += (x - a.rotation.x) * .25;
       });
+    }
+
+    // Mailo: se agacha a comer y se echa a dormir
+    if (r.perro) {
+      const come = p.state === 'comer', duerme = p.state === 'sleep';
+      r.head.position.y = r.head.userData.y0 - (come ? .5 : duerme ? .35 : 0);
+      r.head.rotation.x = come ? .5 + Math.sin(t * 14) * .12 : duerme ? .25 : 0;
+      if (duerme) r.b.position.y = -.3;
+      if (come || duerme) r.feet.forEach((f, i) => { f.position.y = f.userData.baseY; f.rotation.x = duerme ? (i < 2 ? -1.4 : 1.4) : 0; });
     }
 
     // cabeza ladeada al dormir

@@ -3,7 +3,7 @@
 // La PC es quien mezcla (así el resultado es el mismo de siempre) y recuerda la última base por cada cel.
 const { mezclar } = require('./mezcla-progreso');
 const { piezas: PIEZAS } = require('../cuarto/catalogo.json');
-const SABE = 470;   // hasta qué muebles conoce esta versión (campo "nueva" del catálogo); el cel lo manda en su mensaje
+const SABE = 480;   // hasta qué muebles conoce esta versión (campo "nueva" del catálogo); el cel lo manda en su mensaje
 
 // solo viaja lo que importa del progreso; el diario y las fotos NO se sincronizan
 const PARTES = ['galletas', 'amistad', 'juegos', 'casa'];

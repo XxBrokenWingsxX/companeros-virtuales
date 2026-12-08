@@ -19,8 +19,8 @@ const h = (tag, props = {}, ...hijos) => {
 };
 
 let A = null, estado = {}, vida = {}, equipos = [];
-const ESPECIES = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'capiScan', 'capiScan2'];
-const DESCRIPCION = { capi: 'castor constructor', capiScan: 'el peluche escaneado (original)', capiScan2: 'el peluche escaneado, nuevo', tibu: 'tiburón', zana: 'zanahoria con osito', cala: 'calabaza', flan: 'Pompompurin', yemita: 'huevito con yemita', bolita: 'ballenita', serpi: 'serpiente de peluche', murloc: 'baby murloc' };
+const ESPECIES = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'mailo', 'capiScan', 'capiScan2'];
+const DESCRIPCION = { capi: 'castor constructor', capiScan: 'el peluche escaneado (original)', capiScan2: 'el peluche escaneado, nuevo', tibu: 'tiburón', zana: 'zanahoria con osito', cala: 'calabaza', flan: 'Pompompurin', yemita: 'huevito con yemita', bolita: 'ballenita', serpi: 'serpiente de peluche', murloc: 'baby murloc', mailo: 'perrito manchado' };
 const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato'], ['sombreroJardinero', '👒 Sombrero de jardinero']];
 const CUERPO = [['ninguno', '🚫 Nada'], ['bata', '🥋 Bata']], PIES = [['ninguno', '🚫 Nada'], ['pantuflas', '🥿 Pantuflas']];
 const PREMIOS_NOMBRE = { corona: '👑 Corona', capita: '🦸 Capita', alitas: '🪽 Alitas', aureola: '😇 Aureola' };
@@ -152,6 +152,7 @@ async function pintarMascotas() {
         h('div', { class: 'nombre' }),
         h('div', { class: 'especie' }),
         h('div', { class: 'nivel' }, h('span', { class: 'num' }), h('div', { class: 'barra' }, h('i'))),
+        h('label', { class: 'interruptor encasa' }, h('input', { type: 'checkbox', onchange: (e) => cambiarMascota(m.id, { enCasa: e.target.checked }) }), h('i'), ' 🏠 En la casita'),
         h('div', { class: 'acciones' },
           h('button', { onclick: () => personalizar(m.id) }, '✏️ Cambiar'),
           h('button', { class: 'llamar', onclick: () => app.accion('llamar', m.id), title: 'Que brinque para encontrarla' }, '📣'),
@@ -160,6 +161,7 @@ async function pintarMascotas() {
     }
     t.classList.toggle('activa', m.activo);
     $('input', t).checked = m.activo;
+    $('.encasa input', t).checked = m.enCasa ?? m.activo;
     $('.nombre', t).textContent = m.nombre;
     const desc = DESCRIPCION[m.kind] || (SPECIES[m.kind]?.ext ? 'compa con modelo propio' : '');
     $('.especie', t).textContent = desc.charAt(0).toUpperCase() + desc.slice(1);

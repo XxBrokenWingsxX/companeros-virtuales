@@ -2,8 +2,8 @@
 // Se juegan en un tablerito al centro de la pantalla, con clics. Dan galletas con su propio tope diario
 // (evento 'puzle' de la economía): los primeros 6 del día pagan completo, después 1 🍪 por partida.
 
-const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍' };
-const NOMBRE = { capi: 'Capi', murloc: 'Murlocito', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi' };
+const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍', mailo: '🐶' };
+const NOMBRE = { capi: 'Capi', murloc: 'Murlocito', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', mailo: 'Mailo' };
 const TODOS = Object.keys(EMOJI);
 const FUENTE = '"Segoe UI", sans-serif', FUENTE_EMOJI = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 const TINTA = '#3A2E39', SUAVE = '#6B5B6E';

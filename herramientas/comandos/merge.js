@@ -7,8 +7,7 @@ module.exports = async (o) => {
   if (!o['ok-de-david']) L.falla('Sin el ok de David no hago merge. Cuando él diga "publícalo", agrega --ok-de-david.');
   // la suite completa corre en Actions: sin todo en verde no hay merge (una versión sin ninguna revisión tampoco pasa)
   const c = L.correr('gh', ['pr', 'checks', n, '--repo', L.cfg.ghRepo], { tolerar: true });
-  if (c.status !== 0 && (o.version || !/no checks reported/.test(c.stderr))) L.falla('Las revisiones de GitHub no están en verde:
-' + (c.stdout || c.stderr).slice(-600));
+  if (c.status !== 0 && (o.version || !/no checks reported/.test(c.stderr))) L.falla('Las revisiones de GitHub no están en verde:\n' +(c.stdout || c.stderr).slice(-600));
   L.paso('Merge del PR #' + n);
   const r = L.correr('gh', ['api', '-X', 'PUT', `repos/${L.cfg.ghRepo}/pulls/${n}/merge`, '-f', 'merge_method=merge'], { tolerar: true });
   if (r.status !== 0) L.falla('GitHub rechazó el merge: ' + (r.stderr || r.stdout).slice(-500));

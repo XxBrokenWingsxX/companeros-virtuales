@@ -124,6 +124,16 @@ function radioEn(model, y, cx, cz, banda, pct = .9) {
 export const QUITA_CASCO = new Set(['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera', 'sombreroJardinero']);
 export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera', 'orejitasGato', 'sombreroJardinero']);
 
+// palo de las herramientas del huerto, junto al compa; k = su tamaño
+function mango(g, { cuerpo }) {
+  const ancho = cuerpo.max.x - cuerpo.min.x, alto = cuerpo.max.y - cuerpo.min.y, k = Math.max(alto, ancho * .6), palo = k * .55;
+  g.add(mesh(new THREE.CylinderGeometry(k * .03, k * .03, k * .95, 6), mat(0x9a6a3f)));
+  g.children[0].position.y = palo - k * .475;
+  g.position.set(cuerpo.max.x - k * .04, cuerpo.min.y + k * .4, cuerpo.max.z * .5);
+  g.rotation.z = -.18;
+  return { k, palo };
+}
+
 const FABRICAS = {
   // gorrito tejido con pompón
   gorrito(g, { W, cx, cz, top }) {
@@ -419,6 +429,18 @@ const FABRICAS = {
     flor.add(at(mesh(new THREE.IcosahedronGeometry(r * .12, 0), mat(0xffc93c)), 0, 0, r * .08));
     // la altura de Calabaza y Balli la marcan el rabito y la aletita: ahí el sombrero se encaja más para no flotar
     g.position.set(cx, top - r * (kind === 'cala' || kind === 'bolita' ? .55 : .2), cz); g.rotation.x = -.08;
+  },
+  // 4.8: herramientas del huerto, en la mano (no se eligen: salen solas mientras trabajan). El giro es desde la empuñadura.
+  azada(g, medidas) {
+    const { k, palo } = mango(g, medidas);
+    const fierro = mat(0x8f9aa6, { metalness: .4, roughness: .4 });
+    g.add(at(mesh(new THREE.BoxGeometry(k * .07, k * .05, k * .05), fierro), -k * .02, palo, 0));
+    g.add(at(mesh(new THREE.BoxGeometry(k * .04, k * .2, k * .16), fierro), -k * .07, palo - k * .08, 0));
+  },
+  trinche(g, medidas) {
+    const { k, palo } = mango(g, medidas), fierro = mat(0x8f9aa6, { metalness: .4, roughness: .4 });
+    g.add(at(mesh(new THREE.BoxGeometry(k * .3, k * .05, k * .05), fierro), 0, palo, 0));
+    for (const x of [-.12, 0, .12]) g.add(at(mesh(new THREE.ConeGeometry(k * .028, k * .24, 4), fierro), x * k, palo + k * .13, 0));
   },
 };
 

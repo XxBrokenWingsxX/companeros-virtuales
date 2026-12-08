@@ -37,7 +37,7 @@ sol.shadow.mapSize.set(1024, 1024);
 Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
 scene.add(sol);
 
-const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍' };
+const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍', mailo: '🐶' };
 const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro', 'aplique', 'foco']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
 let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
@@ -60,6 +60,7 @@ function cuadro(t) {
     if (o.sprite) animarSprite(o, t);
     else if (o.dormida) o.g.scale.set(o.base * (1 + Math.sin(t / 700 + o.fase) * 0.02), o.base * (1 - Math.sin(t / 700 + o.fase) * 0.03), o.base);
     else o.g.position.y = o.pos.y + (o.moviendo ? Math.abs(Math.sin(t / 110 + o.fase)) * 0.14 : 0);
+    if (o.herr) o.herr.rotation.x = o.uso ? Math.max(0, Math.sin(t / 160)) * .9 : 0;   // dale que dale
   }
   const usados = new Set();
   for (const o of mascotas.values()) if (o.uso) { usados.add(o.uso.id); o.globo.visible = o.g.visible; }
@@ -389,7 +390,7 @@ function animarSprite(o, t) {
 function quitarMascota(id) {
   const o = mascotas.get(id);
   dejar(o); scene.remove(o.g); if (o.sprite) liberar(o.g);
-  else o.g.traverse((x) => { if (x.name.startsWith('acc-')) liberar(x); });
+  else { o.g.traverse((x) => { if (x.name.startsWith('acc-')) liberar(x); }); for (const h of Object.values(o.herramientas || {})) liberar(h); }
   mascotas.delete(id); quitarZ(id);
 }
 let llaveModelos = '';
@@ -425,11 +426,42 @@ function pasoDeUso(m) {   // null si no se usa o ya está ocupado
 function empezarUso(o, uso) {
   o.uso = uso; if (!o.sprite) o.g.rotation.y = uso.mira;
   const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 32, 30, 0, Math.PI * 2); x.fill(); x.font = '34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(USOS[uso.tipo][0], 32, 34);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 32, 30, 0, Math.PI * 2); x.fill(); x.font = '34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(uso.emoji || USOS[uso.tipo][0], 32, 34);
   o.globo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
   o.globo.scale.setScalar(0.42); o.globo.position.copy(o.pos).y += 1.4; scene.add(o.globo);
 }
+function soltarHerramienta(o) { o.herr?.removeFromParent(); o.herr = null; }
+// 4.8: un compa despierto va a trabajar a la parcela (azada o trinche, ajuste casa.herramientas) o al horno
+function trabajar(m, herramienta, emoji) {
+  if (!m?.cuarto || estado.noche) return;
+  const o = [...mascotas.values()].filter((x) => !x.dormida && !x.agarrada && x.uso?.tipo !== 'trabajo').sort((a, b) => (b.cuarto === m.cuarto) - (a.cuarto === m.cuarto))[0];
+  const ruta = o && rutaA(o.cuarto, m.cuarto);
+  if (!ruta) return;
+  dejar(o);
+  const pos = new THREE.Vector3(m.x, 0, Math.min(frente(m.cuarto) - .3, m.z + (PIEZAS[m.tipo].fondo || 1) / 2 + .3));
+  o.ruta = [...ruta, { pos, uso: { id: m.id, tipo: 'trabajo', i: 0, mira: Math.PI, emoji } }]; o.espera = 0;
+  const h = ajusteCasa('herramientas') && o.herramientas?.[herramienta];
+  if (h) { o.modeloM.add(h); o.herr = h; }
+}
+// lo que cambió en el huerto (a mano o solos) manda a alguien a trabajar; se compara contra una copia (en el celular las piezas son las mismas)
+let huertoVisto = new Map(), autoVisto = 0;
+function revisarHuerto() {
+  if (visita) return;
+  const ahora = new Map(estado.piezas.filter((m) => m.tipo === 'parcela' && m.cuarto).map((m) => [m.id, { m, c: m.cultivo?.tipo, r: !!m.cultivo?.regada, x: m.x, z: m.z }]));
+  for (const [id, n] of ahora) {
+    const a = huertoVisto.get(id);
+    if (!a) continue;
+    if (a.c && !n.c) trabajar(n.m, 'trinche', '🥕');
+    else if (n.c && (!a.c || n.r !== a.r)) trabajar(n.m, 'azada', '🌱');
+    else if (n.c && (n.x !== a.x || n.z !== a.z)) trabajar(n.m, 'trinche', '🌱');
+  }
+  huertoVisto = ahora;
+  const u = estado.eco.auto?.ultimo;
+  if (u?.que === 'hornear' && u.t !== autoVisto && Date.now() - u.t < 90000) trabajar(estado.piezas.find((m) => m.id === u.pieza), null, '🍪');
+  autoVisto = u?.t || 0;
+}
 function dejar(o) {
+  soltarHerramienta(o);
   if (!o.uso) return;
   o.uso = null; o.pos.y = 0; o.g.position.y = 0;
   scene.remove(o.globo); o.globo.material.map.dispose(); o.globo.material.dispose(); o.globo = null;
@@ -470,7 +502,7 @@ function revisarSpa() {          // empieza un baño de burbujas: todos al spa, 
   const s = estado?.eco?.spa;
   if (!s || visita || s.inicio === spaVisto) return;
   spaVisto = s.inicio;
-  if (!estado.aqui || estado.noche) return;
+  if (estado.noche) return;
   const sitios = lugaresDe(s.cuarto, ['tina', 'sauna']);
   let i = 0;
   for (const o of mascotas.values()) {
@@ -484,7 +516,7 @@ function revisarSpa() {          // empieza un baño de burbujas: todos al spa, 
 // 4.7: al prender el asador, los despiertos se juntan a comer en la mesa de terraza (4 lugares por mesa)
 function carneAsada(cuarto) {
   const mesas = estado.piezas.filter((m) => m.cuarto === cuarto && m.tipo === 'mesaterraza');
-  if (!mesas.length || !usanMuebles() || !estado.aqui || estado.noche) return;
+  if (!mesas.length || !usanMuebles() || estado.noche) return;
   let van = 0;
   for (const o of mascotas.values()) {
     if (o.dormida || o.agarrada) continue;
@@ -496,7 +528,7 @@ function carneAsada(cuarto) {
   if (van) avisar('🍖 ¡Carne asada! Todos a la mesa.');
 }
 function simular(dt) {
-  if (!estado?.aqui || estado.noche) return;
+  if (!estado || estado.noche) return;
   const enSpa = spaActivo();
   for (const o of mascotas.values()) {
     if (o.dormida || o.agarrada) continue;
@@ -533,7 +565,7 @@ async function ponerMascotas() {
   const turno = ++cargandoMascotas;
   registrarExternos();
   const enChamba = estado.eco.chamba?.pet;
-  const quiero = estado.aqui ? estado.mascotas.filter((m) => m.id !== enChamba) : [];
+  const quiero = estado.mascotas.filter((m) => (estado.aqui || m.fija) && m.id !== enChamba);   // fija: no sale al escritorio, aquí se queda
   const ids = new Set(quiero.map((m) => m.id));
   for (const id of mascotas.keys()) if (!ids.has(id)) quitarMascota(id);
   const dormir = estado.noche;
@@ -550,12 +582,14 @@ async function ponerMascotas() {
       const antes = mascotas.get(m.id);
       if (antes) quitarMascota(m.id);
       const caja = new THREE.Box3().setFromObject(modeloM), alto = caja.max.y - caja.min.y || 1, ancho = Math.max(caja.max.x - caja.min.x, caja.max.z - caja.min.z) || 1;
-      vestir(modeloM, m.kind, ropa);
+      vestir(modeloM, m.kind, ropa + '+azada+trinche');   // las herramientas se miden con el modelo quieto y se guardan aparte
+      const herramientas = {};
+      for (const k of ['azada', 'trinche']) { const h = modeloM.getObjectByName('acc-' + k); if (h) { herramientas[k] = h; h.removeFromParent(); } }
       const g = new THREE.Group(); g.add(modeloM); modeloM.position.y = -caja.min.y; g.userData.pet = m.id;
       g.traverse((x) => { if (x.isMesh) x.castShadow = true; });
       const sprite = modeloM.userData.sprite;
       o = { g, modeloM, model: modeloM, sprite, dir: 1, kind: m.kind, base: sprite ? 1.0 / alto : Math.min((m.kind === 'serpi' ? 0.75 : 1.0) / alto, (m.kind === 'serpi' ? 1.9 : 1.05) / ancho), fase: Math.random() * 6, cuarto: 'dormitorio', pos: new THREE.Vector3(), ruta: [], espera: 1 + Math.random() * 4, dormida: null };
-      o.ropa = ropa;
+      o.ropa = ropa; o.herramientas = herramientas;
       mascotas.set(m.id, o); scene.add(g);
       // al cambiarse de ropa se queda donde estaba
       if (antes) { Object.assign(o, { cuarto: antes.cuarto, dormida: antes.dormida }); o.pos.copy(antes.pos).y = 0; o.g.position.copy(o.pos); o.g.scale.setScalar(o.base); }
@@ -734,6 +768,7 @@ function pintarGalletas() {
     hu.append(f);
   }
   if (parcelas.length) hu.append(txt('Cada cosecha paga lo que dice, sin límite al día.', 'pista'));
+  if (ajusteCasa('galletasAuto')) hu.append(txt(`🐾 Si algo lleva 1 h listo, tus compas lo cosechan y te dan la mitad. También hornean solos. Hoy: ${e.auto?.n || 0} de ${estado.topeAuto} 🍪.`, 'pista'));
   s.append(hu);
   const hayTina = estado.piezas.some((m) => m.cuarto && PIEZAS[m.tipo].funcion === 'spa');
   const sp = tarjeta('🛁 Spa');
@@ -743,13 +778,14 @@ function pintarGalletas() {
   const tieneHorno = estado.piezas.some((m) => m.tipo === 'horno' && m.cuarto);
   const hr = tarjeta('🥧 Horno de la cocina');
   if (!tieneHorno) hr.append(txt('Compra un horno en la tienda (categoría Cocina) para hornear.', 'pista'));
-  else if (e.horno) {
+  else if (e.horno && !(e.horno.auto && Date.now() < e.horno.fin)) {
     const r = CAT.recetas[e.horno.receta];
     if (Date.now() >= e.horno.fin) hr.append(txt(`${r.emoji} ¡${r.nombre} listo!`), boton(`Sacar · +${e.horno.premio} 🍪`, () => app.cuarto.cobrarHorno(), { primario: true }));
     else hr.append(txt(`${r.emoji} ${r.nombre} listo en`), txt(mmss(e.horno.fin - Date.now()), 'gal', 'cuenta-horno'));
   } else {
     const f = document.createElement('div'); f.className = 'fila';
     for (const [k, r] of Object.entries(CAT.recetas)) f.append(boton(`${r.emoji} ${r.nombre} · ${r.minutos} min · cuesta ${r.costo} → +${r.premio}`, () => app.cuarto.hornear(k), { off: !pagable(r.costo) }));
+    if (e.horno?.auto) hr.append(txt('🧑‍🍳 Tus compas están horneando; si pones algo, te ceden el horno.', 'pista'));
     hr.append(f, txt('Hornea las veces que quieras: sin límite al día.', 'pista'));
   }
   s.append(hr);
@@ -775,7 +811,7 @@ function pintarLetrero() {
   $('#ayuda').classList.toggle('oculto', !!visita);
   if (letreroTemporal) return;
   if (visita) { l.classList.add('oculto'); return; }
-  if (estado.aqui) { l.classList.add('oculto'); return; }
+  if (estado.aqui || (estado.mascotas.length && estado.mascotas.every((m) => m.fija))) { l.classList.add('oculto'); return; }
   l.classList.remove('oculto');
   l.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'De día andan en tu escritorio. En la noche o cuando las escondes, viven aquí en la casa 🏠' }),
     Object.assign(document.createElement('button'), { textContent: '🏠 Invitarlas a casa', onclick: () => app.accion('esconder', true) }));
@@ -1188,7 +1224,7 @@ async function mostrarVisita(v, c) {
 function salirVisita() {
   if (!visita) return;
   visita = null; limpiarEscena(); estado = propio; propio = null;
-  actual = 'dormitorio'; pintarTodo(); ponerMascotas().then(revisarSpa); pedirCuadro();
+  actual = 'dormitorio'; pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); }); pedirCuadro();
 }
 
 // ---------- estado ----------
@@ -1200,7 +1236,7 @@ function actualizar(d) {
   estado = d;
   if (!estado.cuartos[actual]?.abierto) actual = 'dormitorio';
   $('#galletas').textContent = estado.galletas;
-  pintarTodo(); ponerMascotas().then(revisarSpa); pedirCuadro();
+  pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); }); pedirCuadro();
 }
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());

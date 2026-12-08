@@ -82,7 +82,7 @@ const ter = vida(100, [pz('a'), pz('v', { tipo: 'ventiladorTecho' }), pz('m', { 
 const a460 = atender(ter, { t: 'progreso-sync', vida: vida(100, [pz('a')]), sabe: 460 });
 ok('4.7: a un cel 4.6 no le llegan ventiladores ni asador (la PC los conserva)', a460.respuesta.vida.casa.piezas.length === 1 && a460.vidaNueva.casa.piezas.length === 4);
 const a470 = atender(ter, { t: 'progreso-sync', vida: vida(100, [pz('a')]), sabe: SABE }).respuesta.vida.casa.piezas;
-ok('4.7: a un cel actualizado sí, con el asador apagado', SABE === 470 && a470.length === 4 && a470.find((p) => p.id === 's').apagada === true);
+ok('4.7: a un cel actualizado sí, con el asador apagado', SABE >= 470 && a470.length === 4 && a470.find((p) => p.id === 's').apagada === true);
 
 // no se modifican los originales y es estable
 const A = vida(130, [pz('a')]), snapshot = JSON.stringify(A);

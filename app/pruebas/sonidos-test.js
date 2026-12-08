@@ -7,9 +7,9 @@ const falso = { state: 'running', currentTime: 0, destination: {}, createOscilla
 
 (async () => {
   const { crearSonidos, vozDe } = await import('../renderer/sonidos.js');
-  const KINDS = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc'];
+  const KINDS = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'mailo'];
   const tiernas = KINDS.map((k) => vozDe(k, '', true));
-  ok('cada compa tiene su voz tierna, redonda y más aguda', tiernas.every((v, i) => v.tipo === 'sine' && v.f > vozDe(KINDS[i]).f) && new Set(tiernas.map((v) => v.f)).size === 9);
+  ok('cada compa tiene su voz tierna, redonda y más aguda', tiernas.every((v, i) => v.tipo === 'sine' && v.f > vozDe(KINDS[i]).f) && new Set(tiernas.map((v) => v.f)).size === KINDS.length);
   ok('un modelo propio también tiene voz tierna', vozDe('ext_x', 'Luna', true).f > vozDe('ext_x', 'Luna').f);
 
   const world = { general: { sonidos: true, volumen: 60, balbuceo: true, balbuceoVol: 60, sonidosTiernos: false } };

@@ -208,6 +208,13 @@ desk.onCommand((cmd, arg) => {
     case 'modelos': world.modelosExt = arg || []; refrescarExternos(); break;
     case 'vida': world.vida = { ...world.vida, ...arg }; break;
     case 'eco-aviso': world.decir(arg); break;
+    case 'galletas-auto': {   // 4.8: cosecharon u hornearon solos: uno lo cuenta mientras se come la suya
+      const p = world.pets.find((q) => q.free());
+      if (!p || world.dnd) { world.decir(arg); break; }
+      p.carga = '🍪'; p.setState('comer', 4); world.sonar('nam', p); p.say(arg, 4);
+      setTimeout(() => { if (p.carga === '🍪') p.carga = null; }, 4500);
+      break;
+    }
     case 'media': if (!world.dnd) onMedia(arg); else world.media = { ...(world.media || {}), activo: false }; break;
     case 'no-molestar': ponerNoMolestar(!!arg); break;
     case 'pausa': pausar('oculta', !!arg); break;

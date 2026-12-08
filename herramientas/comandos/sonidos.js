@@ -5,7 +5,7 @@
 const L = require('../lib');
 const { fs, path, cp } = L;
 
-const KINDS = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc'];
+const KINDS = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'mailo'];
 const HZ = 44100, SEG = 5;
 
 // corre dentro de Electron: abre una página vacía junto a la app y le pide las muestras

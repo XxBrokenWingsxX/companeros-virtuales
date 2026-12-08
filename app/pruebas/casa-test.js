@@ -5,7 +5,7 @@ let t = new Date('2026-11-29T10:00:00');
 const vida = { galletas: 12, cuarto: { muebles: [{ id: 'a1', tipo: 'cama', x: -2, z: -1, rot: 0 }, { id: 'a2', tipo: 'sillon', x: 2, z: 1, rot: 0, guardado: true }] } };
 const avisos = [];
 let guardados = 0;
-const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () => t, avisar: (x) => avisos.push(x) });
+const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () => t, avisar: (x) => avisos.push(x), ajuste: () => ({ galletasAuto: false }) });   // aquí se mide la economía a mano (lo automático: vida-compas-auto-test.js)
 
 let c = C.casa();
 const setos = c.piezas.filter((p) => p.seto);
