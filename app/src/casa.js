@@ -131,6 +131,17 @@ function chocaVentana(c, cuarto, v, i) {
   if (c.piezas.some((p) => p.cuarto === cuarto && PIEZAS[p.tipo]?.pared && (p.lado === 'izq' ? 'izq' : 'fondo') === v.lado && toca(v.lado === 'izq' ? p.z : p.x, PIEZAS[p.tipo].ancho * (p.esc || 1)))) return 'algo colgado en la pared';
   return null;
 }
+// 4.6: lo que la casita puede cambiarle a un compa (nombre, ropa, premio); `huecos` = lo elegible en cada parte
+function cambiosCompa(m, c, huecos) {
+  const r = {};
+  if (typeof c?.nombre === 'string' && c.nombre.trim()) r.nombre = c.nombre.trim().slice(0, 20);
+  for (const [k, lista] of Object.entries(huecos)) if (lista.includes(c?.[k])) r[k] = c[k];
+  if (['ninguno', 'corona', 'capita', 'alitas', 'aureola'].includes(c?.premio)) r.premio = c.premio;
+  // lo que se acaba de poner ya no cuenta como «quitado»
+  const puesta = [r.accesorio, r.cuerpo, r.pies, r.premio];
+  if (m.quitar?.some((x) => puesta.includes(x))) r.quitar = m.quitar.filter((x) => !puesta.includes(x));
+  return r;
+}
 function casaNueva() {
   return {
     v: 3, cuartos: Object.fromEntries(Object.keys(CUARTOS).map((id) => [id, cuartoNuevo(id)])), estilos: [], piezas: [],
@@ -248,6 +259,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       if (!d.pared) p.z = Math.min(p.z, limites(p).mf);   // venía del fondo del jardín
     }
     if (cambios.apagada === true) p.apagada = true; else if (cambios.apagada === false) delete p.apagada;
+    // 4.6: color de sábanas y almohadas ('' = como venía)
+    if (d.cama) for (const k of ['sabana', 'almohada']) if (cambios[k] === '') delete p[k]; else if (Object.hasOwn(CAT.colores, cambios[k] ?? '')) p[k] = cambios[k];
     if (cambios.esc !== undefined) p.esc = clamp(cambios.esc, 0.7, 1.4);
     if (cambios.rot !== undefined) p.rot = clamp(cambios.rot, -7, 7);
     if (d.pared) {
@@ -505,6 +518,20 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const textos = progreso(c, 'spa'); guardar(); return { ok: true, ganado: g, textos };
   }
 
+  // ---------- 4.6: menú de cada compa en la casita (los puntos van a vida.pets, como en el escritorio) ----------
+  const puntos = (pet, n) => { const v = datos(); const d = ((v.pets ||= {})[pet] ||= {}); d.xp = (d.xp || 0) + n; };
+  function darGalleta(pet) {
+    if (!pagar(1)) return faltan(1);
+    puntos(pet, 5); return { ok: true, textos: evento('comer').textos };
+  }
+  const mimos = {};   // tope por hora, como las caricias del escritorio
+  function mimar(pet) {
+    const hora = Math.floor(ahora().getTime() / 3600000);
+    if (mimos[pet]?.hora !== hora) mimos[pet] = { hora, n: 0 };
+    if (++mimos[pet].n <= 7) puntos(pet, 2);
+    return { ok: true, textos: evento('acariciar').textos };
+  }
+
   // ---------- lo que ve la ventana ----------
   function vista() {
     const c = casa(), e = c.eco;
@@ -516,7 +543,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       temporadas: Object.entries(TEMPORADAS).map(([id, t]) => ({ id, nombre: t.nombre, emoji: t.emoji, activa: enTemporada(id, ahora()), faltan: diasPara(id, ahora()) })),
     };
   }
-  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, luz, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, catalogo: CAT };
+  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, luz, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, darGalleta, mimar, catalogo: CAT };
 }
 
-module.exports = { crearCasa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };
+module.exports = { crearCasa, cambiosCompa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };

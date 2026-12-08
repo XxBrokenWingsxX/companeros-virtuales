@@ -54,7 +54,7 @@ export function crearRedVisual(world) {
   // ---------- visitantes que llegan ----------
   function llega(mascota, de, extra) {
     const kind = SPECIES[mascota?.kind] && !/^(capiScan|ext_)/.test(mascota.kind) ? mascota.kind : 'capi';
-    const cfg = { nombre: mascota?.nombre || SPECIES[kind].nombre, tam: mascota?.tam || 'mediano', accesorio: mascota?.accesorio || 'ninguno', zona: 'todo', personalidad: 'normal', volumen: 70 };
+    const cfg = { nombre: mascota?.nombre || SPECIES[kind].nombre, tam: mascota?.tam || 'mediano', accesorio: mascota?.accesorio || 'ninguno', cuerpo: mascota?.cuerpo, pies: mascota?.pies, zona: 'todo', personalidad: 'normal', volumen: 70 };
     const p = new Pet(kind, 0, world, cfg);
     const izquierda = Math.random() < 0.5;
     p.x = izquierda ? -p.w : world.W + p.w; p.y = world.ground; p.air = false; p.vx = 0; p.vy = 0;

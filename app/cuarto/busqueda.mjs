@@ -21,6 +21,7 @@ export const ETIQUETAS = {
   banca: 'banco sentarse descansar parque', arbol: 'sombra arbol hojas manzanas naturaleza', espantapajaros: 'huerto cultivo pajaros', flores: 'jardin flor ramo petalos',
   regadera: 'regar agua plantas', fuente: 'agua chorro estanque', casapajaros: 'pajaro aves comedero casita', 
   inodoro: 'bano wc taza excusado retrete sanitario', lavabo: 'lavamanos bano lavar manos dientes agua', champu: 'shampoo cabello pelo bano banarse', jabon: 'lavar manos bano burbujas', cepillos: 'cepillo dientes boca lavarse bano', garrafon: 'agua beber tomar sed dispensador cocina bidon',
+  cajonera: 'comoda cajones ropa guardar recamara', perchero: 'colgador gancho abrigos ropa sombreros recamara', camagrande: 'cama grande king matrimonial dormir descansar recamara colchon',
   tina: 'banera banarse agua espuma spa relajarse relajar', ducha: 'banarse agua regadera', sauna: 'vapor calor relajarse relajar', banquito: 'sentarse spa', velas: 'luz relajar aroma fuego',
   toallero: 'toallas colgar bano', toallas: 'secarse bano', piedras: 'zen masaje relajar', bambu: 'zen planta relajar', tapetito: 'alfombra bano pies', patito: 'hule bano agua juguete tina', orquidea: 'flor estante planta vela spa', toallagancho: 'secarse bano gancho',
   'arbol-navidad': 'navidad pino adorno diciembre regalos', calcetin: 'navidad media chimenea', 'muneco-nieve': 'navidad nieve invierno frio', regalos: 'navidad cumpleanos paquetes sorpresa',

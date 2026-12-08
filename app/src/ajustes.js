@@ -8,7 +8,9 @@ const path = require('path');
 const os = require('os');
 const { log } = require('./registro');
 
-const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato'];
+const ACCESORIOS = ['ninguno', 'moño', 'gorrito', 'lentes', 'bufanda', 'orejitasGato', 'sombreroJardinero'];   // cabeza, cara o cuello (mascota.accesorio)
+// 4.6: se combinan con lo de arriba (mascota.cuerpo y mascota.pies)
+const CUERPO = ['ninguno', 'bata'], PIES = ['ninguno', 'pantuflas'];
 const NOMBRES = { capi: 'Capi', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', murloc: 'Murlocito', capiScan: 'Capi original', capiScan2: 'Capi nuevo' };
 
 let siguiente = Date.now() % 100000;
@@ -40,7 +42,7 @@ function ajustesIniciales() {
     diario: { firma: '' },
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00' },
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
-    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true },
+    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true },
     escritorio: { guardian: true, iconos: true, posar: true },
     sprites: { parpadeo: true },
     notas: [],
@@ -96,4 +98,4 @@ class Almacen {
   }
 }
 
-module.exports = { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, NOMBRES };
+module.exports = { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES, NOMBRES };

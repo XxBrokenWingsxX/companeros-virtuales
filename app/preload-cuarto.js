@@ -20,6 +20,9 @@ contextBridge.exposeInMainWorld('app', {
     regar: (id) => ipcRenderer.invoke('cuarto:regar', id),
     cosechar: (id) => ipcRenderer.invoke('cuarto:cosechar', id),
     banar: () => ipcRenderer.invoke('cuarto:banar'),
+    compa: (id, cambios) => ipcRenderer.invoke('cuarto:compa', id, cambios),
+    galleta: (id) => ipcRenderer.invoke('cuarto:galleta', id),
+    mimar: (id) => ipcRenderer.invoke('cuarto:mimar', id),
     alCambiar: (cb) => ipcRenderer.on('cuarto', (_e, d) => cb(d)),
   },
   visitas: {

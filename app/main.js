@@ -10,7 +10,7 @@ const { iniciarRegistro, log } = require('./src/registro');
 const { crearVerificador } = require('./src/firma');
 // 1.1.1: se estrena la firma solo avisando; cuando se confirme en las dos compus pasa a 'exigir'
 const MODO_FIRMA = 'avisar';
-const { Almacen, ajustesIniciales, vidaInicial, nuevaMascota } = require('./src/ajustes');
+const { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES } = require('./src/ajustes');
 const { iniciarMedios } = require('./src/medios');
 const { crearActualizador } = require('./src/actualizaciones');
 const { vigilarCPU, vigilarDescargas, vigilarPantallaCompleta } = require('./src/sistema');
@@ -334,7 +334,7 @@ function estadoApp() {
 let ritmoFuente = null;   // 'real' | 'estimado' | null: lo avisa la ventana de los compas
 
 // ---------- cuartito 3D (ventana aparte; solo existe mientras está abierta) ----------
-const { crearCasa } = require('./src/casa');
+const { crearCasa, cambiosCompa } = require('./src/casa');
 const casa = crearCasa({
   vida: () => vida.datos, guardar: () => { vida.guardar(); },
   avisar: (texto, pet) => { send('eco-aviso', texto); setTimeout(cambioCuarto, 0); },
@@ -352,8 +352,8 @@ function vistaCasa() { const v = casa.vista(), a = A().casa || {}; return { ...v
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
-    mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })),
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama'].map((k) => [k, (A().casa || {})[k] !== false])) }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
 }
@@ -833,10 +833,14 @@ function snapshotCasa() {
   const piezas = (v.piezas || []).filter((p) => p.cuarto).map((p) => {
     const o = { id: p.id, tipo: p.tipo, cuarto: p.cuarto, x: p.x, y: p.y, z: p.z, rot: p.rot, esc: p.esc, sobre: p.sobre || null, lado: p.lado === 'izq' ? 'izq' : undefined };
     if (aMano && p.apagada) o.apagada = true;
+    if ((A().casa || {}).coloresCama !== false) Object.assign(o, { sabana: p.sabana, almohada: p.almohada });
     if (p.cultivo?.tipo) { try { o.cultivo = { tipo: p.cultivo.tipo, etapa: etapa(p.cultivo, ahora) }; } catch {} }
     return o;
   });
-  return { nombre: (A().diario?.firma || '').trim() || A().red.nombreEquipo, noche: horaPiyama(), luz: aMano ? v.luz : undefined, cuartos, piezas, mascotas: A().mascotas.filter((m) => m.activo).map(({ id, kind, nombre }) => ({ id, kind, nombre })) };
+  return { nombre: (A().diario?.firma || '').trim() || A().red.nombreEquipo, noche: horaPiyama(), luz: aMano ? v.luz : undefined, cuartos, piezas, mascotas: A().mascotas.filter((m) => m.activo).map((m) => {
+    const ve = (A().casa || {}).ropaEnCasa !== false, puesta = (x) => (ve && !(m.quitar || []).includes(x) ? x : undefined);
+    return { id: m.id, kind: m.kind, nombre: m.nombre, accesorio: puesta(m.accesorio), cuerpo: puesta(m.cuerpo), pies: puesta(m.pies), premio: puesta(m.premio) };
+  }) };
 }
 let diario = null, ultimoAvisoDiario = 0;
 const diarioLista = () => (diario ? diario.lista().map((e) => ({ ...e, foto: e.foto ? require('url').pathToFileURL(e.foto).href : null })) : []);
@@ -1059,6 +1063,11 @@ function registrarIPC() {
   ipcMain.handle('cuarto:chamba', conCasa((pet, minutos) => casa.chambear(String(pet), Number(minutos))));
   ipcMain.handle('cuarto:hornear', conCasa((receta) => casa.hornear(String(receta))));
   ipcMain.handle('cuarto:cobrar-horno', conCasa(() => casa.cobrarHorno()));
+  // 4.6: clóset y menú de cada compa. La ropa y el nombre viven en los ajustes; galletas y puntos, en la vida
+  const compa = (id) => A().mascotas.find((m) => m.id === String(id));
+  ipcMain.handle('cuarto:compa', conCasa((id, cambios) => { const m = compa(id); if (!m) return { error: 'No encontré a ese compa.' }; Object.assign(m, cambiosCompa(m, cambios, { accesorio: ACCESORIOS, cuerpo: CUERPO, pies: PIES })); ajustes.guardar(); avisarAjustes(); return { ok: true }; }));
+  ipcMain.handle('cuarto:galleta', conCasa((id) => (compa(id) ? casa.darGalleta(String(id)) : { error: 'No encontré a ese compa.' })));
+  ipcMain.handle('cuarto:mimar', conCasa((id) => (compa(id) ? casa.mimar(String(id)) : { error: 'No encontré a ese compa.' })));
   // huerto y spa (3.1)
   ipcMain.handle('cuarto:sembrar', conCasa((id, cultivo) => casa.sembrar(String(id), String(cultivo))));
   ipcMain.handle('cuarto:regar', conCasa((id) => casa.regar(String(id))));
