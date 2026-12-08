@@ -11,15 +11,15 @@ console.log('styles.xml parchado');
 // ---------- burbuja flotante (compa sobre otras apps): clases Java, registro del plugin, permisos y servicio ----------
 const base = path.join(__dirname, 'android', 'app', 'src', 'main');
 const javaDir = path.join(base, 'java', 'mx', 'david', 'companerosvirtuales', 'android');
-for (const n of ['BurbujaService.java', 'BurbujaPlugin.java']) fs.copyFileSync(path.join(__dirname, 'nativo', n), path.join(javaDir, n));
+for (const n of ['BurbujaService.java', 'BurbujaPlugin.java', 'DescubrirPlugin.java']) fs.copyFileSync(path.join(__dirname, 'nativo', n), path.join(javaDir, n));
 const ma = path.join(javaDir, 'MainActivity.java');
 let m = fs.readFileSync(ma, 'utf8');
-if (!m.includes('BurbujaPlugin')) m = m.replace('public class MainActivity extends BridgeActivity {}', 'public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle b) { registerPlugin(BurbujaPlugin.class); super.onCreate(b); }\n}');
+if (!m.includes('DescubrirPlugin')) m = m.replace('public class MainActivity extends BridgeActivity {}', 'public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(android.os.Bundle b) { registerPlugin(BurbujaPlugin.class); registerPlugin(DescubrirPlugin.class); super.onCreate(b); }\n}');
 fs.writeFileSync(ma, m);
 const mf = path.join(base, 'AndroidManifest.xml');
 let x = fs.readFileSync(mf, 'utf8');
 if (!x.includes('BurbujaService')) {
-  x = x.replace('<application', '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
+  x = x.replace('<application', '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />\n    <application');
   x = x.replace('</application>', '    <service android:name=".BurbujaService" android:exported="false" android:foregroundServiceType="specialUse">\n            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Compañero virtual flotante sobre otras apps" />\n        </service>\n    </application>');
 }
 fs.writeFileSync(mf, x);

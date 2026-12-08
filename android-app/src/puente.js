@@ -1,6 +1,7 @@
 // Puente Android: hace de window.app (lo que en Windows hace main.js + preload-cuarto.js)
 // usando la misma lógica de la casita (app/src/casa.js) y guardando en localStorage.
 import { crearCasa } from '../../app/src/casa.js';
+import { crearCliente } from './red-cliente.js';
 
 const LLAVE = 'cv.vida';
 const vidaInicial = () => ({ galletas: 12, pets: {}, amistad: {}, juegos: { carrerasGanadas: 0, escondidas: 0 } });
@@ -91,6 +92,12 @@ function menuAjustes() {
 <label><span>¿Cuál compa?</span><select id="aj-b-kind"><option value="capi">Capi</option><option value="tibu">Tibu</option><option value="zana">Zana</option></select></label>
 <div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
 <p class="pista">Si tu teléfono es Huawei: en Batería → Inicio de aplicaciones elige esta app y deja "Administrar manualmente" con todo activado, para que Android no cierre al compa.</p>
+<h2 style="margin-top:14px">💻 Mi PC</h2>
+<p class="pista" id="aj-pc-txt">Sincroniza tu casita y galletas con la app de la PC por la Wi-Fi de casa. Sin nube. Apagado por omisión.</p>
+<div class="fila"><button id="aj-pc-buscar">🔎 Buscar mi PC</button><button id="aj-pc-sync" style="display:none">🔄 Sincronizar ahora</button><button id="aj-pc-olvidar" style="display:none">Olvidar PC</button></div>
+<div id="aj-pc-lista"></div>
+<label><span>Escribir la IP a mano<small>Por si tu router no deja encontrarla (ej. 192.168.1.20)</small></span><input type="text" id="aj-pc-ip" placeholder="192.168.1.20" style="width:140px;height:34px"></label>
+<div class="fila"><button id="aj-pc-ipbtn">Emparejar con esa IP</button></div>
 <h2 style="margin-top:14px">🔋 Batería y versión</h2>
 <label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
 <label><span>Avisarme de versiones nuevas<small>Revisa en internet al abrir (máximo cada 6 horas) y te deja bajar el APK nuevo.</small></span><input type="checkbox" id="aj-upd"></label>
@@ -111,6 +118,7 @@ function menuAjustes() {
   hoja.querySelector('#aj-ver').textContent = 'Versión de prueba · compilación ' + (window.CV_BUILD || 'local').slice(0, 7);
   hoja.querySelector('#aj-buscar').onclick = async (e) => { e.target.textContent = 'Buscando…'; const r = await buscarActualizacion(true); e.target.textContent = r === 'nueva' ? '¡Hay una nueva! Mira abajo' : r === 'igual' ? '✓ Ya tienes la última' : 'No pude revisar (¿sin internet?)'; };
   burbujaUI(hoja);
+  pcUI(hoja);
   const pr = hoja.querySelector('#aj-prueba'), bt = hoja.querySelector('#aj-prueba-bt');
   const verPrueba = () => { bt.style.display = pr.checked ? 'flex' : 'none'; };
   pr.checked = !!PRUEBAS.activo; verPrueba();
@@ -277,3 +285,69 @@ function burbujaUI(hoja) {
 // al volver de la pantalla de permisos, arranca la burbuja si ya se concedió
 document.addEventListener('visibilitychange', () => { if (!document.hidden && MOVIL.burbuja) burbujaSincronizar(false); });
 setTimeout(() => { if (MOVIL.burbuja) burbujaSincronizar(false); }, 3000);
+
+// ---------- sincronizar con la PC (protocolo de red de casa; ver red-cliente.js y app/src/sincronizar.js) ----------
+const red = crearCliente({ nombre: 'Celular', guardar: (e) => { try { localStorage.setItem('cv.red', JSON.stringify(e)); } catch {} }, cargar: () => { try { return JSON.parse(localStorage.getItem('cv.red') || 'null'); } catch { return null; } } });
+const PARTES_SYNC = ['galletas', 'amistad', 'juegos', 'casa'];
+const ultimoSync = () => +localStorage.getItem('cv.ultimoSync') || 0;
+async function sincronizarConPC(eq) {
+  const c = await red.conectar(eq, { alMensaje: (m) => { if (m.t === 'progreso-datos') esperando?.(m); } });
+  let esperando = null;
+  try {
+    const respuesta = new Promise((ok, mal) => { esperando = ok; setTimeout(() => mal(new Error('La PC no contestó. ¿Tiene la app abierta?')), 20000); });
+    const mia = {}; for (const k of PARTES_SYNC) if (vida[k] !== undefined) mia[k] = JSON.parse(JSON.stringify(vida[k]));
+    await c.enviar({ t: 'progreso-sync', vida: mia });
+    const r = await respuesta;
+    if (r.error) throw new Error(r.error.includes('apagada') ? 'En la PC activa «Sincronizar el progreso con mi celular» en Ajustes (red).' : r.error);
+    localStorage.setItem('cv.vida.respaldo', JSON.stringify(vida));   // copia de seguridad antes de aplicar lo mezclado
+    Object.assign(vida, r.vida); guardar(); localStorage.setItem('cv.ultimoSync', String(Date.now())); avisarTodos();
+    return r.resumen;
+  } finally { c.cerrar(); }
+}
+function pcUI(hoja) {
+  const $ = (q) => hoja.querySelector(q), txt = $('#aj-pc-txt'), lista = $('#aj-pc-lista');
+  const pinta = () => {
+    const eq = red.emparejados()[0];
+    $('#aj-pc-sync').style.display = $('#aj-pc-olvidar').style.display = eq ? '' : 'none';
+    $('#aj-pc-buscar').style.display = $('#aj-pc-ipbtn').parentElement.style.display = eq ? 'none' : '';
+    const t = ultimoSync();
+    txt.textContent = eq ? `Emparejado con «${eq.nombre}». ${t ? 'Última sincronización: ' + new Date(t).toLocaleString() : 'Aún no has sincronizado.'}` : 'Sincroniza tu casita y galletas con la app de la PC por la Wi-Fi de casa. Sin nube. En la PC debes activar «Sincronizar el progreso con mi celular».';
+  };
+  pinta();
+  const emparejar = async (host, puerto) => {
+    const caja = document.createElement('div');
+    caja.style.cssText = 'position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    caja.innerHTML = '<div style="background:var(--panel,#fff);color:var(--tinta,#333);border-radius:20px;padding:18px;max-width:360px;text-align:center"><h2 style="margin:0 0 6px">Emparejar con tu PC</h2><p id="e-t">Conectando…</p><div id="e-c" style="font-size:40px;font-weight:800;letter-spacing:3px;margin:8px 0"></div><div id="e-b" class="fila" style="justify-content:center"></div></div>';
+    document.body.append(caja);
+    const t = caja.querySelector('#e-t'), cod = caja.querySelector('#e-c'), bt = caja.querySelector('#e-b');
+    try {
+      const r = await red.emparejar(host, puerto, {
+        alCodigo: (c, nombre) => { cod.textContent = c; t.textContent = `¿Ves el MISMO número en la PC (${nombre})?`; },
+        confirmar: () => new Promise((ok) => { bt.innerHTML = '<button class="primario" id="e-si">Sí, es el mismo</button><button id="e-no">No</button>'; bt.querySelector('#e-si').onclick = () => { bt.innerHTML = ''; t.textContent = 'Confirma también en la PC…'; ok(true); }; bt.querySelector('#e-no').onclick = () => ok(false); }),
+      });
+      t.textContent = r.ok ? '¡Listo! Emparejadas.' : 'No se emparejó.'; cod.textContent = '';
+    } catch (e) { t.textContent = e.message || 'No se pudo emparejar.'; cod.textContent = ''; }
+    bt.innerHTML = '<button class="primario" id="e-ok">Cerrar</button>'; bt.querySelector('#e-ok').onclick = () => { caja.remove(); pinta(); };
+  };
+  $('#aj-pc-buscar').onclick = async (e) => {
+    const N = window.Capacitor?.Plugins?.Descubrir; if (!N) { txt.textContent = 'Buscar solo funciona en la app instalada. Escribe la IP a mano.'; return; }
+    e.target.textContent = 'Buscando…'; lista.innerHTML = '';
+    try {
+      const { equipos } = await N.buscar();
+      if (!equipos.length) lista.textContent = 'No encontré ninguna PC. ¿La app está abierta y en la misma Wi-Fi? Puedes escribir la IP a mano.';
+      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
+    } catch (err) { lista.textContent = 'No pude buscar: ' + (err.message || err); }
+    e.target.textContent = '🔎 Buscar mi PC';
+  };
+  $('#aj-pc-ipbtn').onclick = () => { const ip = $('#aj-pc-ip').value.trim(); if (/^[\d.]+$/.test(ip) || /^[\w.-]+$/.test(ip)) emparejar(ip, 47821); };
+  $('#aj-pc-sync').onclick = async (e) => {
+    e.target.textContent = 'Sincronizando…'; e.target.disabled = true;
+    try { const r = await sincronizarConPC(red.emparejados()[0]); txt.textContent = `✓ Listo. Galletas: ${r?.galletas?.final ?? '?'} · muebles nuevos: ${r?.mueblesNuevos ?? 0}`; setTimeout(pinta, 5000); }
+    catch (err) { txt.textContent = '⚠️ ' + (err.message || err); }
+    e.target.textContent = '🔄 Sincronizar ahora'; e.target.disabled = false;
+  };
+  $('#aj-pc-olvidar').onclick = (e) => {
+    if (e.target.dataset.seguro !== '1') { e.target.dataset.seguro = '1'; e.target.textContent = 'Toca otra vez para olvidarla'; setTimeout(() => { e.target.dataset.seguro = ''; e.target.textContent = 'Olvidar PC'; }, 4000); return; }
+    red.olvidar(red.emparejados()[0].id); e.target.dataset.seguro = ''; e.target.textContent = 'Olvidar PC'; pinta();
+  };
+}

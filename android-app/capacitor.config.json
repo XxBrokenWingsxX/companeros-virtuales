@@ -1,1 +1,1 @@
-{ "appId": "mx.david.companerosvirtuales.android", "appName": "Compañeros virtuales", "webDir": "www" }
+{ "appId": "mx.david.companerosvirtuales.android", "appName": "Compañeros virtuales", "webDir": "www", "android": { "allowMixedContent": true } }

@@ -22,7 +22,7 @@ h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="theme
 h = h.replace('<link rel="stylesheet" href="cuarto.css">', '<link rel="stylesheet" href="cuarto.css"><link rel="stylesheet" href="android.css">');
 h = h.replace('<script type="module" src="cuarto.js">', '<script src="../puente.js"></script>\n  <script type="module" src="cuarto.js">');
 h = h.replace(/script-src 'self'/, "script-src 'self'");
-h = h.replace("connect-src 'self'", "connect-src 'self' https://api.github.com");
+h = h.replace("connect-src 'self'", "connect-src 'self' https://api.github.com ws:");
 h = h.replace('<script src="../puente.js"></script>', '<script src="../build.js"></script><script src="../puente.js"></script>');
 fs.writeFileSync(f, h);
 fs.writeFileSync(path.join(W, 'build.js'), 'window.CV_BUILD=' + JSON.stringify(process.env.GITHUB_SHA || '') + ';');
