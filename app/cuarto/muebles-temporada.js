@@ -139,7 +139,7 @@ const FABRICAS_T = {
       gr.position.set(x, y0 + (y0 ? .02 : 0), z); gr.rotation.y = ry; g.add(gr);
     }
   },
-  'luces-navidad'(g) {   // pared: 3.0 × 3.6
+  'luces-navidad'(g, op = {}) {   // pared: 3.0 × 3.6
     const cable = mat(0x2f6b45), cols = [0xff5a6e, 0xffd23f, 0x6fb7ff, 0x7ed99a, 0xff9ecb];
     const mats = cols.map((c) => pantallaMat(c));
     const guir = (x0, y0, x1, y1, caida, n) => {
@@ -148,7 +148,7 @@ const FABRICAS_T = {
       for (let i = 1; i <= n; i++) {
         const f = i / (n + 1), x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * caida;
         g.add(en(cil(.025, .035, .06, mat(0x2a2a2a), 5), x, y - .01, 0));
-        const b = elip(.06, .09, .06, mats[(i + Math.round(x0 * 3)) % mats.length], 6, 5); g.add(en(b, x, y - .1, 0));
+        const b = elip(.06, .09, .06, mats[(i + Math.round(x0 * 3)) % mats.length], 6, 5); b.userData.pantalla = true; g.add(en(b, x, y - .1, 0));
       }
     };
     guir(-1.4, 1.6, 0, 1.45, .45, 4); guir(0, 1.45, 1.4, 1.6, .45, 4);
@@ -156,9 +156,10 @@ const FABRICAS_T = {
     // tira colgando
     const x = -.9, pts = [V(x, 1.15), V(x - .03, .5), V(x + .03, -.2), V(x, -.9)];
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, .016, 4), cable));
-    for (let i = 0; i < 5; i++) g.add(en(elip(.06, .09, .06, mats[i % mats.length], 6, 5), x + (i % 2 ? .03 : -.01), .85 - i * .4, 0));
+    for (let i = 0; i < 5; i++) { const b = elip(.06, .09, .06, mats[i % mats.length], 6, 5); b.userData.pantalla = true; g.add(en(b, x + (i % 2 ? .03 : -.01), .85 - i * .4, 0)); }
     for (const px of [-1.4, 1.4]) g.add(en(esf(.05, mat(0xffd23f), 5, 4), px, 1.62, 0));
-    g.userData.animar = (t) => { for (let i = 0; i < mats.length; i++) mats[i].emissiveIntensity = .35 + .8 * (.5 + .5 * Math.sin(t * .005 + i * 1.7)); };
+    if (op.luz !== false) g.add(en(new THREE.PointLight(0xffd8b0, 1.4, 5, 1.6), 0, .9, .6));
+    g.userData.animar = (t) => { if (g.userData.encendida === false) { for (const m of mats) m.emissiveIntensity = .08; return; } for (let i = 0; i < mats.length; i++) mats[i].emissiveIntensity = .35 + .8 * (.5 + .5 * Math.sin(t * .005 + i * 1.7)); };
   },
 
   // ---------------- HALLOWEEN ----------------

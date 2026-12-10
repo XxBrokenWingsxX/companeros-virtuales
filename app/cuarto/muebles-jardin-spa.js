@@ -522,16 +522,9 @@ function cuartoSpa(g, noche, puerta) {
   g.add(en(planita(.03, 1.5, 7, mat(0xffffff, { map: azI, roughness: .4 })), -4.985, .8, 0));
   const cenefa = mat(noche ? 0x8fb8c8 : 0xffffff);
   g.add(en(caja(10, .1, .07, cenefa), 0, 1.57, -3.47)); g.add(en(caja(.07, .1, 7, cenefa), -4.97, 1.57, 0));
-  // ojo de buey en la pared izquierda (en lugar de la ventana normal)
-  const ocho = mat(0xe8c36a, { roughness: .35 });
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(.78, .1, 6, 16), ocho); aro.rotation.y = Math.PI / 2; g.add(en(aro, -4.92, 2.5, -.6));
-  const vid = new THREE.Mesh(new THREE.CircleGeometry(.72, 16), mat(noche ? 0x24305e : 0x9fd8ff, { emissive: noche ? 0x111a40 : 0x6fb8ff, emissiveIntensity: .55 })); vid.rotation.y = Math.PI / 2; g.add(en(vid, -4.96, 2.5, -.6));
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.add(en(ico(.045, ocho), -4.9, 2.5 + Math.sin(a) * .78, -.6 + Math.cos(a) * .78)); }
-  g.add(en(caja(.06, 1.44, .06, mat(0xfdf8f2)), -4.94, 2.5, -.6)); g.add(en(caja(.06, .06, 1.44, mat(0xfdf8f2)), -4.94, 2.5, -.6));
-  if (noche) { const luna = new THREE.Mesh(new THREE.CircleGeometry(.14, 10), brillo(0xfff5c0, 1)); luna.rotation.y = Math.PI / 2; g.add(en(luna, -4.945, 2.8, -.9)); }
-  else { const n = new THREE.Mesh(new THREE.CircleGeometry(.2, 8), mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: .5 })); n.rotation.y = Math.PI / 2; n.scale.x = 1.5; g.add(en(n, -4.945, 2.75, -.95)); }
+  // 4.10: la ventana del spa es una de las movibles (antes un ojo de buey fijo)
   // detalle: gotita decorativa sobre los azulejos y planta colgante pequeña
-  return { sinVentana: true };
+  return {};
 }
 
 export const CUARTOS_EXTRA = { jardin: cuartoJardin, spa: cuartoSpa };
