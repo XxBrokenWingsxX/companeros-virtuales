@@ -59,7 +59,7 @@ module.exports = async (ctx) => {
   t.ok('arrastrar la ventana a la pared del fondo la cambia de pared', v1.lado === 'fondo' && Math.abs(v1.a - 0.5) < 1.2 && v1.estilo === 'arco', JSON.stringify(v1));
   await C(`app.cuarto.desbloquear('spa')`); await espera(500);
   await C(`__cuarto.ir('spa')`); await espera(800);
-  t.ok('el spa (ojo de buey) no lleva ventana extra', (await n()) === 0);
+  t.ok('el spa lleva su ventana movible (4.10)', (await n()) >= 1);
   await C(`__cuarto.ir('dormitorio')`); await espera(800);
   await t.ajuste('casa.ventanasNuevas', false); await espera(800);
   t.ok('con el ajuste apagado no hay ventana movible', (await n()) === 0);
