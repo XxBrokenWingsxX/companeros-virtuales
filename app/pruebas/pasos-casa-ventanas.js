@@ -56,7 +56,7 @@ module.exports = async (ctx) => {
   await C(`__cuarto.ir('spa')`); await espera(900);
   const spa = () => C(`app.cuarto.inicio().then((d) => d.piezas.filter((p) => p.spaFijo).map((p) => p.id))`);
   ok('el spa muestra la repisa y la toalla como piezas', (await spa()).length === 2 && await C(`__cuarto.muebles.has('spa-orquidea') && __cuarto.muebles.has('spa-toalla')`));
-  ok('el spa sigue sin ventana movible', (await dibujadas()) === 0);
+  ok('el spa tiene su ventana movible (4.10)', (await dibujadas()) >= 1);
   await C(`document.querySelector('#letrero').classList.add('oculto'); 0`);
   await foto(cw, 'spa-antes');
   await C(`app.cuarto.mover('spa-orquidea', { x: 0.5, y: 2.6 })`); await C(`app.cuarto.comprar('toallagancho', 'spa')`); await espera(700);

@@ -38,7 +38,7 @@ Object.assign(sol.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near:
 scene.add(sol);
 
 const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍', mailo: '🐶' };
-const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro', 'aplique', 'foco']);   // 3.13: más muebles que alumbran (solo de noche)
+const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro', 'aplique', 'foco', 'luces-navidad']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
 let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
 let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
@@ -362,7 +362,7 @@ function pintarBotonLuz() {
 // 3.12: las lámparas solo alumbran de noche, según el reloj de la app (el mismo de la piyama de los compas)
 function encenderLamparas() {
   const noche = nocheLuz() || ((propio || estado)?.ajustesCasa || {}).lamparasSoloNoche === false;   // apagado el ajuste: prenden siempre como antes
-  for (const g of muebles.values()) { const si = noche && !g.userData.apagada; g.traverse((o) => {
+  for (const g of muebles.values()) { const si = noche && !g.userData.apagada; g.userData.encendida = si; g.traverse((o) => {
     if (o.isPointLight) o.visible = si;
     if (o.userData.pantalla) o.material.emissiveIntensity = si ? .7 : .08;
   }); }
@@ -667,6 +667,11 @@ function pintarTienda() {
   if (categoria === 'temporada') {
     const act = (estado.temporadas || []).filter((t) => t.activa), prox = (estado.temporadas || []).filter((t) => !t.activa).sort((a, b) => a.faltan - b.faltan)[0];
     ul.append(Object.assign(document.createElement('li'), { className: 'pista', textContent: act.length ? `Ahorita: ${act.map((t) => t.emoji + ' ' + t.nombre).join(' · ')}. Lo que compres se queda para siempre.` : `Ahorita no hay temporada. Sigue ${prox.emoji} ${prox.nombre} en ${prox.faltan} días.` }));
+  }
+  // 4.10: la ventana también se consigue aquí (gratis), por si quitaste todas
+  if (ventanasNuevas() && ventanasEditables() && !cuarto?.userData.sinVentana && !(nuevo && consulta.trim()) && ['todo', 'deco'].includes(categoria)) {
+    const hay = (estado.cuartos[actual]?.ventanas || []).length;
+    const f = fila('🪟', `Ventana (${hay})`, '🍪 0 · gratis', boton('Poner', async () => { const r = await app.cuarto.ventana(actual, { agregar: 'clasica' }); if (r.error) avisar(r.error); else actualizar(r); })); f.classList.add('ventana-gratis'); ul.append(f);
   }
   let tipos = Object.keys(PIEZAS);
   if (nuevo && consulta.trim()) {

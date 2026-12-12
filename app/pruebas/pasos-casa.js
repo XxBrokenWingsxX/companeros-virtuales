@@ -107,7 +107,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await foto(cw, 'galletas');
   // tienda y baúl: la interfaz se pinta
   await C(`document.querySelector('#pestanas [data-p=tienda]').click()`); await espera(300);
-  ok('la tienda lista el catálogo (sin lo de otra temporada)', (await C(`(document.querySelector('#chips button:first-child').click(), document.querySelectorAll('#tienda li').length)`)) === (await C(`Object.values(__cuarto.CAT.piezas).filter((p) => !p.temporada || __cuarto.estado.temporadas.find((t) => t.id === p.temporada).activa).length`)));
+  ok('la tienda lista el catálogo (sin lo de otra temporada)', (await C(`(document.querySelector('#chips button:first-child').click(), document.querySelectorAll('#tienda li:not(.ventana-gratis)').length)`)) === (await C(`Object.values(__cuarto.CAT.piezas).filter((p) => !p.temporada || __cuarto.estado.temporadas.find((t) => t.id === p.temporada).activa).length`)));
   await foto(cw, 'tienda');
   // compas dormidos en la noche (en varios cuartos)
   await P(`(async () => { const h = new Date(); const a = String((h.getHours() + 23) % 24).padStart(2, '0') + ':00', b = String((h.getHours() + 1) % 24).padStart(2, '0') + ':00'; await app.poner('rutinas', { activo: true, desayuno: b, siesta: '15:00', piyama: a }); })(); 0`);

@@ -1,4 +1,12 @@
 {
+  "4.9.1": {
+    "titulo": "Ventana, spa y foquitos",
+    "cambios": [
+      "Si quitas todas las ventanas de la casita, puedes volver a poner una gratis desde la tienda.",
+      "La ventana del spa ya se mueve y se cambia como las demás.",
+      "Las luces de navidad brillan de noche, se apagan de día o con el botón de apagar, y alumbran el cuarto."
+    ]
+  },
   "4.9.0": {
     "titulo": "Casita más ligera",
     "cambios": [
