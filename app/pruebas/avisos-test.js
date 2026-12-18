@@ -1,6 +1,6 @@
 // node pruebas/avisos-test.js — mensajes por título de ventana, calendario iCal y ordenar Descargas (sin Windows)
 const fs = require('fs'), os = require('os'), path = require('path');
-const { leerTitulo, crearAvisos } = require('../src/avisos');
+const { leerTitulo, crearAvisos, formaDeTitulo } = require('../src/avisos');
 const cal = require('../src/calendario');
 const ord = require('../src/ordenar');
 let fallas = 0; const ok = (c, m, x = '') => { console.log(c ? 'OK  ' : 'FALLA', m, c ? '' : x); if (!c) fallas++; };
@@ -83,5 +83,6 @@ const J = JSON.stringify;
   const total = fs.readdirSync(dir).length;
   ok(total === 12, 'no se perdió ni un archivo', String(total));
   fs.rmSync(dir, { recursive: true }); try { fs.rmSync(deshacer + '.usado'); } catch {}
-  console.log('RESUMEN', fallas ? fallas + ' FALLAS' : 'TODO BIEN');
+  { const f = formaDeTitulo('• #general | Servidor de Ana (3) - Discord'); ok(!/general|Ana|3/.test(f) && /0/.test(f), 'formaDeTitulo no guarda nombres ni números', f); }
+console.log('RESUMEN', fallas ? fallas + ' FALLAS' : 'TODO BIEN');
 })();

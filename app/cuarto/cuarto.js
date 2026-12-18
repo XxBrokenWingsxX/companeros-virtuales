@@ -8,7 +8,7 @@ import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo, vestir, miniatura } from '../panel/miniaturas.js';
 import { nombreRopa, ropaDe, HUECOS } from '../renderer/ropa-nombres.js';
 import { PREMIOS, nivelDe } from '../renderer/vida.js';
-import { ponerCuadro } from '../renderer/escena3d.js';
+import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 
@@ -388,7 +388,7 @@ function animarSprite(o, t) {
   o.g.rotation.set(0, Math.atan2(camara.position.x - o.g.position.x, camara.position.z - o.g.position.z), 0);
   o.g.scale.set(o.base * o.dir, o.base, o.base);
   o.g.position.y = o.pos.y + (o.moviendo && !o.dormida && !hj?.caminar ? Math.abs(Math.sin(t / 110 + o.fase)) * 0.14 : 0);
-  if (hj) ponerCuadro({ sp: o.sprite, state: o.dormida ? 'sleep' : o.moviendo ? 'walk' : 'idle', walkPhase: t * 0.006, t: t / 1000, world: { ajustes: estado } }, o);
+  if (hj) { const q = { sp: o.sprite, state: o.dormida ? 'sleep' : o.moviendo ? 'walk' : 'idle', walkPhase: t * 0.006, t: t / 1000, world: { ajustes: estado } }; ponerCuadro(q, o); balancearBrazos(q, o); }
 }
 function quitarMascota(id) {
   const o = mascotas.get(id);

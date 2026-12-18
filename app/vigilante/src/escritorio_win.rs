@@ -10,6 +10,7 @@ use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::System::Diagnostics::Debug::ReadProcessMemory;
 use windows::Win32::System::Memory::{VirtualAllocEx, VirtualFreeEx, MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_VM_OPERATION, PROCESS_VM_READ, PROCESS_VM_WRITE};
+use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, FindWindowW, GetWindowThreadProcessId, IsWindowVisible, SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_NORMAL,
 };
@@ -21,6 +22,7 @@ const MAX_ICONOS: i32 = 120;
 pub fn atender(pide: &str, _args: &Value) -> Result<Value, String> {
     match pide {
         "escritorio.iconos" => Ok(json!({ "iconos": iconos().unwrap_or_default() })),
+        "escritorio.captura" => Ok(json!({ "captura": tecla_de_captura() })),
         _ => Err(format!("orden desconocida: {pide}")),
     }
 }
@@ -79,4 +81,11 @@ pub fn iconos() -> Result<Vec<Value>, String> {
         let _ = CloseHandle(proc);
         Ok(out)
     }
+}
+
+/// ¿Están apretadas ahora las teclas de captura de pantalla (ImprPant o Win+Mayús+S)?
+/// Solo mira ESAS teclas (nunca qué se escribe). JS detecta el flanco para posar justo al apretarlas.
+pub fn tecla_de_captura() -> bool {
+    let abajo = |vk: i32| unsafe { (GetAsyncKeyState(vk) as u16) & 0x8000 != 0 };
+    abajo(0x2C) || ((abajo(0x5B) || abajo(0x5C)) && abajo(0x10) && abajo(0x53))
 }
