@@ -93,8 +93,11 @@ const vidaMod = crearVida(world);
 world.ganar = vidaMod.ganar; world.carino = vidaMod.carino; world.nivel = vidaMod.info;
 world.__vida = vidaMod;
 
+// "Dibujo 3D más liviano": en pantallas muy escaladas (150 %, 200 %) las capas de dibujo no pasan de 1.5x
+let dprUsado = 0;
+const dprEfectivo = () => { const d = window.devicePixelRatio || 1; return world.ajustes?.sistema?.ahorroCanvas !== false ? Math.min(d, 1.5) : d; };
 function resize() {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = dprUsado = world.dpr = dprEfectivo();
   world.W = window.innerWidth; world.H = window.innerHeight;
   world.ground = world.H - 4;
   for (const c of [shadowCanvas, fxCanvas]) { c.width = world.W * dpr; c.height = world.H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); }
@@ -774,7 +777,8 @@ function cuadro(now) {
   juguetes.dibujarFondo(sctx);
   for (const p of world.pets) if (!p.oculto && !p.recorte) drawShadow(p);
 
-  if (escena3d) { escena3d.sync(world.pets, total); escena3d.render(); }
+  if (dprEfectivo() !== dprUsado) resize();   // se prendió o apagó "Dibujo 3D más liviano"
+  if (escena3d) { escena3d.saltar = world.ajustes?.sistema?.saltarCuadros !== false; escena3d.sync(world.pets, total); escena3d.render(); }
 
   // las arrastradas van encima de todo
   const order = world.pets.filter((p) => !p.oculto).sort((a, b) => (a.dragged ? 1 : 0) - (b.dragged ? 1 : 0));

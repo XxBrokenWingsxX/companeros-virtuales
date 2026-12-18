@@ -284,7 +284,7 @@ export function crearExtras(world) {
     x0 = Math.max(0, x0 - pad); x1 = Math.min(world.W, x1 + pad);
     if (x1 - x0 < 420) { const m = (x0 + x1) / 2; x0 = Math.max(0, m - 210); x1 = Math.min(world.W, x0 + 420); }
     y0 = Math.max(0, y0); const y1 = world.H;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = world.dpr || window.devicePixelRatio || 1;   // la misma escala de los lienzos
     const W = Math.round((x1 - x0) * dpr), H = Math.round((y1 - y0) * dpr);
     const marco = Math.round(18 * dpr), pie = Math.round(46 * dpr);
     const cv = document.createElement('canvas'); cv.width = W + marco * 2; cv.height = H + marco + pie;

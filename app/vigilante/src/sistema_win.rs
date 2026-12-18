@@ -216,6 +216,12 @@ fn vigilar_posiciones() {
     let mut ultima = String::from("\u{0}");
     let mut ultima_dep = String::new();
     loop {
+        let ritmo = crate::ordenes::RITMO_POSICIONES_MS.load(std::sync::atomic::Ordering::Relaxed);
+        if ritmo == 0 {   // pausado: nadie usa las posiciones; al volver se reemite la lista
+            ultima = String::from("\u{0}");
+            std::thread::sleep(Duration::from_millis(500));
+            continue;
+        }
         let mut ctx = CtxPos { lista: Vec::new(), propio };
         unsafe { let _ = EnumWindows(Some(por_posicion), LPARAM(&mut ctx as *mut CtxPos as isize)); }
         if depurar {
@@ -225,7 +231,7 @@ fn vigilar_posiciones() {
         }
         let linea = linea_posiciones(&bordes_visibles(&ctx.lista, MIN_ANCHO));
         if linea != ultima { emitir(&linea); ultima = linea; }
-        std::thread::sleep(Duration::from_millis(300));
+        std::thread::sleep(Duration::from_millis(ritmo));
     }
 }
 
