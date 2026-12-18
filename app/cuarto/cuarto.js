@@ -804,7 +804,7 @@ function pintarGalletas() {
   s.append(hoy);
 }
 setInterval(() => {
-  if (!estado || visita) return;
+  if (!estado || visita || document.hidden) return;
   const c = $('#cuenta-chamba'); if (c && estado.eco.chamba) c.textContent = mmss(estado.eco.chamba.fin - Date.now());
   const h = $('#cuenta-horno'); if (h && estado.eco.horno) { h.textContent = mmss(estado.eco.horno.fin - Date.now()); if (Date.now() >= estado.eco.horno.fin) pintarGalletas(); }
 }, 1000);
@@ -1249,5 +1249,5 @@ function actualizar(d) {
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());
 tamanio();
-cargarVisitas(); setInterval(cargarVisitas, 30000);
+cargarVisitas(); setInterval(() => { if (!document.hidden) cargarVisitas(); }, 30000);
 setInterval(async () => { if (!document.hidden && !arrastre) actualizar(await app.cuarto.inicio()); }, 60000);
