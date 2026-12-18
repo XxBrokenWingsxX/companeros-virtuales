@@ -20,7 +20,7 @@ const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { crearBuzon } = require('./src/buzon');
 const { vigia, pedirNativo } = require('./src/powershell');
-const { crearAvisos } = require('./src/avisos');
+const { crearAvisos, formaDeTitulo } = require('./src/avisos');
 const { crearCartitas, leer: leerCartitas, recibir: recibirCartitas, MAX_CARTAS } = require('./src/cartitas');
 const { crearCalendario } = require('./src/calendario');
 const ordenar = require('./src/ordenar');
@@ -682,7 +682,11 @@ function revisarRecordatorios() {
 // ---------- avisos (2.0): mensajes, calendario y Descargas ----------
 // Mensajes: solo "te escribieron en WhatsApp". Nunca quién ni qué; solo se mira el contador del título.
 const avisosMensajes = crearAvisos();
+const formasDiscord = new Set();
 function mensajesNuevos(titulos) {
+  for (const t of Array.isArray(titulos) ? titulos : []) {   // Discord: anota la forma de su título (sin nombres) para aprender cómo avisa; una vez por forma
+    if (/discord/i.test(t)) { const f = formaDeTitulo(t); if (!formasDiscord.has(f) && formasDiscord.size < 12) { formasDiscord.add(f); log('discord: forma del título →', f); } }
+  }
   const apps = avisosMensajes.ver(Array.isArray(titulos) ? titulos.map(String) : []);
   if (!apps.length || !A().avisos.mensajes) return;
   if (ocupado() || escondidos || !ventanaVisible()) return;   // jugando o en "no molestar": nada (ya lo verá en la app)
@@ -720,8 +724,14 @@ function vigilarCapturas() {
   const det = capturas.crearDetector(alCapturar);
   // Electron 45: el portapapeles del proceso principal es asíncrono (has() contesta con una promesa)
   const id = setInterval(async () => { if (A().escritorio?.posar) { try { det.portapapeles((await clipboard.has('image/png')) ? ['image/png'] : []); } catch (e) { log('captura: no pude mirar el portapapeles', e.message); } } }, 1500);
+  // al apretar ImprPant / Win+Mayús+S (solo esas teclas, nunca lo que se escribe): posan al instante. Apagable: escritorio.posarTecla
+  let fallosTecla = 0;
+  const idTecla = setInterval(async () => {
+    if (fallosTecla >= 3 || !A().escritorio?.posar || A().escritorio?.posarTecla === false) return;
+    try { det.tecla((await pedirNativo('escritorio.captura', {}, 1000))?.captura); fallosTecla = 0; } catch { fallosTecla++; }
+  }, 250);
   const stop = capturas.vigilarCarpeta(path.join(app.getPath('pictures'), 'Screenshots'), () => det.archivo());
-  return () => { clearInterval(id); stop(); };
+  return () => { clearInterval(id); clearInterval(idTecla); stop(); };
 }
 
 function recordar(r) {

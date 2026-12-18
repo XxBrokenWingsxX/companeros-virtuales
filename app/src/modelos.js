@@ -22,7 +22,11 @@ function limpiarHoja(h, d) {
     if (l.length) anim[k] = l;
   }
   if (!anim.quieto) anim.quieto = [0];
-  return { cw: Math.round(+h.cw), ch: Math.round(+h.ch), n, fps: Math.min(30, Math.max(1, +h.fps || 9)), anim };
+  const caja = (b) => { const v = [b?.x, b?.y, b?.w, b?.h].map(Number); return v.every((q) => Number.isFinite(q)) && v[0] >= 0 && v[1] >= 0 && v[2] >= 0.03 && v[3] >= 0.03 && v[0] + v[2] <= 1 && v[1] + v[3] <= 1 ? { x: v[0], y: v[1], w: v[2], h: v[3] } : null; };
+  // brazos con balanceo: cajas hechas a mano (fracciones del cuadro, y desde arriba) de cada brazo; sin cajas válidas, no hay balanceo
+  const izq = caja(h.brazos?.izq), der = caja(h.brazos?.der);
+  const brazos = izq && der ? { izq, der, giro: Math.min(0.8, Math.max(0.05, +h.brazos.giro || 0.35)) } : undefined;
+  return { cw: Math.round(+h.cw), ch: Math.round(+h.ch), n, fps: Math.min(30, Math.max(1, +h.fps || 9)), anim, ...(brazos ? { brazos } : {}) };
 }
 
 function normalizar(m, base = {}) {

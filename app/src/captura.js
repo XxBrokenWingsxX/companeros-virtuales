@@ -9,7 +9,7 @@ const ENFRIAR = 8000;
 const hayImagen = (formatos) => (formatos || []).some((f) => /^image\//i.test(f));
 
 function crearDetector(alCapturar, { ahora = Date.now, enfriar = ENFRIAR } = {}) {
-  let habia = null, ultima = 0;
+  let habia = null, ultima = 0, teclaAntes = false;
   const disparar = (origen) => { const t = ahora(); if (t - ultima < enfriar) return false; ultima = t; alCapturar(origen); return true; };
   return {
     // llamar cada ~1.5 s con clipboard.availableFormats()
@@ -18,6 +18,8 @@ function crearDetector(alCapturar, { ahora = Date.now, enfriar = ENFRIAR } = {})
       if (antes === null) return false;   // la primera lectura solo fija el punto de partida (no era una captura nueva)
       return hay && !antes ? disparar('portapapeles') : false;
     },
+    // llamar cada ~250 ms con "¿están apretadas las teclas de captura?" (vigilante nativo); posa en el instante de apretarlas
+    tecla(apretada) { const antes = teclaAntes; teclaAntes = !!apretada; return apretada && !antes ? disparar('tecla') : false; },
     archivo() { return disparar('archivo'); },
   };
 }

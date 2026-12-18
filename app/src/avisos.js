@@ -38,4 +38,7 @@ function crearAvisos({ calma = 120000, ahora = Date.now } = {}) {
   };
 }
 
-module.exports = { leerTitulo, crearAvisos, APPS };
+// Solo la "forma" de un título de Discord (letras→a, números→0), para anotar en el log cómo avisa Discord de verdad sin guardar canales ni nombres.
+const formaDeTitulo = (t) => String(t || '').replace(/\p{L}+/gu, 'a').replace(/\d+/g, '0').slice(0, 40);
+
+module.exports = { formaDeTitulo, leerTitulo, crearAvisos, APPS };

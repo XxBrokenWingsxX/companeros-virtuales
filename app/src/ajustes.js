@@ -48,8 +48,8 @@ function ajustesIniciales() {
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00', porHora: true },
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
     casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true, galletasAuto: true, herramientas: true, estaciones: true, recetas: true, logros: true, sinEncimar: true },
-    escritorio: { guardian: true, iconos: true, posar: true },
-    sprites: { parpadeo: true },
+    escritorio: { guardian: true, iconos: true, posar: true, posarTecla: true },
+    sprites: { parpadeo: true, brazos: true },
     notas: [],
   };
 }
