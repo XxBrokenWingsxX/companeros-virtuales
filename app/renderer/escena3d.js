@@ -143,6 +143,7 @@ export class Escena3D {
   resize(W, H, dpr) {
     this.renderer.setPixelRatio(this.baja ? Math.min(dpr, 1) : dpr);
     this.renderer.setSize(W, H, false);
+    this.ultimaHuella = null;   // al cambiar el tamaño el lienzo se borra: hay que pintar
     Object.assign(this.camera, { left: 0, right: W, top: 0, bottom: -H });
     this.camera.updateProjectionMatrix();
   }
@@ -355,12 +356,38 @@ export class Escena3D {
     });
   }
 
+  // Huella barata de lo que se vería: matrices de todo lo visible y lo que cambia de los materiales (cuadro de hoja, color, opacidad).
+  // Si es igual a la del cuadro anterior no hace falta volver a pintar: el lienzo conserva lo último que se dibujó.
+  huella() {
+    this.scene.updateMatrixWorld();
+    let h = 17;
+    this.scene.traverseVisible((o) => {
+      const e = o.matrixWorld.elements;
+      for (let i = 0; i < 16; i++) h = (Math.imul(h, 31) + Math.round(e[i] * 64)) | 0;
+      if (!o.isMesh) return;
+      const mi = o.morphTargetInfluences;
+      if (mi) for (let i = 0; i < mi.length; i++) h = (Math.imul(h, 31) + Math.round(mi[i] * 256)) | 0;
+      for (const m of [].concat(o.material || [])) {
+        h = (Math.imul(h, 31) + (m.color ? m.color.getHex() : 0) + (m.emissive ? m.emissive.getHex() : 0) + Math.round((m.opacity ?? 1) * 255) + (m.map ? Math.round((m.map.offset.x + m.map.offset.y * 3) * 4096) : 0)) | 0;
+      }
+    });
+    return h;
+  }
+
   // Un compa "detrás" de una ventana se recorta con un plano: se pinta aparte, solo él, con el plano puesto.
   render() {
     const r = this.renderer;
     const cortados = [];
     for (const o of this.objs.values()) if (o.rec && o.outer.visible) cortados.push(o);
-    if (!cortados.length) { r.render(this.scene, this.camera); return; }
+    if (!cortados.length) {
+      if (this.saltar) {
+        const h = this.huella();
+        if (h === this.ultimaHuella && this.huellaTam === r.domElement.width) { this.saltados = (this.saltados || 0) + 1; return; }
+        this.ultimaHuella = h; this.huellaTam = r.domElement.width;
+      } else this.ultimaHuella = null;
+      r.render(this.scene, this.camera); return;
+    }
+    this.ultimaHuella = null;
     for (const o of cortados) o.outer.visible = false;
     r.render(this.scene, this.camera);
     const todos = [...this.objs.values()].filter((o) => o.outer.visible);

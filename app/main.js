@@ -300,6 +300,7 @@ function recrearVentana() {
   crearVentana();
 }
 function aplicarVisibilidad() {
+  aplicarRitmoPosiciones();
   setTimeout(avisarCuarto, 0);
   if (!win || win.isDestroyed()) return;
   const dnd = noMolestar();
@@ -541,6 +542,7 @@ function ventanasHabitat(lista, forzar = false) {
 }
 function iniciarHabitat() {
   const paraVentanas = vigia('posiciones', (d) => { if (habitat.activa(A(), 'ventanas')) ventanasHabitat(d.lista); });
+  aplicarRitmoPosiciones(true);
   // uso de la compu: cada 20 s se mira cuánto llevas sin parar
   const id = setInterval(() => {
     usoPC.cadaMin = Math.max(15, Number(habitat.habitat(A()).descansoCada) || 60);
@@ -550,7 +552,7 @@ function iniciarHabitat() {
     habitatSend({ tipo: 'uso', ...r });
   }, 20000);
   // el Rust solo avisa cuando algo cambia: de vez en cuando se repite la última lista para que nadie se quede en una ventana vieja
-  const idV = setInterval(() => { if (ultimaCruda && habitat.activa(A(), 'ventanas')) ventanasHabitat(ultimaCruda, true); }, 6000);
+  const idV = setInterval(() => { aplicarRitmoPosiciones(true); if (ultimaCruda && habitat.activa(A(), 'ventanas')) ventanasHabitat(ultimaCruda, true); }, 6000);
   // si la compu se acaba de prender (o abrió la app al iniciar sesión, o despertó de suspender), los compas saludan
   const saludoPC = () => { if (habitat.activa(A(), 'hora')) setTimeout(() => habitatSend({ tipo: 'encendido' }), 2500); };
   if (require('os').uptime() < 300 || OCULTO_AL_INICIAR) saludoPC();
@@ -568,7 +570,15 @@ function presentarHabitat() {
     log('habitat: presentación');
   }, 9000);
 }
+let ritmoPosEnviado = null;
+function aplicarRitmoPosiciones(reenviar = false) {
+  const ms = habitat.ritmoPosiciones(A(), escondidos);
+  if (ms === ritmoPosEnviado && !reenviar) return;
+  ritmoPosEnviado = ms;
+  pedirNativo('posiciones.ritmo', { ms }, 3000).catch(() => { ritmoPosEnviado = null; });   // si el vigilante es viejo o aún no arranca, se reintenta
+}
 function alCambiarHabitat() {
+  aplicarRitmoPosiciones();
   if (!habitat.activa(A(), 'ventanas')) { ultimasVentanas = ''; habitatSend({ tipo: 'ventanas', lista: [] }); }
 }
 
@@ -974,7 +984,7 @@ function registrarIPC() {
     if (ruta.startsWith('noMolestar')) aplicarVisibilidad();
     if (ruta === 'general.reaccionarMedios') send('media', valor && ultimoMedio ? ultimoMedio : { status: 'None' });
     if (ruta.startsWith('avisos.calendario')) calendario.refrescar(true).then(() => aPanel('calendario', calendario.estado()));
-    if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora') alCambiarHabitat();
+    if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora' || ruta === 'sistema.ahorroVigilante') alCambiarHabitat();
     if (ruta === 'sistema.tostadora') recargarPorTostadora();
     if (ruta === 'mascotas' || ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }

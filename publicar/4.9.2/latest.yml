@@ -1,0 +1,8 @@
+version: 4.9.2
+files:
+  - url: CompanerosVirtuales-Setup-4.9.2.exe
+    sha512: uFr1k9P+G0gmHO90vcU3stm7+SPKVq/giQu9xB6p0/t6vsSK94A7O3irMjsuLmTMiONjL4v99WGohoOdqD9nLA==
+    size: 117365504
+path: CompanerosVirtuales-Setup-4.9.2.exe
+sha512: uFr1k9P+G0gmHO90vcU3stm7+SPKVq/giQu9xB6p0/t6vsSK94A7O3irMjsuLmTMiONjL4v99WGohoOdqD9nLA==
+releaseDate: '2026-12-18T09:13:07.135Z'

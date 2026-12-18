@@ -90,4 +90,14 @@ ok('ajustes: ajustes.js trae la sección nueva y mezcla con guardados viejos', (
   assert.ok(h.activo && h.cuerpo && h.bateriaRed && h.hora && h.descansos && h.ventanas && h.apps && h.callarReuniones);
   assert.strictEqual(h.descansoCada, 60); assert.strictEqual(h.charla, 'normal');
 });
+ok('ritmoPosiciones: 300 activo, 0 si escondidos o ventanas apagadas, 300 con el ahorro apagado', () => {
+  const { ritmoPosiciones } = require('../src/habitat');
+  const a = { habitat: { activo: true }, sistema: {} };
+  assert.strictEqual(ritmoPosiciones(a), 300);
+  assert.strictEqual(ritmoPosiciones(a, true), 0);
+  assert.strictEqual(ritmoPosiciones({ habitat: { ventanas: false }, sistema: {} }), 0);
+  assert.strictEqual(ritmoPosiciones({ habitat: {}, sistema: { tostadora: true } }), 0);
+  assert.strictEqual(ritmoPosiciones({ habitat: { ventanas: false }, sistema: { ahorroVigilante: false } }), 300);
+  assert.strictEqual(ritmoPosiciones({ sistema: { ahorroVigilante: false } }, true), 300);
+});
 console.log(`${n} pruebas pasaron`);
