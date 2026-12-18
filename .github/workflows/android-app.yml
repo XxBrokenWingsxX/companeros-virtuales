@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/project-thread-l65u6m']
-    paths: ['android-app/**', 'app/cuarto/**', 'app/src/casa.js', 'app/renderer/**', 'app/panel/miniaturas.js', 'app/assets/**', '.github/workflows/android-app.yml']
+    paths: ['android-app/**', 'app/cuarto/**', 'app/src/casa.js', 'app/src/visitas.js', 'app/src/cartitas.js', 'app/src/ajustes.js', 'app/src/novedades.js', 'app/novedades.json', 'app/renderer/**', 'app/panel/miniaturas.js', 'app/assets/**', '.github/workflows/android-app.yml']
 permissions:
   contents: write
 jobs:

@@ -1248,6 +1248,30 @@
       "fondo": 3,
       "cat": "jardin",
       "nueva": 470
+    },
+    "tocador": {
+      "nombre": "Tocador",
+      "emoji": "🪞",
+      "precio": 60,
+      "ancho": 1.4,
+      "fondo": 0.8,
+      "cat": "deco"
+    },
+    "caballete": {
+      "nombre": "Caballete de pintura",
+      "emoji": "🎨",
+      "precio": 45,
+      "ancho": 1,
+      "fondo": 1,
+      "cat": "deco"
+    },
+    "florero": {
+      "nombre": "Florero de flores",
+      "emoji": "💐",
+      "precio": 25,
+      "ancho": 0.6,
+      "fondo": 0.6,
+      "cat": "deco"
     }
   },
   "cultivos": {

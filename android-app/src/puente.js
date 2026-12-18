@@ -3,6 +3,9 @@
 import { crearCasa, cambiosCompa } from '../../app/src/casa.js';
 import { HUECOS } from '../../app/renderer/ropa-nombres.js';
 import { crearCliente } from './red-cliente.js';
+import { sanear as sanearCasa } from '../../app/src/visitas.js';
+import { crearSonidos } from '../../app/renderer/sonidos.js';
+import { elegir as elegirCartita } from '../../app/src/cartitas.js';
 import { entradas, sinVer } from '../../app/src/novedades.js';
 import NOVEDADES from '../../app/novedades.json';
 
@@ -16,7 +19,7 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', compas: ['capi', 'tibu', 'zana'] };
+const MOVIL = { ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', sonidos: true, tiernos: true, volumen: 60, girar: true, visitas: true, cartitas: true, compas: ['capi', 'tibu', 'zana'] };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
@@ -76,10 +79,30 @@ window.app = {
     mimar: async (...a) => conCasa((id) => casa.mimar(String(id)))(...a),
     alCambiar: (cb) => oyentes.push(cb),
   },
-  visitas: { lista: async () => [], pedir: async () => ({ error: 'Las visitas aún no están en Android' }) },
+  visitas: { lista: async () => (MOVIL.visitas === false ? [] : red.emparejados().map((e) => ({ id: e.id, nombre: e.nombre, conectada: true }))), pedir: (id) => visitarPC(String(id)) },
   loadModel: async (cual) => new Uint8Array(await (await fetch(cual === 'nuevo' ? '../assets/capi-nuevo.glb' : '../assets/capi.glb')).arrayBuffer()),
   accion: () => {},
 };
+// ---------- sonidos tiernos (los mismos soniditos y voces de Windows; WebAudio, sin archivos). Apagable: MOVIL.sonidos ----------
+const mundoSonido = { get general() { return { sonidos: MOVIL.sonidos !== false, sonidosTiernos: MOVIL.tiernos !== false, balbuceo: MOVIL.sonidos !== false, volumen: MOVIL.volumen ?? 60, balbuceoVol: 60 }; }, dnd: false, protector: false };
+const sonar = crearSonidos(mundoSonido);
+const SUENA = { comprar: 'campana', vender: 'pop', luz: 'pop', poner: 'pop', guardar: 'pop', sembrar: 'pop', regar: 'pop', cosechar: 'gana', hornear: 'campana', cobrarHorno: 'llega', banar: 'wii', chamba: 'llega', desbloquear: 'gana', estilo: 'pop', ventana: 'pop', puerta: 'pop', compa: 'pop', galleta: 'nam', mimar: 'wii', mover: 'pop' };
+const HABLA = { galleta: '¡ñam ñam, gracias!', mimar: '¡mimitos, qué rico!', cosechar: '¡qué bonito huerto!' };
+for (const [k, f] of Object.entries(window.app.cuarto)) {
+  if (!SUENA[k] || typeof f !== 'function') continue;
+  window.app.cuarto[k] = async (...a) => {
+    const r = await f(...a);
+    try {
+      if (r?.error) sonar('error');
+      else if (k !== 'mover' || a[1]?.contar) {   // arrastrar un mueble solo suena al soltarlo en su lugar
+        sonar(SUENA[k]);
+        const m = HABLA[k] && mascotas().find((x) => x.id === String(a[0]));
+        if (m) sonar.habla({ kind: m.kind, cfg: { nombre: m.nombre } }, HABLA[k]);
+      }
+    } catch {}
+    return r;
+  };
+}
 // ganar el día de hoy (misiones, regalo diario), igual que Windows al abrir
 try { casa.nuevoDia(); guardar(); } catch {}
 
@@ -126,6 +149,16 @@ function menuAjustes() {
 <div id="aj-pc-lista"></div>
 <label><span>Escribir la IP a mano<small>Por si tu router no deja encontrarla (ej. 192.168.1.20)</small></span><input type="text" id="aj-pc-ip" placeholder="192.168.1.20:47821" style="width:140px;height:34px"></label>
 <div class="fila"><button id="aj-pc-ipbtn">Emparejar con esa IP</button></div>
+<h2 style="margin-top:14px">🔔 Sonidos</h2>
+<label><span>Sonidos y balbuceos<small>Soniditos al comprar, cosechar, dar galletas y mimar.</small></span><input type="checkbox" id="aj-son"></label>
+<label><span>Voces tiernas<small>Más agudas y dulces.</small></span><input type="checkbox" id="aj-tierno"></label>
+<label><span>Volumen</span><input type="range" min="10" max="100" step="10" id="aj-vol" style="width:140px;height:34px"></label>
+<div class="fila"><button id="aj-son-prueba">▶️ Probar</button></div>
+<h2 style="margin-top:14px">🎥 Cámara</h2>
+<label><span>Girar la vista<small>Con dos dedos (como una perilla) o con los botones ⟲ ⟳ de abajo a la izquierda.</small></span><input type="checkbox" id="aj-giro"></label>
+<h2 style="margin-top:14px">🏠 Visitas y cartitas</h2>
+<label><span>Visitar la casita de mi PC<small>Aparece en la pestaña de visitas cuando estás emparejada. Solo se mira.</small></span><input type="checkbox" id="aj-vis"></label>
+<label><span>Recibir cartitas<small>Una sorpresa al día. Se piden a tu PC emparejada cuando hay Wi-Fi de casa.</small></span><input type="checkbox" id="aj-cartas"></label>
 <h2 style="margin-top:14px">🔋 Batería y versión</h2>
 <label><span>Modo ahorro<small>Baja la calidad (sin suavizado, resolución normal) para gastar menos batería.</small></span><select id="aj-ahorro"><option value="auto">Automático (batería baja)</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
 <label><span>Avisarme de versiones nuevas<small>Revisa en internet al abrir (máximo cada 6 horas) y te deja bajar el APK nuevo.</small></span><input type="checkbox" id="aj-upd"></label>
@@ -158,6 +191,7 @@ function menuAjustes() {
   hoja.querySelector('#aj-vernov').onclick = () => verNovedades(entradas(NOV, VERSION));
   burbujaUI(hoja);
   pcUI(hoja);
+  extrasUI(hoja);
   const pr = hoja.querySelector('#aj-prueba'), bt = hoja.querySelector('#aj-prueba-bt');
   const verPrueba = () => { bt.style.display = pr.checked ? 'flex' : 'none'; };
   pr.checked = !!PRUEBAS.activo; verPrueba();
@@ -209,28 +243,30 @@ if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
 // ---------- cámara táctil: un dedo en el piso vacío mueve la vista, dos dedos acercan/alejan, doble toque reinicia ----------
 (() => {
   let cam = null, pedir = () => {}, arrastrando = () => false, lienzo = null;
-  const vista = { zoom: 1, x: 0, z: 0 };
+  const vista = { zoom: 1, x: 0, z: 0, giro: 0 };
   const P0 = [6.5, 7.2, 10.5], T0 = [-0.3, 1, -0.6];
   const lim = (v, a, b) => Math.max(a, Math.min(b, v));
   function aplicar() {
     if (!cam) return;
     const V = cam.position.constructor, asp = cam.aspect || 1;
-    const dir = new V(P0[0] - T0[0], P0[1] - T0[1], P0[2] - T0[2]);
+    const dir = new V(P0[0] - T0[0], P0[1] - T0[1], P0[2] - T0[2]).applyAxisAngle(new V(0, 1, 0), MOVIL.girar === false ? 0 : vista.giro);
     const hondo = window.cvHondo || 0;                          // el jardín es más profundo (lo pone cuarto.js)
     const ajuste = lim(1.25 / asp, 1, 2) * vista.zoom * (1 + hondo * 0.09);   // en vertical se aleja para que quepa todo el cuarto
     const t = new V(T0[0] + vista.x, T0[1], T0[2] + hondo / 2 + vista.z);
     cam.position.copy(t).addScaledVector(dir, ajuste); cam.lookAt(t);
     cam.fov = asp < 1.5 ? Math.min(46, 34 * 1.5 / asp) : 34;
   }
+  const girarPor = (d) => { vista.giro = lim(vista.giro + d, -0.9, 0.8); aplicar(); cam.updateProjectionMatrix(); pedir(); };   // más allá se vería la casa por detrás de las paredes
+  window.cvGiro = girarPor;
   window.cvCamaraListo = (o) => { cam = o.camara; pedir = o.pedir; arrastrando = o.arrastrando; lienzo = o.lienzo; enganchar(); aplicar(); };
   window.cvCamaraAjustar = aplicar;
   function enganchar() {
-    const dedos = new Map(); let d0 = 0, z0 = 1, ultimo = 0;
+    const dedos = new Map(); let d0 = 0, z0 = 1, a0 = 0, g0 = 0, ultimo = 0;
     lienzo.addEventListener('pointerdown', (e) => {
       if (arrastrando()) return;
       dedos.set(e.pointerId, [e.clientX, e.clientY]);
-      if (dedos.size === 2) { const [a, b] = [...dedos.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = vista.zoom; }
-      const t = Date.now(); if (dedos.size === 1 && t - ultimo < 320) { vista.zoom = 1; vista.x = 0; vista.z = 0; aplicar(); cam.updateProjectionMatrix(); pedir(); } ultimo = t;
+      if (dedos.size === 2) { const [a, b] = [...dedos.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = vista.zoom; a0 = Math.atan2(b[1] - a[1], b[0] - a[0]); g0 = vista.giro; }
+      const t = Date.now(); if (dedos.size === 1 && t - ultimo < 320) { vista.zoom = 1; vista.x = 0; vista.z = 0; vista.giro = 0; aplicar(); cam.updateProjectionMatrix(); pedir(); } ultimo = t;
     });
     lienzo.addEventListener('pointermove', (e) => {
       if (!dedos.has(e.pointerId) || arrastrando()) return;
@@ -238,11 +274,14 @@ if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
       if (dedos.size === 2) {
         const [a, b] = [...dedos.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (d0 > 10) vista.zoom = lim(z0 * d0 / d, 0.45, 1.5);
+        if (MOVIL.girar !== false) { let da = Math.atan2(b[1] - a[1], b[0] - a[0]) - a0; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) > 0.05) vista.giro = lim(g0 + da, -0.9, 0.8); }   // girar los dedos gira la casita
       } else if (dedos.size === 1) {
         const dist = cam.position.distanceTo(new cam.position.constructor(T0[0] + vista.x, T0[1], T0[2] + vista.z));
         const k = 2 * dist * Math.tan(cam.fov * Math.PI / 360) / lienzo.clientHeight;      // metros por píxel
         const dx = (e.clientX - px) * k, dy = (e.clientY - py) * k;
-        const f = [-0.52, -0.85], r = [0.85, -0.52];           // hacia el fondo y hacia la derecha, sobre el piso
+        const gi = MOVIL.girar === false ? 0 : vista.giro, cg = Math.cos(gi), sg = Math.sin(gi);
+        const gira = ([x, z]) => [x * cg + z * sg, -x * sg + z * cg];   // la misma rotación que lleva la cámara
+        const f = gira([-0.52, -0.85]), r = gira([0.85, -0.52]);   // hacia el fondo y hacia la derecha, sobre el piso
         vista.x = lim(vista.x - r[0] * dx + f[0] * dy * 2, -6, 6);
         vista.z = lim(vista.z - r[1] * dx + f[1] * dy * 2, -5, 5);
       }
@@ -303,7 +342,7 @@ function avisoActualizacion() {
 setTimeout(() => { const ult = +localStorage.getItem('cv.updRevisado') || 0; if (MOVIL.avisarActualizacion && Date.now() - ult > 6 * 3600e3) buscarActualizacion(false); }, 4000);
 
 // ---------- ventanita "¿Qué hay de nuevo?" (una vez tras actualizar) ----------
-const NOV = JSON.parse(NOVEDADES), VERSION = entradas(NOV, '999')[0].version;
+const NOV = JSON.parse(NOVEDADES), VERSION = entradas(NOV, '999.0.0')[0].version;
 function verNovedades(l) {
   const el = (tag, texto, estilo = '') => { const e = document.createElement(tag); e.textContent = texto; e.style.cssText = estilo; return e; };
   const fondo = el('div', '', 'position:fixed;inset:0;z-index:40;background:rgba(58,46,57,.45);display:grid;place-items:center');
@@ -412,3 +451,83 @@ function pcUI(hoja) {
     red.olvidar(red.emparejados()[0].id); e.target.dataset.seguro = ''; e.target.textContent = 'Olvidar PC'; pinta();
   };
 }
+
+// ---------- visitar la casita de la PC (solo mirar; protocolo casa-pide / casa-datos de app/src/visitas.js) ----------
+async function visitarPC(id) {
+  const eq = red.emparejados().find((e) => e.id === id);
+  if (!eq) return { error: 'Esa PC ya no está emparejada.' };
+  let c = null;
+  try {
+    let listo = null;
+    const datos = new Promise((ok) => { listo = ok; });
+    c = await red.conectar(eq, { alMensaje: (m) => { if (m.t === 'casa-datos') listo(m); } });
+    await c.enviar({ t: 'casa-pide', sabe: 480 });   // = SABE de app/src/sincronizar.js
+    const m = await Promise.race([datos, new Promise((ok) => setTimeout(() => ok(null), 8000))]);
+    if (!m) return { error: 'Nadie abrió la puerta. ¿La PC tiene la app abierta?' };
+    if (m.error) return { error: m.error === 'ritmo' ? 'Acabas de visitar esa casa, espera unos segundos.' : 'Esa compu no pudo abrirte la puerta ahorita.' };
+    const vista = sanearCasa(m.casa);   // todo lo que llega de la red se vuelve a limpiar aquí
+    if (!vista) return { error: 'La casa llegó rara y no pude mostrarla.' };
+    try { casa.evento('visita-hecha'); guardar(); } catch {}
+    return { ok: true, casa: vista };
+  } catch (e) { return { error: 'No pude llegar a la PC (' + (e.message || e) + '). ¿Están en la misma Wi-Fi?' }; }
+  finally { try { c?.cerrar(); } catch {} }
+}
+
+// ---------- botones para girar la vista, ajustes extra y cartitas ----------
+function botonesGiro() {
+  const caja = document.createElement('div');
+  caja.style.cssText = 'position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:20;display:flex;gap:6px';
+  for (const [txt, d, tt] of [['⟲', -0.2, 'Girar a la izquierda'], ['⟳', 0.2, 'Girar a la derecha']]) {
+    const b = Object.assign(document.createElement('button'), { textContent: txt, title: tt }); b.style.cssText = 'width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)';
+    b.onclick = () => window.cvGiro?.(d); caja.append(b);
+  }
+  document.body.append(caja);
+  window.cvGiroBotones = () => { caja.style.display = MOVIL.girar === false ? 'none' : 'flex'; };
+  window.cvGiroBotones();
+}
+document.addEventListener('DOMContentLoaded', botonesGiro);
+if (document.readyState !== 'loading') botonesGiro();
+
+function extrasUI(hoja) {
+  const $ = (q) => hoja.querySelector(q);
+  const casilla = (id, k, alCambiar) => { const c = $(id); c.checked = MOVIL[k] !== false; c.onchange = () => { MOVIL[k] = c.checked; guardarMovil(); alCambiar?.(); }; };
+  casilla('#aj-son', 'sonidos'); casilla('#aj-tierno', 'tiernos'); casilla('#aj-giro', 'girar', () => window.cvGiroBotones?.()); casilla('#aj-vis', 'visitas'); casilla('#aj-cartas', 'cartitas');
+  const vol = $('#aj-vol'); vol.value = MOVIL.volumen ?? 60; vol.onchange = () => { MOVIL.volumen = Number(vol.value); guardarMovil(); sonar('pop'); };
+  $('#aj-son-prueba').onclick = () => { sonar('campana'); setTimeout(() => sonar.habla({ kind: MOVIL.burbujaKind || 'capi', cfg: { nombre: '' } }, '¡Hola, hola, qué gusto verte por aquí!'), 700); };
+}
+
+// ---------- cartitas: una sorpresa al día. El texto vive en la PC (cartitas-para-enviar.json), nunca en el repo; aquí solo se guarda lo que llegó ----------
+const limpiarCartas = (l) => (Array.isArray(l) ? l : []).map((c) => (typeof c === 'string' ? { texto: c } : c)).filter((c) => c && typeof c.texto === 'string' && c.texto.trim()).slice(0, 60).map((c) => ({ texto: c.texto.trim().slice(0, 300), fecha: /^\d\d-\d\d$/.test(c.fecha || '') ? c.fecha : '' }));
+const leerJSON = (k, def) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? def; } catch { return def; } };
+async function pedirCartitas() {
+  const eq = red.emparejados()[0];
+  if (!eq || MOVIL.cartitas === false || Date.now() - (+localStorage.getItem('cv.cartitasPedidas') || 0) < 12 * 3600e3) return;
+  let c = null;
+  try {
+    let llego = null; const p = new Promise((ok) => { llego = ok; });
+    c = await red.conectar(eq, { alMensaje: (m) => { if (m.t === 'cartitas') llego(m); } });
+    localStorage.setItem('cv.cartitasPedidas', String(Date.now()));
+    await c.enviar({ t: 'cartitas-pide' });
+    const m = await Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), 6000))]);
+    const l = m ? limpiarCartas(m.cartas) : [];
+    if (l.length) { localStorage.setItem('cv.cartitas', JSON.stringify(l)); await c.enviar({ t: 'entregado', que: 'cartitas' }); }
+  } catch {} finally { try { c?.cerrar(); } catch {} }
+}
+function mostrarCartita(texto) {
+  const el = (tag, txt, estilo = '') => { const e = document.createElement(tag); e.textContent = txt; e.style.cssText = estilo; return e; };
+  const fondo = el('div', '', 'position:fixed;inset:0;z-index:45;background:rgba(58,46,57,.5);display:grid;place-items:center');
+  const caja = el('div', '', 'background:#FFF6F0;color:var(--tinta,#3A2E39);border-radius:20px;padding:18px;width:min(380px,88vw);max-height:78vh;overflow-y:auto;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)');
+  const ok = el('button', 'Guardar con cariño 💗'); ok.className = 'primario';
+  const quitar = () => fondo.remove();
+  ok.onclick = () => { quitar(); capaCerrada(quitar); };
+  caja.append(el('div', '💌', 'font-size:34px'), el('h2', 'Una cartita para ti', 'margin:4px 0 10px;text-transform:none;letter-spacing:0'), el('p', texto, 'font-size:17px;line-height:1.45;white-space:pre-wrap'), ok);
+  fondo.append(caja); document.body.append(fondo); abrirCapa(quitar);
+}
+function revisarCartita() {
+  if (MOVIL.cartitas === false) return;
+  const cartas = leerJSON('cv.cartitas', []); if (!cartas.length) return;
+  const estado = leerJSON('cv.cartitasEstado', {});
+  const t = elegirCartita(cartas, estado);
+  if (t) { localStorage.setItem('cv.cartitasEstado', JSON.stringify(estado)); mostrarCartita(t); }
+}
+setTimeout(async () => { await pedirCartitas(); setTimeout(revisarCartita, 1500); }, 12000);

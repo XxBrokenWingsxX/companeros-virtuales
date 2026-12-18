@@ -833,6 +833,11 @@ function iniciarRed() {
     if (A().avisos.cartitas === false) return;
     try { if (recibirCartitas(CARPETA, cartas)) listo(); } catch (e) { log('cartitas recibir', e.message); }
   });
+  // un cel pide sus cartitas: si esta compu tiene cartitas-para-enviar.json se las manda (solo emparejadas; sin archivo no pasa nada)
+  red.on('cartitas-pide', ({ responder }) => {
+    if (A().avisos.cartitas === false) return;
+    try { const cartas = leerCartitas(path.join(CARPETA, 'cartitas-para-enviar.json')).slice(0, MAX_CARTAS); if (cartas.length) responder(cartas); } catch (e) { log('cartitas pide', e.message); }
+  });
   // sincronizar progreso con un cel (apagable: red.sincronizarProgreso). Copia de seguridad antes de mezclar.
   red.on('progreso', ({ de, m, responder }) => {
     try {

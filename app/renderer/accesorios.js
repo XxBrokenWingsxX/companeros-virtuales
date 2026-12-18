@@ -122,7 +122,7 @@ function radioEn(model, y, cx, cz, banda, pct = .9) {
 
 // los gorros grandes reemplazan el casco/boina propio; lo chiquito (moño, flor, corazón, corona) y los lentes se llevan con él puesto
 export const QUITA_CASCO = new Set(['gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'santa', 'fiesta', 'bruja', 'gorroDormir', 'sombrero', 'gorra', 'visera', 'sombreroJardinero']);
-export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera', 'orejitasGato', 'sombreroJardinero']);
+export const DE_CABEZA = new Set(['moño', 'gorrito', 'gorroLana', 'gorroLluvia', 'sombreroPaja', 'lentes', 'santa', 'fiesta', 'bruja', 'flor', 'corazon', 'gorroDormir', 'lentesSol', 'sombrero', 'corona', 'aureola', 'gorra', 'visera', 'orejitasGato', 'sombreroJardinero', 'floresPelo', 'pomPom']);
 
 // palo de las herramientas del huerto, junto al compa; k = su tamaño
 function mango(g, { cuerpo }) {
@@ -441,6 +441,26 @@ const FABRICAS = {
     const { k, palo } = mango(g, medidas), fierro = mat(0x8f9aa6, { metalness: .4, roughness: .4 });
     g.add(at(mesh(new THREE.BoxGeometry(k * .3, k * .05, k * .05), fierro), 0, palo, 0));
     for (const x of [-.12, 0, .12]) g.add(at(mesh(new THREE.ConeGeometry(k * .028, k * .24, 4), fierro), x * k, palo + k * .13, 0));
+  },
+  // 🌸 Flores en el pelo  (plantilla de cv nuevo accesorio: afina forma, tamaño y color)
+  floresPelo(g, { W, cx, cz, top }) {
+    const r = W * .34, rosa = mat(0xff9ec4, { roughness: .8 }), crema = mat(0xfff0a8, { roughness: .8 }), hoja = mat(0x6cbf6a, { roughness: 1 });
+    const aro = mesh(new THREE.TorusGeometry(r, r * .05, 5, 18, Math.PI * 1.3), hoja); aro.rotation.x = Math.PI / 2; aro.rotation.z = Math.PI * .85; g.add(aro);   // ramita en media corona, atrás queda libre
+    for (let i = 0; i < 5; i++) {   // cinco florecitas al frente: pétalos rosas y centro amarillo
+      const a = Math.PI * (.15 + i * .175) + Math.PI * .5, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const f = new THREE.Group(); f.position.set(x, 0, z);
+      for (let p = 0; p < 5; p++) f.add(at(mesh(new THREE.IcosahedronGeometry(r * .13, 0), rosa), Math.cos(p * 1.2566) * r * .15, 0, Math.sin(p * 1.2566) * r * .15));
+      f.add(at(mesh(new THREE.IcosahedronGeometry(r * .1, 0), crema), 0, r * .03, 0));
+      g.add(f);
+    }
+    g.position.set(cx, top + r * .2, cz);
+  },
+  // 🧶 Pompón  (plantilla de cv nuevo accesorio: afina forma, tamaño y color)
+  pomPom(g, { W, cx, cz, top }) {
+    const r = W * .16;
+    const m = mat(0xc9a8ff, { roughness: 1 });
+    g.add(mesh(new THREE.IcosahedronGeometry(r, 1), m));
+    g.position.set(cx, top + r * .5, cz);
   },
 };
 
