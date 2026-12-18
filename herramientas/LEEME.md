@@ -5,6 +5,7 @@ Cada tarea que se repetía en cada versión es ahora un comando:
 
 ```
 node herramientas/cv.js ayuda
+node herramientas/cv.js <comando> --ayuda   # ayuda de un comando, sin ejecutarlo
 ```
 
 Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El código fuente vive en **`app/`** de este repo
@@ -32,7 +33,7 @@ Sin dependencias (solo Node 22, `git`, `gh`, y en el contenedor `xvfb-run`). El 
 | `cv capturas [--lista a,b]` | Fotos de todos los accesorios en los 9 compas (`pasos-accesorios.js`). |
 | `cv preparar` | Crea `publicar/X.Y.Z/` (pedazos de 20 MiB, `sha256.txt`, `.blockmap`, `latest.yml`, `notas.md`). **Se niega** si el instalador no pasó `verificar-paquete`, no está firmado, o las notas tienen TODO. Vuelve a unir los pedazos y compara la huella como lo hará GitHub. |
 | `cv pr` | Rama, commit, push, PR con la atribución obligatoria, asigna a David y pide su review. |
-| `cv merge N --ok-de-david --version X.Y.Z` | Merge **solo** con la bandera (David aprueba cada merge) y luego espera y verifica el Release. |
+| `cv merge N --ok-de-david --version X.Y.Z` | Merge **solo** con la bandera (David aprueba cada merge); revisa los checks por REST (sin GraphQL), mergea con `gh api PUT` y luego espera y verifica el Release. |
 | `cv verificar-release X.Y.Z` | El Release trae `.exe`, `.blockmap` y `latest.yml`; el digest del `.exe` = `sha256.txt` probado. |
 | `cv mensaje-esposa --version X.Y.Z [--motivo rota]` | Mensaje listo para pasarle a su esposa si hay que instalar a mano. |
 | `cv rendimiento [--etiqueta antes]` | Mide la casita cuarto por cuarto con ~20 muebles cada uno: llamadas de dibujo, triángulos, geometrías, texturas, luces y ms por cuadro (3D por CPU: solo para comparar). Con `--etiqueta antes` guarda la base; sin ella compara contra la base (tabla y % de foto distinta). En `CV_TRABAJO/rendimiento/`. |

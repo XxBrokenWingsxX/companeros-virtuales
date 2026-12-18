@@ -39,5 +39,11 @@ const comandos = {
     console.log('\nVariables: CV_FUENTE (código), CV_FIRMA (llave), CV_TRABAJO (armados y logs)');
     process.exit(cmd && cmd !== 'ayuda' && cmd !== '--help' ? 1 : 0);
   }
+  // `cv <comando> --ayuda` muestra la ayuda del comando (su cabecera de comentarios) y NO lo ejecuta
+  if (o.ayuda || o.help || resto.includes('-h')) {
+    const cab = []; for (const l of require('fs').readFileSync(require('path').join(__dirname, 'comandos', cmd + '.js'), 'utf8').split('\n')) { if (!l.startsWith('//')) break; cab.push(l.replace(/^\/\/ ?/, '')); }
+    console.log(comandos[cmd] + '\n\n' + (cab.join('\n') || '(sin más detalle)'));
+    return;
+  }
   await require('./comandos/' + cmd)(o);
 })().catch((e) => { console.error('\n✘ ' + (e && e.message || e)); process.exit(1); });
