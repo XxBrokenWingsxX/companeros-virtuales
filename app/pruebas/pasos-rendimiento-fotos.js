@@ -41,7 +41,7 @@ module.exports = async (ctx) => {
       const llamadas = r.info.render.calls, triangulos = r.info.render.triangles; r.info.autoReset = true;
       const foto = r.domElement.toDataURL();
       const ms = []; for (let i = 0; i < 40; i++) { const t0 = performance.now(); r.render(c.scene, c.camara); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t0); }
-      return { muebles: c.muebles.size, llamadas, triangulos, geometrias: r.info.memory.geometries, texturas: r.info.memory.textures, luces: c.lucesEncendidas, ms: +ms.sort((a, b) => a - b)[20].toFixed(1), foto };
+      return { muebles: c.muebles.size, llamadas, triangulos, geometrias: r.info.memory.geometries, texturas: r.info.memory.textures, luces: c.lucesEncendidas, ms: +ms.sort((a, b) => a - b)[20].toFixed(1), heapMB: Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576), foto };
     })()`);
     const img = nativeImage.createFromDataURL(foto);
     fs.writeFileSync(path.join(OUT, id + '.png'), img.toPNG());
