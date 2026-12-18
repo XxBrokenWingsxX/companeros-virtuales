@@ -3,9 +3,11 @@
 const fs = require('fs');
 const path = require('path');
 const { MAX_IMAGENES, fondoDe } = require('./fondos');
+const { crearLogros } = require('./logros');
+const { conteos, parejas } = require('./amistades');
 
 const CAT = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cuarto', 'catalogo.json'), 'utf8'));
-const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas;
+const PIEZAS = CAT.piezas, VENTANAS = CAT.ventanas, CUARTOS = CAT.cuartos, RECETAS = CAT.recetas, CULTIVOS = CAT.cultivos, TEMPORADAS = CAT.temporadas, ESTACIONES = CAT.estaciones;
 const MAX_POR_CUARTO = 60, MAX_TOTAL = 150;
 // 4.8: los compas cosechan, resiembran y hornean solos (ajuste casa.galletasAuto). Entregan la mitad (se comen lo demás), sin tope:
 // rinde según las parcelas y el horno que tengas. Esperan un ratito por si quieres recogerlo tú y su horneado te cede el horno.
@@ -60,6 +62,8 @@ function enTemporada(id, fecha) {
   const h = mmdd(fecha);
   return t.desde <= t.hasta ? h >= t.desde && h <= t.hasta : h >= t.desde || h <= t.hasta;   // Navidad cruza el año
 }
+// 4.11: estación del año (hemisferio norte) para las siembras de temporada del huerto; no es lo mismo que las temporadas de decoración
+function estacionDe(fecha) { const h = mmdd(fecha); return Object.keys(ESTACIONES).find((id) => { const e = ESTACIONES[id]; return e.desde <= e.hasta ? h >= e.desde && h <= e.hasta : h >= e.desde || h <= e.hasta; }); }
 function diasPara(id, fecha) {          // días que faltan para que EMPIECE (0 si ya empezó)
   if (enTemporada(id, fecha)) return 0;
   const [m, d] = TEMPORADAS[id].desde.split('-').map(Number);
@@ -160,7 +164,7 @@ function casaNueva() {
   };
 }
 
-function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {}, ajuste = () => ({}), alGanar = () => {} }) {
+function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {}, ajuste = () => ({}), mascotas = () => [], alGanar = () => {} }) {
   // apilar con libertad (3.11, apagable): más cosas se pueden poner sobre más muebles
   const libre = () => ajuste().apilarLibre !== false;
   const esApilable = (d) => !!(d.apilable || (libre() && d.apilableLibre));
@@ -213,6 +217,10 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   }
   const ganar = (motivo, n) => { if (n <= 0) return 0; const c = casa(); ganado(c, motivo, n); return n; };
   const pagar = (n) => { const v = datos(); if ((v.galletas || 0) < n) return false; v.galletas -= n; return true; };
+  // 4.11: logros (apagables con casa.logros) y despensa del huerto
+  const L = crearLogros({ vida: datos, guardar: () => guardar(), ahora, avisar: (t) => avisar(t), activo: () => ajuste().logros !== false, premiar: (n) => ganado(casa(), 'logros', n) });
+  const despensa = (e) => (e.despensa ||= {});
+  const nombresCompas = () => Object.fromEntries(mascotas().map((m) => [m.id, m.nombre]));
   const faltan = (n) => ({ error: `Te faltan ${n - (datos().galletas || 0)} galletas 🍪` });
   const id = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const total = (c, cuarto) => c.piezas.filter((p) => p.cuarto === cuarto).length;
@@ -424,7 +432,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const c = casa(), e = c.eco; let g = 0; const textos = [], antes = datos().galletas || 0;
     const tope = (k, max) => { e.topes[k] = (e.topes[k] || 0) + 1; return e.topes[k] <= max; };
     if (tipo === 'pomodoro') {
-      g += 6; ganado(c, 'pomodoro', 6); e.pomodoros++;
+      g += 6; ganado(c, 'pomodoro', 6); e.pomodoros++; L.contar('pomodoros');
       if (e.pomodoros === 4) { g += 10; ganado(c, 'pomodoro', 10); textos.push('¡4 pomodoros seguidos! +10 🍪 de bonus'); }
     } else if (tipo === 'minijuego') {
       const n = clamp(dato.base, 1, 10) * 2;
@@ -441,6 +449,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     } else if (tipo === 'visita-recibida') {
       if (tope('visitaRecibida', 2)) { g += 2; ganado(c, 'visitas', 2); }
     }
+    if (tipo === 'visita-hecha' || tipo === 'visita-recibida') L.contar('visitas');
+    if (tipo === 'minijuego' || tipo === 'puzle') L.contar('juegos');
     if (MISIONES.some((m) => m.clave === tipo)) textos.push(...progreso(c, tipo));
     else if (tipo === 'puzle') textos.push(...progreso(c, 'minijuego'));   // los puzles también cuentan para la misión de jugar
     guardar();
@@ -460,14 +470,29 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function hornear(receta) {
     nuevoDia();
     const c = casa(), e = c.eco, r = RECETAS[receta];
-    if (!r) return { error: 'No conozco esa receta.' };
+    if (!r || r.ingredientes) return { error: 'No conozco esa receta.' };
     if (!c.piezas.some((p) => p.tipo === 'horno' && p.cuarto)) return { error: 'Primero necesitas un horno en tu cocina 🥧' };
     if (e.horno?.auto) { datos().galletas += RECETAS[e.horno.receta].costo; e.horno = null; }   // el horneado de los compas se hace a un lado
     if (e.horno) return { error: 'El horno ya está ocupado.' };
     if (!pagar(r.costo)) return faltan(r.costo);
     e.topes.horno = (e.topes.horno || 0) + 1;
     e.horno = { receta, inicio: ahora().getTime(), fin: ahora().getTime() + r.minutos * 60000, premio: r.premio };
-    progreso(c, 'hornear'); guardar(); return { ok: true };
+    progreso(c, 'hornear'); L.contar('horneadas'); guardar(); return { ok: true };
+  }
+  // 4.11: platillos con ingredientes del huerto (no cuestan galletas: cuestan cosechas)
+  function cocinar(receta) {
+    nuevoDia();
+    const c = casa(), e = c.eco, r = RECETAS[receta];
+    if (!r?.ingredientes) return { error: 'No conozco ese platillo.' };
+    if (ajuste().recetas === false) return { error: 'La cocina de platillos está apagada en Ajustes.' };
+    if (!c.piezas.some((p) => p.tipo === 'horno' && p.cuarto)) return { error: 'Primero necesitas un horno en tu cocina 🥧' };
+    const d = despensa(e), falta = Object.entries(r.ingredientes).find(([k, n]) => (d[k] || 0) < n);
+    if (falta) return { error: `Te falta ${CULTIVOS[falta[0]].emoji} ${CULTIVOS[falta[0]].nombre.toLowerCase()} (cosecha más en el huerto)` };
+    if (e.horno?.auto) { datos().galletas += RECETAS[e.horno.receta].costo; e.horno = null; }
+    if (e.horno) return { error: 'El horno ya está ocupado.' };
+    for (const [k, n] of Object.entries(r.ingredientes)) d[k] -= n;
+    e.horno = { receta, inicio: ahora().getTime(), fin: ahora().getTime() + r.minutos * 60000, premio: r.premio, platillo: true };
+    guardar(); return { ok: true };
   }
   function cobrarHorno() {
     const c = casa(), h = c.eco.horno;
@@ -475,7 +500,9 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     if (ahora().getTime() < h.fin) return { error: 'Todavía se está horneando 🔥' };
     const n = h.auto ? deLosCompas(c, h.premio) : h.premio;
     if (!h.auto) ganado(c, 'cocina', n);
-    c.eco.horno = null; guardar(); return { ok: true, ganado: n };
+    const platillo = !!h.platillo; c.eco.horno = null;
+    if (platillo) { L.contar('platillos'); L.marcar('platillosVistos', h.receta, 'distintos'); }
+    guardar(); return { ok: true, ganado: n, comparten: platillo };
   }
   // ---------- 4.8: los compas trabajan solos ----------
   const autoDeHoy = (e) => { const dia = ahora().getFullYear() + '-' + mmdd(ahora()); return e.auto?.dia === dia ? e.auto : { dia, n: 0 }; };
@@ -494,6 +521,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const p = c.piezas.find((q) => q.cuarto && q.cultivo && CULTIVOS[q.cultivo.tipo] && t >= q.cultivo.fin + GRACIA_AUTO);
     if (p) {
       const tipo = p.cultivo.tipo, d = CULTIVOS[tipo], n = deLosCompas(c, Math.floor(d.premio / 2));
+      despensa(e)[tipo] = (despensa(e)[tipo] || 0) + 1; cosechaLograda(tipo);
       p.cultivo = pagar(d.costo) ? { tipo, inicio: t, fin: t + d.minutos * 60000, regada: false, avisado: false } : null;
       return hecho('cosechar', p.id, `¡cosechamos tu ${d.nombre.toLowerCase()} ${d.emoji}! te toca +${n} 🍪`);
     }
@@ -509,13 +537,15 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       const n = e.chamba.premio;
       e.topes.chambaPagado = (e.topes.chambaPagado || 0) + n;
       if (n) ganado(c, 'chamba', n);
-      avisar(`¡volvimos de chambear! trajimos ${n} 🍪`, e.chamba.pet);
+      avisar(`¡volvimos de chambear! trajimos ${n} 🍪`, e.chamba.pet); L.contar('chambas');
       e.chamba = null; cambio = true;
     }
     for (const p of c.piezas) if (p.cultivo && p.cuarto && !p.cultivo.avisado && t >= p.cultivo.fin) { p.cultivo.avisado = true; avisar(`¡${CULTIVOS[p.cultivo.tipo].emoji} ${CULTIVOS[p.cultivo.tipo].nombre} lista para cosechar en tu huerto!`); cambio = true; }
     if (e.spa && !e.spa.avisado && t >= e.spa.fin) { e.spa.avisado = true; avisar('¡salimos del spa súper relajados! ✨🫧'); cambio = true; }
     if (e.horno && !e.horno.avisado && t >= e.horno.fin) { e.horno.avisado = true; avisar(`¡${RECETAS[e.horno.receta].nombre} listo en el horno! ${RECETAS[e.horno.receta].emoji}`); cambio = true; }
     if (trabajarSolos(c, t)) cambio = true;
+    const am = conteos(datos().amistad, nombresCompas());
+    L.fijar('amigos', am.amigos); L.fijar('mejores', am.mejores); L.fijar('inseparables', am.inseparables);
     if (cambio) guardar();
     return cambio;
   }
@@ -528,6 +558,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     if (!p) return { error: 'Esa parcela no está en la casa.' };
     if (!k) return { error: 'No conozco esa semillita.' };
     if (p.cultivo) return { error: 'Ahí ya hay algo creciendo 🌱' };
+    if (k.estacion && (ajuste().estaciones === false || estacionDe(ahora()) !== k.estacion)) return { error: `${k.emoji} ${k.nombre} solo se siembra en ${ESTACIONES[k.estacion].nombre.toLowerCase()} ${ESTACIONES[k.estacion].emoji}` };
     if (!pagar(k.costo)) return faltan(k.costo);
     const t = ahora().getTime();
     p.cultivo = { tipo: cultivo, inicio: t, fin: t + k.minutos * 60000, regada: false, avisado: false };
@@ -543,6 +574,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     k.regada = true; k.fin -= Math.round((k.fin - t) * RIEGO);
     const textos = progreso(c, 'regar'); guardar(); return { ok: true, textos };
   }
+  function cosechaLograda(tipo) { L.contar('cosechas'); if (CULTIVOS[tipo]?.estacion) L.marcar('estacionales', tipo); }
   function cosechar(i) {
     nuevoDia();
     const c = casa(), e = c.eco, p = parcela(c, i);
@@ -552,7 +584,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const n = d.premio;
     e.topes.huertoBruto = (e.topes.huertoBruto || 0) + d.premio;   // solo estadística del día
     ganado(c, 'huerto', n); p.cultivo = null;
-    const textos = progreso(c, 'huerto'); guardar();
+    despensa(e)[k.tipo] = (despensa(e)[k.tipo] || 0) + 1;
+    const textos = progreso(c, 'huerto'); cosechaLograda(k.tipo); guardar();
     return { ok: true, ganado: n, textos };
   }
   // ---------- spa (3.1) ----------
@@ -565,7 +598,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     e.spa = { inicio: ahora().getTime(), fin: ahora().getTime() + SEG_SPA * 1000, cuarto: tina.cuarto, pieza: tina.id, avisado: false };
     let g = 0;
     if ((e.topes.spa = (e.topes.spa || 0) + 1) === 1) { g = 4; ganado(c, 'spa', 4); }       // el primero del día da +4
-    const textos = progreso(c, 'spa'); guardar(); return { ok: true, ganado: g, textos };
+    const textos = progreso(c, 'spa'); L.contar('spa'); guardar(); return { ok: true, ganado: g, textos };
   }
 
   // ---------- 4.6: menú de cada compa en la casita (los puntos van a vida.pets, como en el escritorio) ----------
@@ -589,11 +622,12 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       cuartos: c.cuartos, estilos: c.estilos, piezas: c.piezas.filter((p) => PIEZAS[p.tipo]), luz: c.luz || 'auto',
       eco: { racha: e.racha, misiones: e.misiones, chamba: e.chamba, horno: e.horno, auto: autoDeHoy(e), spa: e.spa && ahora().getTime() < e.spa.fin ? e.spa : null, hoy: e.hoy, topes: { minijuegos: e.topes.minijuego || 0, chambaPagado: e.topes.chambaPagado || 0, horneadas: e.topes.horno || 0, huerto: e.topes.huertoBruto || 0 } },
       topeChamba: TOPE_CHAMBA, topeHuerto: TOPE_HUERTO,
+      despensa: { ...despensa(e) }, estacion: estacionDe(ahora()), logros: L.lista(), amistades: parejas(datos().amistad, nombresCompas()),
       deshacerVentanas: Object.keys(antesVentanas).filter((q) => antesVentanas[q].length),
       temporadas: Object.entries(TEMPORADAS).map(([id, t]) => ({ id, nombre: t.nombre, emoji: t.emoji, activa: enTemporada(id, ahora()), faltan: diasPara(id, ahora()) })),
     };
   }
-  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, luz, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, darGalleta, mimar, catalogo: CAT };
+  return { casa, vista, desbloquear, estilo, comprar, mover, moverPuerta, moverVentana, luz, guardarEnBaul, ponerDesdeBaul, vender, nuevoDia, evento, chambear, hornear, cocinar, cobrarHorno, sembrar, regar, cosechar, banar, tick, ganar, darGalleta, mimar, catalogo: CAT };
 }
 
-module.exports = { crearCasa, cambiosCompa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, TOPE_HUERTO };
+module.exports = { crearCasa, cambiosCompa, CAT, CHAMBAS, MISIONES, MAX_POR_CUARTO, enTemporada, etapaCultivo, estacionDe, TOPE_HUERTO };
