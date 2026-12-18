@@ -24,6 +24,7 @@ const comandos = {
   'verificar-release': 'Compara el Release publicado con publicar/X.Y.Z/ (huella, archivos, latest.yml)',
   'mensaje-esposa': 'Escribe el mensaje con los pasos para instalar a mano en la PC de su esposa',
   'medir-windows': 'Imprime el comando de PowerShell para medir RAM/GPU/VRAM en Windows',
+  'probar-pr': 'Imprime cómo correr y medir la rama de un PR en Windows con datos temporales (sin instalador, sin ImprPant)',
   rendimiento: 'Mide la casita por cuarto con muchos muebles (dibujados, triángulos, luces, ms) y compara con --etiqueta antes',
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',
   repomix: 'Empaqueta el repo en 1 archivo comprimido para una IA (repomix fijo vía npx); --tokens = árbol de tokens',
@@ -37,6 +38,12 @@ const comandos = {
     for (const [k, v] of Object.entries(comandos)) console.log('  ' + k.padEnd(18) + v);
     console.log('\nVariables: CV_FUENTE (código), CV_FIRMA (llave), CV_TRABAJO (armados y logs)');
     process.exit(cmd && cmd !== 'ayuda' && cmd !== '--help' ? 1 : 0);
+  }
+  // `cv <comando> --ayuda` muestra la ayuda del comando (su cabecera de comentarios) y NO lo ejecuta
+  if (o.ayuda || o.help || resto.includes('-h')) {
+    const cab = []; for (const l of require('fs').readFileSync(require('path').join(__dirname, 'comandos', cmd + '.js'), 'utf8').split('\n')) { if (!l.startsWith('//')) break; cab.push(l.replace(/^\/\/ ?/, '')); }
+    console.log(comandos[cmd] + '\n\n' + (cab.join('\n') || '(sin más detalle)'));
+    return;
   }
   await require('./comandos/' + cmd)(o);
 })().catch((e) => { console.error('\n✘ ' + (e && e.message || e)); process.exit(1); });
