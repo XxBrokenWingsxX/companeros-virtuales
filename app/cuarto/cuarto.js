@@ -8,7 +8,7 @@ import { LUGARES_JARDIN_SPA } from './muebles-jardin-spa.js';
 import { modelo, vestir, miniatura } from '../panel/miniaturas.js';
 import { nombreRopa, ropaDe, HUECOS } from '../renderer/ropa-nombres.js';
 import { PREMIOS, nivelDe } from '../renderer/vida.js';
-import { ponerCuadro } from '../renderer/escena3d.js';
+import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 
@@ -240,6 +240,9 @@ function ponerVentanas() {
 const fondosVentana = () => ((propio || estado)?.ajustesCasa || {}).fondosVentana !== false;
 // 4.6 (apagables): clóset, menú de cada compa, su ropa puesta y colores de la cama
 const ajusteCasa = (k) => ((propio || estado)?.ajustesCasa || {})[k] !== false;
+// 4.11: semillas de hoy (las de estación solo en su estación y con casa.estaciones prendido)
+const semillasHoy = () => Object.entries(CAT.cultivos).filter(([, c]) => !c.estacion || (ajusteCasa('estaciones') && estado.estacion === c.estacion));
+const nombreIngredientes = (ing) => Object.entries(ing).map(([k, n]) => `${n}${CAT.cultivos[k].emoji}`).join(' + ');
 const closetOn = () => ajusteCasa('closet'), menuCompaOn = () => ajusteCasa('menuCompa'), coloresCama = () => ajusteCasa('coloresCama');
 function ventanaConFondo(v) {
   const con = fondosVentana() && (v.fondo === 'imagen' ? !!v.img : v.fondo !== 'ninguno' && !!FONDOS[v.fondo]);
@@ -388,7 +391,7 @@ function animarSprite(o, t) {
   o.g.rotation.set(0, Math.atan2(camara.position.x - o.g.position.x, camara.position.z - o.g.position.z), 0);
   o.g.scale.set(o.base * o.dir, o.base, o.base);
   o.g.position.y = o.pos.y + (o.moviendo && !o.dormida && !hj?.caminar ? Math.abs(Math.sin(t / 110 + o.fase)) * 0.14 : 0);
-  if (hj) ponerCuadro({ sp: o.sprite, state: o.dormida ? 'sleep' : o.moviendo ? 'walk' : 'idle', walkPhase: t * 0.006, t: t / 1000, world: { ajustes: estado } }, o);
+  if (hj) { const q = { sp: o.sprite, state: o.dormida ? 'sleep' : o.moviendo ? 'walk' : 'idle', walkPhase: t * 0.006, t: t / 1000, world: { ajustes: estado } }; ponerCuadro(q, o); balancearBrazos(q, o); }
 }
 function quitarMascota(id) {
   const o = mascotas.get(id);
@@ -740,7 +743,7 @@ const dur = (min) => (min < 60 ? min + ' min' : min / 60 + ' h');
 function abrirParcela(id) {
   const m = estado.piezas.find((x) => x.id === id); if (!m || visita) return;
   const reintentar = (fn, texto) => async () => { const r = await fn(); if (!r.error) setTimeout(() => avisar(texto(r)), 60); return r; };
-  if (!m.cultivo) { avisar('🌱 Parcela vacía. ¿Qué siembras?', Object.entries(CAT.cultivos).map(([k, c]) => boton(`${c.emoji} ${c.nombre} · ${dur(c.minutos)} · ${c.costo} 🍪 → +${c.premio}`, reintentar(() => app.cuarto.sembrar(id, k), () => `${c.emoji} ¡Sembrada! Vuelve en ${dur(c.minutos)}`), { off: !pagable(c.costo) }))); return; }
+  if (!m.cultivo) { avisar('🌱 Parcela vacía. ¿Qué siembras?', semillasHoy().map(([k, c]) => boton(`${c.emoji} ${c.nombre} · ${dur(c.minutos)} · ${c.costo} 🍪 → +${c.premio}`, reintentar(() => app.cuarto.sembrar(id, k), () => `${c.emoji} ¡Sembrada! Vuelve en ${dur(c.minutos)}`), { off: !pagable(c.costo) }))); return; }
   const c = CAT.cultivos[m.cultivo.tipo];
   if (Date.now() >= m.cultivo.fin) avisar(`${c.emoji} ¡${c.nombre} lista!`, [boton(`✂️ Cosechar · +${c.premio} 🍪`, reintentar(() => app.cuarto.cosechar(id), (r) => `¡Cosechaste! +${r.ganado} 🍪`), { primario: true })]);
   else avisar(`${c.emoji} ${c.nombre} creciendo… faltan ${mmss(m.cultivo.fin - Date.now())}`, [boton(m.cultivo.regada ? '💧 Ya regada' : '💧 Regar (adelanta un cuarto del tiempo)', reintentar(() => app.cuarto.regar(id), () => '💧 ¡Se puso feliz!'), { off: m.cultivo.regada })]);
@@ -770,12 +773,15 @@ function pintarGalletas() {
   if (!parcelas.length) hu.append(txt('Abre el jardín y compra una parcela (categoría Jardín). Se cosecha solita con las horas, aunque cierres la app.', 'pista'));
   for (const m of parcelas) {
     const c = m.cultivo && CAT.cultivos[m.cultivo.tipo], f = document.createElement('div'); f.className = 'fila';
-    if (!c) f.append(txt(`${CUARTOS[m.cuarto].emoji} Parcela vacía`), ...Object.entries(CAT.cultivos).map(([k, q]) => boton(`${q.emoji} ${q.costo} 🍪`, () => app.cuarto.sembrar(m.id, k), { off: !pagable(q.costo), titulo: `${q.nombre}: ${dur(q.minutos)} → +${q.premio} 🍪` })));
+    if (!c) f.append(txt(`${CUARTOS[m.cuarto].emoji} Parcela vacía`), ...semillasHoy().map(([k, q]) => boton(`${q.emoji} ${q.costo} 🍪`, () => app.cuarto.sembrar(m.id, k), { off: !pagable(q.costo), titulo: `${q.nombre}: ${dur(q.minutos)} → +${q.premio} 🍪` })));
     else if (Date.now() >= m.cultivo.fin) f.append(txt(`${c.emoji} ${c.nombre} lista`), boton(`Cosechar +${c.premio} 🍪`, () => app.cuarto.cosechar(m.id), { primario: true }));
     else f.append(txt(`${c.emoji} ${c.nombre} · faltan ${mmss(m.cultivo.fin - Date.now())}`), boton(m.cultivo.regada ? '💧 regada' : '💧 Regar', () => app.cuarto.regar(m.id), { off: m.cultivo.regada }));
     hu.append(f);
   }
   if (parcelas.length) hu.append(txt('Cada cosecha paga lo que dice, sin límite al día.', 'pista'));
+  if (ajusteCasa('estaciones') && estado.estacion) { const es = CAT.estaciones[estado.estacion]; hu.append(txt(`${es.emoji} Estamos en ${es.nombre.toLowerCase()}: se siembra ${Object.values(CAT.cultivos).filter((q) => q.estacion === estado.estacion).map((q) => q.emoji + ' ' + q.nombre.toLowerCase()).join(', ')}.`, 'pista')); }
+  const guardado = Object.entries(estado.despensa || {}).filter(([k, n]) => n > 0 && CAT.cultivos[k]);
+  if (ajusteCasa('recetas') && guardado.length) hu.append(txt('🧺 Despensa: ' + guardado.map(([k, n]) => `${n}${CAT.cultivos[k].emoji}`).join('  '), 'pista'));
   if (ajusteCasa('galletasAuto')) hu.append(txt(`🐾 Si algo lleva 10 min listo, tus compas lo cosechan, vuelven a sembrar y te dan la mitad. También hornean solos. Hoy: ${e.auto?.n || 0} 🍪.`, 'pista'));
   s.append(hu);
   const hayTina = estado.piezas.some((m) => m.cuarto && PIEZAS[m.tipo].funcion === 'spa');
@@ -792,11 +798,29 @@ function pintarGalletas() {
     else hr.append(txt(`${r.emoji} ${r.nombre} listo en`), txt(mmss(e.horno.fin - Date.now()), 'gal', 'cuenta-horno'));
   } else {
     const f = document.createElement('div'); f.className = 'fila';
-    for (const [k, r] of Object.entries(CAT.recetas)) f.append(boton(`${r.emoji} ${r.nombre} · ${r.minutos} min · cuesta ${r.costo} → +${r.premio}`, () => app.cuarto.hornear(k), { off: !pagable(r.costo) }));
+    for (const [k, r] of Object.entries(CAT.recetas)) if (!r.ingredientes) f.append(boton(`${r.emoji} ${r.nombre} · ${r.minutos} min · cuesta ${r.costo} → +${r.premio}`, () => app.cuarto.hornear(k), { off: !pagable(r.costo) }));
+    // 4.11: platillos con ingredientes del huerto (se comparten entre los compas al sacarlos)
+    const platos = ajusteCasa('recetas') ? Object.entries(CAT.recetas).filter(([, r]) => r.ingredientes) : [];
+    const g2 = document.createElement('div'); g2.className = 'fila';
+    for (const [k, r] of platos) g2.append(boton(`${r.emoji} ${r.nombre} · ${nombreIngredientes(r.ingredientes)} · ${r.minutos} min → +${r.premio}`, () => app.cuarto.cocinar(k), { off: !Object.entries(r.ingredientes).every(([i, n]) => (estado.despensa?.[i] || 0) >= n) }));
     if (e.horno?.auto) hr.append(txt('🧑‍🍳 Tus compas están horneando; si pones algo, te ceden el horno.', 'pista'));
     hr.append(f, txt('Hornea las veces que quieras: sin límite al día.', 'pista'));
+    if (platos.length) hr.append(txt('🍳 Platillos del huerto (usan lo que cosechas; los compas lo comparten):', 'pista'), g2);
   }
   s.append(hr);
+  // 4.11: amistades entre compas y logros
+  if (ajusteCasa('logros') || (estado.amistades || []).length) {
+    const am = tarjeta('💞 Amistades'), pj = (estado.amistades || []).slice(0, 8);
+    if (!pj.length) am.append(txt('Aún no se conocen lo suficiente: déjalos convivir en la pantalla 🐾', 'pista'));
+    for (const q of pj) am.append(txt(`${q.emoji} ${q.nombreA} y ${q.nombreB} · ${q.nombre} (${Math.round(q.valor * 100)}%)`));
+    am.append(txt('Los mejores amigos (40 %) se buscan para jugar, comer y dormir juntos.', 'pista'));
+    s.append(am);
+  }
+  if (ajusteCasa('logros')) {
+    const lg = estado.logros || [], hechos = lg.filter((g) => g.hecho).length, tl = tarjeta(`🏆 Logros (${hechos}/${lg.length})`);
+    for (const g of lg) tl.append(txt(`${g.hecho ? '✅' : '▫️'} ${g.emoji} ${g.nombre} · ${g.texto}${g.hecho ? '' : ` (${g.n}/${g.meta})`} · +${g.premio} 🍪`));
+    s.append(tl);
+  }
   const hoy = tarjeta(`📊 De dónde vinieron hoy (${e.hoy.total} 🍪)`);
   const fuentes = Object.entries(e.hoy.fuentes).sort((a, b) => b[1] - a[1]);
   if (!fuentes.length) hoy.append(txt('Todavía nada hoy.', 'pista'));
@@ -804,7 +828,7 @@ function pintarGalletas() {
   s.append(hoy);
 }
 setInterval(() => {
-  if (!estado || visita) return;
+  if (!estado || visita || document.hidden) return;
   const c = $('#cuenta-chamba'); if (c && estado.eco.chamba) c.textContent = mmss(estado.eco.chamba.fin - Date.now());
   const h = $('#cuenta-horno'); if (h && estado.eco.horno) { h.textContent = mmss(estado.eco.horno.fin - Date.now()); if (Date.now() >= estado.eco.horno.fin) pintarGalletas(); }
 }, 1000);
@@ -1249,5 +1273,5 @@ function actualizar(d) {
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());
 tamanio();
-cargarVisitas(); setInterval(cargarVisitas, 30000);
+cargarVisitas(); setInterval(() => { if (!document.hidden) cargarVisitas(); }, 30000);
 setInterval(async () => { if (!document.hidden && !arrastre) actualizar(await app.cuarto.inicio()); }, 60000);

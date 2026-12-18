@@ -14,4 +14,9 @@ ok('enfriamiento: dos capturas seguidas pasan después de 8 s, no antes', () => 
   av(8000); d.portapapeles([]); d.portapapeles(['image/png']); assert.strictEqual(v.length, 2);
 });
 ok('archivo nuevo en Capturas dispara, y no duplica con el portapapeles', () => { const { d, v, av } = mk(); d.portapapeles([]); d.portapapeles(['image/png']); av(500); d.archivo(); assert.deepStrictEqual(v, ['portapapeles']); av(9000); d.archivo(); assert.deepStrictEqual(v, ['portapapeles', 'archivo']); });
+ok('la tecla de captura posa al instante, una sola vez por pulsación y sin duplicar con el portapapeles', () => {
+  const { d, v, av } = mk(); d.tecla(false); d.tecla(true); d.tecla(true); d.tecla(true); assert.deepStrictEqual(v, ['tecla']);
+  av(300); d.portapapeles([]); d.portapapeles(['image/png']); assert.deepStrictEqual(v, ['tecla']);
+  d.tecla(false); av(9000); d.tecla(true); assert.deepStrictEqual(v, ['tecla', 'tecla']);
+});
 console.log(process.exitCode ? 'HAY FALLAS' : `TODO BIEN ${n}/${n}`);

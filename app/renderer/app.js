@@ -11,6 +11,7 @@ import { crearExtras } from './extras.js';
 import { crearRitmo } from './ritmo.js';
 import { crearIA } from './ia.js';
 import { crearVida } from './vida.js';
+import { crearAmistades } from './amistades.js';
 import { crearHabitantes } from './habitantes.js';
 import { crearEscritorioVivo } from './escritorio-vivo.js';
 
@@ -90,6 +91,7 @@ const ritmo = crearRitmo(world);
 const ia = crearIA(world);
 world.ia = ia;
 const vidaMod = crearVida(world);
+const amistadesVivas = crearAmistades(world);
 world.ganar = vidaMod.ganar; world.carino = vidaMod.carino; world.nivel = vidaMod.info;
 world.__vida = vidaMod;
 
@@ -211,6 +213,12 @@ desk.onCommand((cmd, arg) => {
     case 'modelos': world.modelosExt = arg || []; refrescarExternos(); break;
     case 'vida': world.vida = { ...world.vida, ...arg }; break;
     case 'eco-aviso': world.decir(arg); break;
+    case 'compartir-platillo': {   // 4.11: el platillo del horno se comparte: abrazo grupal y más cariño entre todos
+      const ps = world.pets.filter((p) => !p.oculto && !p.visitante);
+      ps.forEach((p, i) => setTimeout(() => { if (p.state === 'sleep') p.wake('¡huele rico! 😋'); p.say('¡qué rico, gracias! 🍽️', 2.5); world.burst('heart', p.x, p.top, 3); }, i * 160));
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) sumarAmistad(ps[i], ps[j], 0.03);
+      break;
+    }
     case 'galletas-auto': {   // 4.8: cosecharon u hornearon solos: uno lo cuenta mientras se come la suya
       const p = world.pets.find((q) => q.free());
       if (!p || world.dnd) { world.decir(arg); break; }
@@ -227,6 +235,17 @@ desk.onCommand((cmd, arg) => {
     case 'sleep-all': world.pets.forEach((p) => !p.air && !p.dragged && !p.ocupada && p.sleep()); break;
     case 'wake-all': world.pets.forEach((p) => p.state === 'sleep' && p.wake()); break;
     case 'party': world.pets.forEach((p, i) => setTimeout(() => { if (!p.dragged && !p.oculto && !p.ocupada) { if (p.state === 'sleep') p.wake('¡fiesta!'); p.endMode(); p.jump(rand(650, 850), true); world.burst('heart', p.x, p.top, 3); world.sonar('boing', p); } }, i * 180)); break;
+    case 'cumple-compa': {   // 4.10: arg = { compas: [{ id, nombre, anios }], galletas }
+      const c = arg?.compas || [];
+      world.pets.forEach((p, i) => setTimeout(() => { if (!p.dragged && !p.oculto && !p.ocupada) { if (p.state === 'sleep') p.wake('¡fiesta!'); p.endMode(); p.jump(rand(650, 850), true); world.burst('heart', p.x, p.top, 4); world.sonar('gana', p); } }, i * 180));
+      for (const x of c) {
+        const p = world.pets.find((q) => q.cfg.id === x.id); if (!p) continue;
+        setTimeout(() => { p.say(`¡Hoy cumplo ${x.anios} ${x.anios === 1 ? 'añito' : 'años'}! 🎂`, 5, true); p.carga = '🎂'; setTimeout(() => { if (p.carga === '🎂') p.carga = null; }, 30000); }, 900);
+      }
+      setTimeout(() => world.pets.find((q) => q.free())?.say(`¡Feliz cumple, ${c.map((x) => x.nombre).join(' y ')}! +${arg?.galletas || 0} 🍪 de regalo`, 4.5, true), 2800);
+      break;
+    }
+    case 'album-anual-listo': setTimeout(() => world.pets.find((q) => q.free())?.say(`¡Ya está tu álbum del ${arg}! 📖 míralo en el panel (Álbum)`, 5, true), 3000); break;
     case 'recordatorio': extras.recordatorio(arg); break;
     case 'pomodoro': extras.pomodoro(arg); break;
     case 'cpu': if (habitantes.activo('cuerpo')) { const d = world.habitat.pc || {}; habitantes.pc({ cpu: arg, ram: d.ram || 0, disco: d.disco || 0 }); } else extras.cpu(arg); break;
@@ -670,7 +689,7 @@ function actualizarMundo(dt) {
   redVisual.actualizar(dt);
   if (world.listo) { extras.actualizar(dt); habitantes.actualizar(dt); escritorioVivo.actualizar(dt); }
   ritmo.actualizar(dt);
-  if (world.listo) vidaMod.actualizar(dt);
+  if (world.listo) { vidaMod.actualizar(dt); amistadesVivas.actualizar(dt); }
   updateParticles(dt);
 }
 // LoL: el resultado viene del cliente de LoL de esta compu, así que ya no hay que preguntar

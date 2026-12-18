@@ -95,6 +95,8 @@
         <div class="caja ancha">
           <h3>🎂 Fechas especiales</h3>
           <label class="interruptor"><input type="checkbox" data-ruta="fechas.disfraces"><i></i> Disfraces de temporada (Navidad, Día de Muertos, Halloween, 14 de febrero, 15 de septiembre…)</label>
+          <label class="interruptor"><input type="checkbox" data-ruta="fechas.cumpleCompas"><i></i> Cumpleaños de los compas <small class="pista">(El día que cada compa cumple años contigo hay fiesta, pastel y regalo de galletas.)</small></label>
+          <label class="interruptor"><input type="checkbox" data-ruta="fechas.albumAnual"><i></i> Álbum del año <small class="pista">(Resumen de tu año con los compas en el panel (y un avisito a fin de año).)</small></label>
           <div class="fila">Mi cumpleaños:
             <select id="cumple-dia"></select> <select id="cumple-mes"></select>
             <input type="text" id="cumple-nombre" placeholder="Mi nombre (para felicitarme)" maxlength="30">
@@ -262,6 +264,7 @@
           <label class="interruptor"><input type="checkbox" data-ruta="escritorio.guardian"><i></i> Que me avisen de duplicados e instaladores viejos en Descargas <small class="pista">(siempre preguntan y van a la Papelera)</small></label>
           <label class="interruptor"><input type="checkbox" data-ruta="escritorio.iconos"><i></i> Que jueguen con los íconos del escritorio <small class="pista">(de mentiras: nunca los mueven)</small></label>
           <label class="interruptor"><input type="checkbox" data-ruta="escritorio.posar"><i></i> Que posen cuando saques una captura de pantalla</label>
+          <label class="interruptor"><input type="checkbox" data-ruta="escritorio.posarTecla"><i></i> Posar al instante al apretar ImprPant o Win+Mayús+S</label>
         </div>
         <div class="caja ancha" id="caja-gaming">
           <h3>🎮 Modo gaming</h3>
@@ -308,6 +311,7 @@
 
     <section id="tab-album" class="tab">
       <h1>Álbum de fotos</h1>
+      <div class="caja ancha" id="album-anual" hidden></div>
       <div class="fila">
         <button id="btn-foto2" class="primario">📸 Tomar foto ahora</button>
         <button id="btn-album" class="suave">📂 Abrir carpeta</button>
@@ -452,6 +456,7 @@
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.ahorroVigilante"><i></i> Vigilante de ventanas con calma <small class="pista">(Deja de mirar las ventanas cuando nadie las usa: esconderte a todos o apagar "ventanas").</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.saltarCuadros"><i></i> Saltar dibujo sin cambios <small class="pista">(No repinta los compas en 3D si se ven igual que hace un momento.)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.ahorroCanvas"><i></i> Dibujo 3D más liviano <small class="pista">(En pantallas muy ampliadas baja la resolución del dibujo a 1.5x.)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="sistema.ahorroTimers"><i></i> Sondeos con calma <small class="pista">(El ratón y el calendario se revisan menos seguido cuando nada pasa.)</small></label>
             <p class="pista">¿Agua, estirarse, citas o pomodoro? Esos están en <a href="#" data-ir="recordatorios">Recordatorios</a>. Los avisos de "la compu anda mal" están en <a href="#" data-ir="compu">Mi compu</a>.</p>
           </div>
         </div>
@@ -501,7 +506,12 @@
             <label class="interruptor"><input type="checkbox" data-ruta="casa.jueguitos"><i></i> 🎮 Jueguitos en la tele y el monitor</label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.galletasAuto"><i></i> 🍪 Los compas cosechan y hornean solos <small class="pista">(rinde la mitad, máximo 24 🍪 al día; lo tuyo lo respetan)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.herramientas"><i></i> ⛏️ Azada y trinche en el huerto</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.estaciones"><i></i> 🌷 Siembras de temporada en el huerto <small class="pista">(Tulipán, sandía, hongos y mandarina: cada una solo se siembra en su estación.)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.recetas"><i></i> 🍳 Platillos con lo que cosechas <small class="pista">(Los compas cocinan con ingredientes del huerto y lo comparten.)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.logros"><i></i> 🏆 Logros con premio <small class="pista">(Insignias con galletas de premio.)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.sinEncimar"><i></i> Nada encima de ventanas ni puerta <small class="pista">(Los cuadros, la puerta y las ventanas ya no se encima unos con otros.)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sprites.parpadeo"><i></i> David y Lizbeth (imagen) parpadean <small class="pista">(apagado: ojos siempre abiertos)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="sprites.brazos"><i></i> Brazos con balanceo al caminar (David y Lizbeth)</label>
           </div>
           <div class="caja ancha">
             <h3>👋 Saludos</h3>
@@ -510,6 +520,7 @@
           <div class="caja ancha">
             <h3>🕗 Rutinas del día</h3>
             <label class="interruptor"><input type="checkbox" data-ruta="rutinas.activo"><i></i> Desayunan, toman siesta y se ponen la piyama a su hora</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="rutinas.porHora"><i></i> ⏰ Cada compa con su horario <small class="pista">(Desayuno, chamba, siesta y cena a su hora, con un horario propio por compa.)</small></label>
             <div class="fila">
               <label>☕ Desayuno <input type="time" data-ruta="rutinas.desayuno"></label>
               <label>😴 Siesta <input type="time" data-ruta="rutinas.siesta"></label>
@@ -535,6 +546,7 @@
             <p>Compañeros virtuales <b id="version"></b></p>
             <p class="pista" id="firma"></p>
             <label class="interruptor"><input type="checkbox" data-ruta="general.novedades"><i></i> ✨ Contarme las novedades al actualizar</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.amistades"><i></i> 💞 Los mejores amigos se juntan <small class="pista">(Los compas muy amigos juegan, comen y duermen juntos.)</small></label>
             <div class="fila">
               <button id="btn-actualizar" class="suave">Buscar actualizaciones</button>
               <button id="btn-novedades" class="suave">✨ Ver novedades</button>

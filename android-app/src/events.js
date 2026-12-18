@@ -1,0 +1,2 @@
+// EventEmitter mínimo para empacar app/src/visitas.js en el WebView (en Windows es el de Node)
+export class EventEmitter { constructor() { this.o = {}; } on(n, f) { (this.o[n] ||= []).push(f); return this; } emit(n, ...a) { for (const f of this.o[n] || []) f(...a); return true; } off(n, f) { this.o[n] = (this.o[n] || []).filter((x) => x !== f); return this; } removeListener(n, f) { return this.off(n, f); } }

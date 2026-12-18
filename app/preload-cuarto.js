@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('app', {
     estilo: (cuarto, tipo, clave) => ipcRenderer.invoke('cuarto:estilo', cuarto, tipo, clave),
     chamba: (pet, minutos) => ipcRenderer.invoke('cuarto:chamba', pet, minutos),
     hornear: (receta) => ipcRenderer.invoke('cuarto:hornear', receta),
+    cocinar: (receta) => ipcRenderer.invoke('cuarto:cocinar', receta),
     cobrarHorno: () => ipcRenderer.invoke('cuarto:cobrar-horno'),
     sembrar: (id, cultivo) => ipcRenderer.invoke('cuarto:sembrar', id, cultivo),
     regar: (id) => ipcRenderer.invoke('cuarto:regar', id),

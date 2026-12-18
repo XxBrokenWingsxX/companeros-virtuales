@@ -30,14 +30,33 @@ export function prepararExterno(root) {
 
 // compa 2D (sprite PNG de cuerpo entero): un cartelito de pie que mira siempre a la cámara y se anima con la misma pose que los demás
 export async function cartelSprite(arrayBuffer, hj) {
-  const bmp = await createImageBitmap(new Blob([arrayBuffer], { type: 'image/png' }), { imageOrientation: 'flipY' });
-  const tex = new THREE.Texture(bmp);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+  const blob = new Blob([arrayBuffer], { type: 'image/png' });
+  const bmp = await createImageBitmap(blob, { imageOrientation: 'flipY' });
+  const brazos = hj?.brazos;
+  let bmpBase = bmp;
+  if (brazos) {   // brazos con balanceo (4.12.0): los brazos se borran del cuerpo y se dibujan aparte, girando desde el hombro
+    const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext('2d');
+    x.drawImage(bmp, 0, 0);
+    for (const k of ['izq', 'der']) for (let i = 0; i < hj.n; i++) x.clearRect(i * hj.cw + brazos[k].x * hj.cw, bmp.height - (brazos[k].y + brazos[k].h) * hj.ch, brazos[k].w * hj.cw, brazos[k].h * hj.ch);
+    bmpBase = await createImageBitmap(c);
+  }
+  const textura = (b) => { const t = new THREE.Texture(b); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+  const tex = textura(bmpBase);
   if (hj) { tex.repeat.set(1 / hj.n, 1); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; }   // hoja de cuadros: cada compa muestra su cuadro con repeat/offset
   const h = 2, w = h * (hj ? hj.cw / hj.ch : bmp.width / bmp.height);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide }));
+  const mat = (t) => new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, toneMapped: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(tex));
   mesh.position.y = h / 2;
   const g = new THREE.Group(); g.add(mesh); g.userData.sprite = { sprite: true, hoja: hj || null };
+  if (brazos) {
+    for (const k of ['izq', 'der']) {
+      const b = brazos[k], t = textura(bmp); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+      t.repeat.set(b.w / hj.n, b.h); t.offset.y = 1 - (b.y + b.h);
+      const pivote = new THREE.Group(); pivote.position.set(-w / 2 + (b.x + b.w / 2) * w, h - b.y * h, 0.002);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w * w, b.h * h), mat(t)); m.position.y = -b.h * h / 2; m.userData.brazo = { ...b, k };
+      pivote.add(m); pivote.userData.brazoPivote = k; g.add(pivote);
+    }
+  }
   return g;
 }
 
@@ -59,7 +78,15 @@ export function ponerCuadro(p, o) {
   }
   if (o.cuadro === cuadro) return;
   o.cuadro = cuadro;
-  for (const m of mesh) m.material.map.offset.x = cuadro / hj.n;
+  for (const m of mesh) m.material.map.offset.x = (cuadro + (m.userData.brazo?.x || 0)) / hj.n;
+}
+
+// brazos con balanceo: solo al caminar, y apagable (sprites.brazos=false); cada brazo gira desde el hombro en contrafase
+export function balancearBrazos(p, o) {
+  const hj = p.sp.hoja; if (!hj?.brazos) return;
+  const caminando = ['walk', 'approach', 'carrera', 'comer', 'barrer'].includes(p.state) && !p.air && p.world.ajustes?.sprites?.brazos !== false;
+  const a = caminando ? Math.sin(p.walkPhase) * (hj.brazos.giro || 0.35) : 0;
+  o.model.traverse((n) => { if (n.userData.brazoPivote) n.rotation.z = n.userData.brazoPivote === 'izq' ? a : -a; });
 }
 
 const TILT_X = 0.22;   // lo vemos un poquito desde arriba
@@ -235,7 +262,7 @@ export class Escena3D {
         o.outer.rotation.z = 0;
         o.outer.position.set(Math.round(p.x), -Math.round(p.y), 0);
         o.outer.scale.set(k, k, k);
-        if (p.sp.hoja) ponerCuadro(p, o);
+        if (p.sp.hoja) { ponerCuadro(p, o); balancearBrazos(p, o); }
       } else {
         o.outer.rotation.z = o.rollNow;
         o.outer.position.set(p.x, -(p.y - lift), 0);

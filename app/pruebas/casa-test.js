@@ -5,7 +5,7 @@ let t = new Date('2026-11-29T10:00:00');
 const vida = { galletas: 12, cuarto: { muebles: [{ id: 'a1', tipo: 'cama', x: -2, z: -1, rot: 0 }, { id: 'a2', tipo: 'sillon', x: 2, z: 1, rot: 0, guardado: true }] } };
 const avisos = [];
 let guardados = 0;
-const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () => t, avisar: (x) => avisos.push(x), ajuste: () => ({ galletasAuto: false }) });   // aquí se mide la economía a mano (lo automático: vida-compas-auto-test.js)
+const C = crearCasa({ vida: () => vida, guardar: () => guardados++, ahora: () => t, avisar: (x) => avisos.push(x), ajuste: () => ({ galletasAuto: false, logros: false, sinEncimar: false }) });   // aquí se mide la economía a mano (lo automático: vida-compas-auto-test.js)
 
 let c = C.casa();
 const setos = c.piezas.filter((p) => p.seto);
@@ -159,7 +159,7 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   ok('también va en la pared lateral', pq.lado === 'izq' && pq.z === -2.65 && pq.x === undefined, JSON.stringify(pq));
   ok('la puerta basura se sanea', (() => { vida.casa.cuartos.cocina.puerta = { lado: 'techo', x: 'hola' }; const q = C.casa().cuartos.cocina.puerta; return q.lado === 'fondo' && Number.isFinite(q.x); })());
   // la pared lateral
-  vida.galletas = 500; const v3 = { galletas: 500, cuarto: { muebles: [] } }, K = crearCasa({ vida: () => v3, guardar: () => {}, ahora: () => t });
+  vida.galletas = 500; const v3 = { galletas: 500, cuarto: { muebles: [] } }, K = crearCasa({ vida: () => v3, guardar: () => {}, ahora: () => t, ajuste: () => ({ sinEncimar: false }) });
   const cd = K.comprar('cuadro', 'dormitorio').nuevo, rp = K.comprar('repisa', 'dormitorio').nuevo;
   const pz = (i) => K.casa().piezas.find((p) => p.id === i);
   ok('los cuadros nuevos nacen en la pared del fondo', pz(cd).lado === 'fondo' && pz(cd).z === 0);

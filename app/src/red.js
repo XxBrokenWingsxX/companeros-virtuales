@@ -446,6 +446,8 @@ class Red extends EventEmitter {
       case 'casa-pide': case 'casa-datos': this.emit('casa', { de, m }); break;
       case 'progreso-sync': if (this.ajustes().red.sincronizarProgreso) this.emit('progreso', { de, m, responder: (r) => c.enviar(r) }); else c.enviar({ t: 'progreso-datos', error: 'La sincronización está apagada en la PC.' }); break;
       case 'mensaje': this.emit('mensaje', { de, mascota: m.mascota, texto: String(m.texto || '').slice(0, 500) }); c.enviar({ t: 'entregado', que: 'mensaje' }); break;
+      // el cel (que no recibe conexiones) pide las cartitas guardadas para él: quien las tenga, las manda por este mismo canal
+      case 'cartitas-pide': this.emit('cartitas-pide', { de, responder: (cartas) => c.enviar({ t: 'cartitas', cartas }) }); break;
       case 'cartitas': this.emit('cartitas', { de, cartas: m.cartas, listo: () => c.enviar({ t: 'entregado', que: 'cartitas' }) }); break;
       case 'visita': this.emit('visita', { de, mascota: m.mascota, minutos: Math.min(60, Math.max(1, Number(m.minutos) || 5)), vid: texto(m.vid, 40) }); break;
       case 'regreso': this.emit('regreso', { de, vid: m.vid, regalo: m.regalo }); break;
@@ -460,6 +462,7 @@ class Red extends EventEmitter {
     }
   }
 
+  pedirCartitas(id) { return this.enviarA(id, { t: 'cartitas-pide' }); }
   cartitas(id, cartas) { return this.enviarA(id, { t: 'cartitas', cartas }); }
   mensaje(id, mascota, texto) { return this.enviarA(id, { t: 'mensaje', mascota, texto }); }
   visita(id, mascota, minutos, vid) { return this.enviarA(id, { t: 'visita', mascota, minutos, vid }); }
