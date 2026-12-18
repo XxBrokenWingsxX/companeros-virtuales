@@ -227,6 +227,17 @@ desk.onCommand((cmd, arg) => {
     case 'sleep-all': world.pets.forEach((p) => !p.air && !p.dragged && !p.ocupada && p.sleep()); break;
     case 'wake-all': world.pets.forEach((p) => p.state === 'sleep' && p.wake()); break;
     case 'party': world.pets.forEach((p, i) => setTimeout(() => { if (!p.dragged && !p.oculto && !p.ocupada) { if (p.state === 'sleep') p.wake('¡fiesta!'); p.endMode(); p.jump(rand(650, 850), true); world.burst('heart', p.x, p.top, 3); world.sonar('boing', p); } }, i * 180)); break;
+    case 'cumple-compa': {   // 4.10: arg = { compas: [{ id, nombre, anios }], galletas }
+      const c = arg?.compas || [];
+      world.pets.forEach((p, i) => setTimeout(() => { if (!p.dragged && !p.oculto && !p.ocupada) { if (p.state === 'sleep') p.wake('¡fiesta!'); p.endMode(); p.jump(rand(650, 850), true); world.burst('heart', p.x, p.top, 4); world.sonar('gana', p); } }, i * 180));
+      for (const x of c) {
+        const p = world.pets.find((q) => q.cfg.id === x.id); if (!p) continue;
+        setTimeout(() => { p.say(`¡Hoy cumplo ${x.anios} ${x.anios === 1 ? 'añito' : 'años'}! 🎂`, 5, true); p.carga = '🎂'; setTimeout(() => { if (p.carga === '🎂') p.carga = null; }, 30000); }, 900);
+      }
+      setTimeout(() => world.pets.find((q) => q.free())?.say(`¡Feliz cumple, ${c.map((x) => x.nombre).join(' y ')}! +${arg?.galletas || 0} 🍪 de regalo`, 4.5, true), 2800);
+      break;
+    }
+    case 'album-anual-listo': setTimeout(() => world.pets.find((q) => q.free())?.say(`¡Ya está tu álbum del ${arg}! 📖 míralo en el panel (Álbum)`, 5, true), 3000); break;
     case 'recordatorio': extras.recordatorio(arg); break;
     case 'pomodoro': extras.pomodoro(arg); break;
     case 'cpu': if (habitantes.activo('cuerpo')) { const d = world.habitat.pc || {}; habitantes.pc({ cpu: arg, ram: d.ram || 0, disco: d.disco || 0 }); } else extras.cpu(arg); break;

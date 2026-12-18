@@ -173,6 +173,7 @@ function vigilarRaton() {
 // botones, y aquí revisamos el cursor con GetCursorPos (screen.getCursorScreenPoint), que siempre responde.
 // Si el cursor está sobre un compa, la ventana deja de ignorar el ratón aunque el gancho esté muerto; y si
 // se quedó sin ignorarlo con el cursor lejos, lo vuelve a soltar para no tapar el escritorio.
+let ptSondeo = null, movioRaton = 0;   // 4.10: para sondear con calma cuando el cursor no se mueve
 let ignorando = true, zonasRaton = { rects: [], arrastre: false, t: 0 }, sondeoRescates = 0, sondeoLog = 0;
 function otraVentanaNuestra(pt) {
   for (const w of [panel, cuartoWin]) if (w && !w.isDestroyed() && w.isVisible() && sobreVentana(w.getBounds(), pt)) return true;
@@ -186,6 +187,7 @@ function sondearRaton() {
   if (!win || win.isDestroyed() || protector || !ventanaVisible() || zonasRaton.arrastre) return;
   if (!zonasRaton.rects.length && ignorando) return;
   const pt = screen.getCursorScreenPoint(), b = win.getBounds();
+  if (!ptSondeo || ptSondeo.x !== pt.x || ptSondeo.y !== pt.y) { ptSondeo = pt; movioRaton = Date.now(); }
   if (ignorando) {
     if (!dentroDeZonas(pt, b, 0) || otraVentanaNuestra(pt)) return;
     capturarRaton(); ignorando = false;
@@ -271,7 +273,6 @@ function recargarPorTostadora() {
   if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.loadFile(path.join(__dirname, 'cuarto', 'cuarto.html'), { query: { t: tostadoraQuery() } });
   log('modo tostadora:', A().sistema.tostadora ? 'encendido' : 'apagado');
 }
-let vueltaSondeo = 0;
 
 function crearVentana() {
   const { x, y, width, height } = areaMascotas();
@@ -336,11 +337,35 @@ let ritmoFuente = null;   // 'real' | 'estimado' | null: lo avisa la ventana de 
 
 // ---------- cuartito 3D (ventana aparte; solo existe mientras está abierta) ----------
 const { crearCasa, cambiosCompa } = require('./src/casa');
+const { crearAnual } = require('./src/anual');
+const anual = crearAnual(path.join(CARPETA, 'anual.json'));   // 4.10: cumpleaños de los compas y álbum del año
 const casa = crearCasa({
+  alGanar: (motivo, n) => anual.galletas(motivo, n),
   vida: () => vida.datos, guardar: () => { vida.guardar(); },
   avisar: (texto, pet, que) => { send(que === 'auto' ? 'galletas-auto' : 'eco-aviso', texto); setTimeout(cambioCuarto, 0); },
   ajuste: () => A().casa || {},
 });
+// 4.10: el día que un compa cumple años contigo hay fiesta, pastel y galletas; a fin de año avisamos del álbum
+function revisarCumples() {
+  try {
+    anual.registrar(A().mascotas);
+    const f = A().fechas || {}, hoy = new Date();
+    if (f.cumpleCompas !== false && !anual.yaFelicitado()) {
+      const c = anual.cumpleaneros(A().mascotas);
+      if (c.length) {
+        const premio = 25 * c.length, g = casa.ganar('cumpleaños de los compas', premio);
+        anual.felicitado(); cambioCuarto();
+        send('cumple-compa', { compas: c, galletas: g });
+        log('cumpleaños: ' + c.map((x) => `${x.nombre} (${x.anios})`).join(', '));
+      }
+    }
+    if (f.albumAnual !== false && hoy.getMonth() === 11 && hoy.getDate() >= 28 && anual.datos().albumAvisado !== hoy.getFullYear() && anual.album(hoy.getFullYear()).hayDatos) {
+      anual.datos().albumAvisado = hoy.getFullYear(); anual.guardar();
+      send('album-anual-listo', hoy.getFullYear());
+    }
+  } catch (e) { log('cumpleaños', e.message); }
+}
+global.__anual = { anual, revisarCumples };   // para las pruebas
 function horaPiyama() {
   const r = A().rutinas || {};
   if (r.activo === false) return false;
@@ -431,7 +456,7 @@ function crearGaming() {
       else {
         enJuego = null;
         const deVerdad = !String(e.porque).startsWith('arranque');
-        if (deVerdad) estadisticas.anotar(e);
+        if (deVerdad) { estadisticas.anotar(e); anual.jugado(e.minutos); }
         let saludo = A().gaming.saludo !== false && e.porque !== 'manual' && deVerdad;
         // LoL: en vez de preguntar "¿ganaste?", lo leemos del cliente y festejamos (o apapachamos)
         if (saludo && A().gaming.lol !== false && esLol(e.juego) && e.minutos >= 3) {
@@ -1066,6 +1091,7 @@ function registrarIPC() {
   ipcMain.handle('diario:borrar', (_e, id) => { const ok = !!diario?.borrar(String(id)); return { ok, entradas: diarioLista() }; });
   // avisos: calendario y Descargas
   ipcMain.handle('calendario:estado', () => calendario.estado());
+  ipcMain.handle('anual:album', () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))));
   ipcMain.handle('calendario:probar', async () => { await calendario.refrescar(true); return calendario.estado(); });
   ipcMain.handle('descargas:plan', () => { const plan = ordenar.planear(app.getPath('downloads')); return { plan: plan.slice(0, 400), total: plan.length, resumen: ordenar.resumen(plan), deshacer: ordenar.hayDeshacer(deshacerOrden()) }; });
   ipcMain.handle('descargas:ordenar', (_e, nombres) => {
@@ -1127,6 +1153,8 @@ function registrarIPC() {
   ipcMain.handle('eco:evento', (_e, tipo, dato) => {
     if (!['dia', 'pomodoro', 'minijuego', 'acariciar', 'comer', 'foto', 'diario', 'victoria', 'puzle'].includes(tipo)) return { galletas: 0, textos: [] };
     const r = tipo === 'dia' ? casa.nuevoDia() : casa.evento(tipo, dato || {});
+    if (tipo === 'minijuego' || tipo === 'puzle') anual.minijuego();
+    if (tipo === 'dia' && r?.racha) anual.racha(r.racha);
     if (r) cambioCuarto();
     return r || { galletas: 0, textos: [] };
   });
@@ -1267,10 +1295,17 @@ app.whenReady().then(() => {
 
   setInterval(revisarRecordatorios, 30000);
   setTimeout(() => cartitas.revisar(), 45000); setInterval(() => cartitas.revisar(), 15 * 60000);   // al rato de abrir y luego cada 15 min (solo sale una al día)
-  setInterval(() => { calendario.refrescar().catch(() => {}); calendario.revisar(); }, 30000);
+  // el calendario solo se mira si está prendido; con ahorroTimers, cada minuto en vez de cada 30 s (revisar() avisa 15 min antes)
+  const turnoCalendario = () => {
+    if (A().avisos?.calendario?.activo) { calendario.refrescar().catch(() => {}); calendario.revisar(); }
+    setTimeout(turnoCalendario, A().sistema?.ahorroTimers !== false ? 60000 : 30000);
+  };
+  turnoCalendario();
   setInterval(revisarInactividad, 20000);
   casa.casa();   // migra el cuartito de antes si hace falta
-  setInterval(() => { try { casa.tick(); avisarCuarto(); } catch (e) { log('casa tick', e.message); } }, 20000);
+  setInterval(() => { try { casa.tick(); avisarCuarto(); anual.encendida(); } catch (e) { log('casa tick', e.message); } }, 20000);
+  anual.encendida(); anual.poda();
+  setTimeout(revisarCumples, 25000); setInterval(revisarCumples, 30 * 60000);   // al rato de abrir y luego cada media hora (solo felicita una vez al día)
   setInterval(() => aplicarVisibilidad(), 60000);   // por si empieza o termina el horario de "no molestar"
   iniciarActualizaciones();
 
@@ -1281,7 +1316,13 @@ app.whenReady().then(() => {
   powerMonitor.on('resume', () => { reacomodar('regresó de suspender'); recuperarVentana('regresó de suspender'); });
   powerMonitor.on('unlock-screen', () => { reacomodar('desbloqueo'); recuperarVentana('desbloqueo'); });
   setInterval(vigilarRaton, 1000);
-  setInterval(() => { if (A().sistema?.tostadora && ++vueltaSondeo % 3) return; sondearRaton(); }, 33);   // en modo tostadora, cada ~100 ms
+  // cada 33 ms mientras el cursor se mueve; quieto más de 2 s (o en modo tostadora) cada ~100 ms (ajuste sistema.ahorroTimers)
+  const turnoSondeo = () => {
+    try { sondearRaton(); } catch (e) { log('sondeo', e.message); }
+    const calma = A().sistema?.tostadora || (A().sistema?.ahorroTimers !== false && Date.now() - movioRaton > 2000);
+    setTimeout(turnoSondeo, calma ? 100 : 33);
+  };
+  turnoSondeo();
   // si el dibujo se queda pegado, lo avisamos y, si no vuelve, se recarga la ventana
   let pegadaDesde = 0;
   win.webContents.on('unresponsive', () => { pegadaDesde = Date.now(); log('ventana: dejó de responder'); setTimeout(() => { if (pegadaDesde && win && !win.isDestroyed()) { log('ventana: sigue sin responder, la recargo'); pegadaDesde = 0; win.reload(); } }, 15000); });
@@ -1295,7 +1336,7 @@ app.on('window-all-closed', () => {});   // la app sigue viva en la bandeja
 let saliendoGaming = false;
 app.on('before-quit', (e) => {
   cerrandoApp = true;
-  ajustes.guardar(true); vida.guardar(true);
+  ajustes.guardar(true); vida.guardar(true); anual.guardar();
   // si estaba a media partida, primero regresamos todo como estaba
   if (gaming?.estado && !saliendoGaming) {
     e.preventDefault(); saliendoGaming = true;

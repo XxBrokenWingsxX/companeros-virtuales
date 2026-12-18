@@ -113,7 +113,7 @@ async function pintarVivo() {
   }
   ul.innerHTML = lista.join('');
 }
-setInterval(pintarVivo, 3000); setTimeout(pintarVivo, 600);
+setInterval(() => { if (!document.hidden) pintarVivo(); }, 3000); setTimeout(pintarVivo, 600);
 $$('#ajustes-chips button').forEach((b) => b.addEventListener('click', () => setTimeout(pintarVivo, 100)));
 
 // "Ver cómo se ve": los compañeros enseñan cada cosa sin esperar a que pase
@@ -717,7 +717,24 @@ function pintarSemana(s) {
 app.on.estadisticas(pintarSemana);
 
 // ---------- álbum ----------
+// 4.10: "tu año con los compas" (ajuste fechas.albumAnual); se arma con anual.json
+async function pintarAnual() {
+  const cont = $('#album-anual'), r = await app.anual.album();
+  if (!r || r.apagado) { cont.hidden = true; return; }
+  const horas = r.minutosJugados >= 60 ? `${Math.round(r.minutosJugados / 6) / 10} h` : `${r.minutosJugados} min`;
+  const dato = (emoji, n, txt) => h('li', {}, emoji, h('b', {}, String(n)), h('span', { class: 'relleno' }, txt));
+  cont.replaceChildren(h('h3', {}, `📖 Tu año ${r.anio} con los compas`),
+    r.hayDatos ? h('ul', { class: 'lista' },
+      dato('🍪', r.galletas, 'galletas ganadas'), dato('🖥️', r.diasEncendida, 'días con los compas en tu compu'),
+      dato('🎮', r.minijuegos, 'veces que jugaron contigo'), dato('⏱️', horas, 'de juegos en la compu'), dato('🔥', r.racha, 'días seguidos, tu mejor racha'),
+      ...(r.mejorMes ? [dato('🌟', r.mejorMes.mes, `tu mejor mes (${r.mejorMes.galletas} 🍪)`)] : []),
+      ...r.top.map((t, i) => dato(['🥇', '🥈', '🥉'][i], t.nombre, `+${t.n} 🍪`)),
+      ...(r.compas.length ? [h('li', { class: 'pista' }, `Compas: ${r.compas.map((c) => c.nombre).join(', ')}`)] : []))
+      : h('p', { class: 'pista' }, 'Todavía no hay mucho que contar: vuelve en unos días 🙂'));
+  cont.hidden = false;
+}
 async function pintarAlbum(lista) {
+  pintarAnual().catch(() => {});
   lista ||= await app.album.lista();
   const cont = $('#fotos');
   if (!lista.length) { cont.replaceChildren(h('div', { class: 'vacio' }, 'Todavía no hay fotos. ¡Tómales una! 📸')); return; }
@@ -814,7 +831,7 @@ function pintarTodo() {
   pintarTodo();
   if (location.hash.length > 1) irA(location.hash.slice(1));
   if (estado.primeraVez) bienvenida(); else verNovedades();
-  setInterval(async () => { vida = await app.vida(); $('#galletas b').textContent = vida.galletas; if (!document.hidden && $('#tab-mascotas')?.classList.contains('visible')) pintarMascotas(); }, 5000);
+  setInterval(async () => { if (document.hidden) return; vida = await app.vida(); $('#galletas b').textContent = vida.galletas; if (!document.hidden && $('#tab-mascotas')?.classList.contains('visible')) pintarMascotas(); }, 5000);
 })();
 app.on.ajustes((a) => { A = a; pintarTodo(); });
 app.on.modelos((l) => ponerModelos(l));
