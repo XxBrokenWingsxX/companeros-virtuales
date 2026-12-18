@@ -312,6 +312,32 @@ const FABRICAS = {
     const tablas = [mat(0xc4906a), mat(0xb88049)];
     for (let i = 0; i < 8; i++) g.add(en(caja(3.96, .05, .36, tablas[i % 2]), 0, .025, -1.3125 + i * .375));
   },
+  // 🪞 Tocador: mesita rosa con espejo redondo, cajoncito y un frasquito
+  tocador(g) {
+    const rosa = mat(0xf3c6d6), blanco = mat(0xfdf8f2, { roughness: 1 }), vidrio = mat(0xcfe8f5, { roughness: .2, metalness: .3, emissive: 0x9fd0e8, emissiveIntensity: .25 });
+    g.add(en(caja(1.4, .1, 0.8, blanco), 0, .72, 0));
+    for (const x of [-.6, .6]) g.add(en(caja(.12, .7, .12, rosa), x, .35, .28));
+    g.add(en(caja(1.1, .16, .6, rosa), 0, .58, 0));
+    const marco = new THREE.Mesh(new THREE.TorusGeometry(.38, .05, 6, 16), mat(0xe8a0b8)); marco.position.set(0, 1.28, -.3); g.add(marco);
+    const esp = new THREE.Mesh(new THREE.CircleGeometry(.36, 16), vidrio); esp.position.set(0, 1.28, -.29); g.add(esp);
+    g.add(en(new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .18, 8), mat(0xc9a8ff)), .45, .86, .1));
+  },
+  // 🎨 Caballete: tres patas y un lienzo con florecitas
+  caballete(g) {
+    const palo = mat(0xb07a43), lienzo = mat(0xfdf8f2, { roughness: 1 });
+    for (const [x, z, rz] of [[-.3, .1, .14], [.3, .1, -.14], [0, -.35, 0]]) { const p = caja(.07, 1.5, .07, palo); p.position.set(x, .75, z); p.rotation.z = rz; if (!rz) p.rotation.x = -.2; g.add(p); }
+    g.add(en(caja(.9, .75, .05, lienzo), 0, 1.05, .06));
+    g.add(en(caja(.9, .06, .1, palo), 0, .62, .1));
+    for (const [x, y, c] of [[-.2, 1.2, 0xff9ec4], [.1, 1.0, 0xc9a8ff], [.25, 1.25, 0xffe27a]]) g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(.08, 0), mat(c)), x, y, .1));
+  },
+  // 💐 Florero: jarrón celeste con ramillete
+  florero(g) {
+    g.add(en(new THREE.Mesh(new THREE.CylinderGeometry(.2, .14, .45, 8), mat(0x9fd0e8)), 0, .22, 0));
+    for (const [x, z, c, y] of [[0, 0, 0xff9ec4, .75], [-.14, .04, 0xfff0a8, .65], [.14, -.03, 0xc9a8ff, .68]]) {
+      g.add(en(new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, y - .3, 4), mat(0x6cbf6a)), x * .6, (y + .3) / 2, z * .6));
+      g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(.1, 0), mat(c)), x, y, z));
+    }
+  },
 };
 
 // 4.7: cabeza de ventilador mirando a +z; devuelve las aspas para girarlas

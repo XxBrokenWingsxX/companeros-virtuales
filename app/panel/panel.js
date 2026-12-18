@@ -21,7 +21,7 @@ const h = (tag, props = {}, ...hijos) => {
 let A = null, estado = {}, vida = {}, equipos = [];
 const ESPECIES = ['capi', 'tibu', 'zana', 'cala', 'flan', 'yemita', 'bolita', 'serpi', 'murloc', 'mailo', 'capiScan', 'capiScan2'];
 const DESCRIPCION = { capi: 'castor constructor', capiScan: 'el peluche escaneado (original)', capiScan2: 'el peluche escaneado, nuevo', tibu: 'tiburón', zana: 'zanahoria con osito', cala: 'calabaza', flan: 'Pompompurin', yemita: 'huevito con yemita', bolita: 'ballenita', serpi: 'serpiente de peluche', murloc: 'baby murloc', mailo: 'perrito manchado' };
-const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato'], ['sombreroJardinero', '👒 Sombrero de jardinero']];
+const ACCESORIOS = [['ninguno', '🚫 Nada'], ['moño', '🎀 Moño'], ['gorrito', '🧶 Gorrito'], ['lentes', '👓 Lentes'], ['bufanda', '🧣 Bufanda'], ['orejitasGato', '🐱 Orejitas de gato'], ['sombreroJardinero', '👒 Sombrero de jardinero'], ['floresPelo', '🌸 Flores en el pelo'], ['pomPom', '🧶 Pompón']];
 const CUERPO = [['ninguno', '🚫 Nada'], ['bata', '🥋 Bata']], PIES = [['ninguno', '🚫 Nada'], ['pantuflas', '🥿 Pantuflas']];
 const PREMIOS_NOMBRE = { corona: '👑 Corona', capita: '🦸 Capita', alitas: '🪽 Alitas', aureola: '😇 Aureola' };
 const xpDe = (id) => vida?.pets?.[id]?.xp || 0;
