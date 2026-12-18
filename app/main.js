@@ -340,6 +340,7 @@ const casa = crearCasa({
   vida: () => vida.datos, guardar: () => { vida.guardar(); },
   avisar: (texto, pet, que) => { send(que === 'auto' ? 'galletas-auto' : 'eco-aviso', texto); setTimeout(cambioCuarto, 0); },
   ajuste: () => A().casa || {},
+  mascotas: () => A().mascotas.map((m) => ({ id: m.id, nombre: m.nombre })),
 });
 function horaPiyama() {
   const r = A().rutinas || {};
@@ -357,7 +358,7 @@ const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
@@ -1100,7 +1101,8 @@ function registrarIPC() {
   ipcMain.handle('cuarto:estilo', conCasa((cuarto, tipo, clave) => casa.estilo(String(cuarto), String(tipo), String(clave))));
   ipcMain.handle('cuarto:chamba', conCasa((pet, minutos) => casa.chambear(String(pet), Number(minutos))));
   ipcMain.handle('cuarto:hornear', conCasa((receta) => casa.hornear(String(receta))));
-  ipcMain.handle('cuarto:cobrar-horno', conCasa(() => casa.cobrarHorno()));
+  ipcMain.handle('cuarto:cocinar', conCasa((receta) => casa.cocinar(String(receta))));
+  ipcMain.handle('cuarto:cobrar-horno', conCasa(() => { const r = casa.cobrarHorno(); if (r.comparten) send('compartir-platillo'); return r; }));   // 4.11: un platillo se comparte entre los compas
   // 4.6: clóset y menú de cada compa. La ropa y el nombre viven en los ajustes; galletas y puntos, en la vida
   const compa = (id) => A().mascotas.find((m) => m.id === String(id));
   ipcMain.handle('cuarto:compa', conCasa((id, cambios) => { const m = compa(id); if (!m) return { error: 'No encontré a ese compa.' }; Object.assign(m, cambiosCompa(m, cambios, { accesorio: ACCESORIOS, cuerpo: CUERPO, pies: PIES })); ajustes.guardar(); avisarAjustes(); return { ok: true }; }));

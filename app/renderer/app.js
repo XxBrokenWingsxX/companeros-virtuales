@@ -11,6 +11,7 @@ import { crearExtras } from './extras.js';
 import { crearRitmo } from './ritmo.js';
 import { crearIA } from './ia.js';
 import { crearVida } from './vida.js';
+import { crearAmistades } from './amistades.js';
 import { crearHabitantes } from './habitantes.js';
 import { crearEscritorioVivo } from './escritorio-vivo.js';
 
@@ -90,6 +91,7 @@ const ritmo = crearRitmo(world);
 const ia = crearIA(world);
 world.ia = ia;
 const vidaMod = crearVida(world);
+const amistadesVivas = crearAmistades(world);
 world.ganar = vidaMod.ganar; world.carino = vidaMod.carino; world.nivel = vidaMod.info;
 world.__vida = vidaMod;
 
@@ -211,6 +213,12 @@ desk.onCommand((cmd, arg) => {
     case 'modelos': world.modelosExt = arg || []; refrescarExternos(); break;
     case 'vida': world.vida = { ...world.vida, ...arg }; break;
     case 'eco-aviso': world.decir(arg); break;
+    case 'compartir-platillo': {   // 4.11: el platillo del horno se comparte: abrazo grupal y más cariño entre todos
+      const ps = world.pets.filter((p) => !p.oculto && !p.visitante);
+      ps.forEach((p, i) => setTimeout(() => { if (p.state === 'sleep') p.wake('¡huele rico! 😋'); p.say('¡qué rico, gracias! 🍽️', 2.5); world.burst('heart', p.x, p.top, 3); }, i * 160));
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) sumarAmistad(ps[i], ps[j], 0.03);
+      break;
+    }
     case 'galletas-auto': {   // 4.8: cosecharon u hornearon solos: uno lo cuenta mientras se come la suya
       const p = world.pets.find((q) => q.free());
       if (!p || world.dnd) { world.decir(arg); break; }
@@ -670,7 +678,7 @@ function actualizarMundo(dt) {
   redVisual.actualizar(dt);
   if (world.listo) { extras.actualizar(dt); habitantes.actualizar(dt); escritorioVivo.actualizar(dt); }
   ritmo.actualizar(dt);
-  if (world.listo) vidaMod.actualizar(dt);
+  if (world.listo) { vidaMod.actualizar(dt); amistadesVivas.actualizar(dt); }
   updateParticles(dt);
 }
 // LoL: el resultado viene del cliente de LoL de esta compu, así que ya no hay que preguntar

@@ -1,3 +1,4 @@
+import { desfase, bloqueDe } from './horario.js';
 // Vida 2.0: niveles con premios, rutinas del día (desayuno, siesta, piyama) y emociones
 // (celos, abrazos y abrazo grupal). Todo se guarda en vida.json, dentro de vida.pets[id].
 //   xp: puntos ganados (nunca bajan), nivel: el que ya festejamos
@@ -198,7 +199,28 @@ export function crearVida(world) {
       const d = datos(p);
       if (!d || p.oculto || !p.free()) continue;
       const hechas = (d.rutinas ||= {});
-      if (entre(m, des, des + 60) && hechas.desayuno !== hoy && Math.random() < 0.15) {
+      // 4.11 (rutinas.porHora): cada compa corre su día con su propio desfase y suma chamba y cena; apagado = el horario de antes para todos
+      const porHora = r?.porHora !== false, bl = bloqueDe(m, { desayuno: r?.desayuno, siesta: r?.siesta }, porHora ? desfase(p.cfg.id, p.cfg.personalidad) : 0);
+      if (porHora && bl === 'chamba' && hechas.chamba !== hoy && !world.pomodoro?.fase && Math.random() < 0.12) {
+        hechas.chamba = hoy;
+        if (p.state === 'sleep') p.wake('');
+        p.carga = '💻'; p.setState('trabajo'); p.expr = 'normal';
+        p.say(pick(['a chambear un ratito 💻', 'toca la chamba 💼', 'revisando mis correos… 💻']), 2.6);
+        setTimeout(() => { if (p.state === 'trabajo' && p.carga === '💻' && !world.pomodoro?.fase) { p.carga = null; p.setState('idle', 1); p.say('¡terminé! 🎉', 2); } }, rand(120, 240) * 1000);
+        ganar(p, 2, 'chamba'); world.guardarVida();
+        return;
+      }
+      if (porHora && bl === 'cena' && hechas.cena !== hoy && Math.random() < 0.15) {
+        hechas.cena = hoy;
+        if (p.state === 'sleep') p.wake('¡a cenar! 🍽️');
+        p.carga = '🍽️'; p.setState('comer', 4); world.sonar('nam', p);
+        p.say(pick(['¡a cenar! 🍽️', 'ñam, la cena 🍝', 'cenita rica 🥘']), 2.6);
+        setTimeout(() => { if (p.carga === '🍽️') p.carga = null; }, 4500);
+        p.hambre = Math.max(0, p.hambre - 0.35);
+        ganar(p, 3, 'cena'); world.guardarVida();
+        return;
+      }
+      if (bl === 'desayuno' && hechas.desayuno !== hoy && Math.random() < 0.15) {
         hechas.desayuno = hoy;
         if (p.state === 'sleep') p.wake('¡buenos días! ☀️');
         p.carga = '☕';
@@ -209,7 +231,7 @@ export function crearVida(world) {
         ganar(p, 3, 'desayuno'); world.guardarVida();
         return;   // una a la vez, se ve más bonito
       }
-      if (entre(m, sie, sie + 45) && hechas.siesta !== hoy && Math.random() < 0.12) {
+      if (bl === 'siesta' && hechas.siesta !== hoy && Math.random() < 0.12) {
         hechas.siesta = hoy;
         p.siestaHasta = Date.now() + rand(8, 15) * MIN;
         p.sleep(pick(['siestita después de comer 😴', 'nomás cinco minutitos… 💤', 'hora de la siesta 😪']));
