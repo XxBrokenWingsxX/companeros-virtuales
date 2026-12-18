@@ -138,6 +138,14 @@ function chocaVentana(c, cuarto, v, i) {
   if (c.piezas.some((p) => p.cuarto === cuarto && PIEZAS[p.tipo]?.pared && (p.lado === 'izq' ? 'izq' : 'fondo') === v.lado && toca(v.lado === 'izq' ? p.z : p.x, PIEZAS[p.tipo].ancho * (p.esc || 1)))) return 'algo colgado en la pared';
   return null;
 }
+// 4.10: lo colgado en la pared (cuadros) tampoco se encima con una ventana ni con la puerta
+function chocaPared(c, cuarto, lado, a, ancho) {
+  const k = c.cuartos[cuarto]; if (!k) return null;
+  const toca = (centro, w) => a + ancho / 2 > centro - w / 2 && a - ancho / 2 < centro + w / 2;
+  if (k.puerta?.lado === lado && toca(lado === 'izq' ? k.puerta.z : k.puerta.x, PUERTA_MITAD * 2)) return 'la puerta';
+  if ((k.ventanas || []).some((o) => o.lado === lado && toca(o.a, anchoVentana(o)))) return 'una ventana';
+  return null;
+}
 // 4.6: lo que la casita puede cambiarle a un compa (nombre, ropa, premio); `huecos` = lo elegible en cada parte
 function cambiosCompa(m, c, huecos) {
   const r = {};
@@ -156,7 +164,7 @@ function casaNueva() {
   };
 }
 
-function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {}, ajuste = () => ({}), mascotas = () => [] }) {
+function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {}, ajuste = () => ({}), mascotas = () => [], alGanar = () => {} }) {
   // apilar con libertad (3.11, apagable): más cosas se pueden poner sobre más muebles
   const libre = () => ajuste().apilarLibre !== false;
   const esApilable = (d) => !!(d.apilable || (libre() && d.apilableLibre));
@@ -204,7 +212,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     return c;
   }
   function ganado(c, motivo, n, soloRegistro) {
-    if (!soloRegistro) datos().galletas = (datos().galletas || 0) + n;
+    if (!soloRegistro) { datos().galletas = (datos().galletas || 0) + n; try { alGanar(motivo, n); } catch {} }
     c.eco.hoy.fuentes[motivo] = (c.eco.hoy.fuentes[motivo] || 0) + n; c.eco.hoy.total += n;
   }
   const ganar = (motivo, n) => { if (n <= 0) return 0; const c = casa(); ganado(c, motivo, n); return n; };
@@ -236,7 +244,10 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   // ---------- piezas ----------
   function colocarLibre(c, cuarto, tipo) {
     const d = PIEZAS[tipo], n = total(c, cuarto);
-    if (d.pared) return { x: ((n % 3) - 1) * 2.5, y: d.alto, z: 0, lado: 'fondo' };
+    if (d.pared) {
+      const libre = ajuste().sinEncimar !== false && [0, -2.5, 2.5, -1.2, 1.2, -3.8, 3.8].find((x) => Math.abs(x) <= 5 - d.ancho / 2 - 0.1 && !chocaPared(c, cuarto, 'fondo', x, d.ancho));
+      return { x: libre ?? ((n % 3) - 1) * 2.5, y: d.alto, z: 0, lado: 'fondo' };
+    }
     const hueco = cuarto === 'jardin' && huecoJardin(c.piezas, tipo);
     if (hueco) return { ...hueco, y: 0 };
     return { x: ((n % 3) - 1) * 1.6, y: 0, z: (n % 2) ? 1 : -0.5 };
@@ -262,7 +273,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function mover(i, cambios = {}) {
     const c = casa(), p = pieza(c, i);
     if (!p) return { error: 'No encontré ese mueble.' };
-    const d = PIEZAS[p.tipo], viejo = { x: p.x, z: p.z, rot: p.rot || 0 };
+    const d = PIEZAS[p.tipo], viejo = { x: p.x, z: p.z, rot: p.rot || 0 }, copia = { ...p };
     if (cambios.cuarto && cambios.cuarto !== p.cuarto) {
       if (!c.cuartos[cuarto_(cambios.cuarto)]?.abierto) return { error: 'Ese cuarto está cerrado.' };
       if (total(c, cambios.cuarto) >= MAX_POR_CUARTO) return { error: 'Ese cuarto ya está llenito 😅' };
@@ -282,6 +293,8 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       if (p.lado === 'izq') { p.z = clamp(cambios.z !== undefined ? cambios.z : p.z, -lim, lim); p.x = 0; }
       else { p.x = clamp(cambios.x !== undefined ? cambios.x : p.x, -lim, lim); p.z = 0; }
       if (cambios.y !== undefined) p.y = clamp(cambios.y, 0.8, 3.7);
+      const a = p.lado === 'izq' ? p.z : p.x, antes = copia.lado === 'izq' ? copia.z : copia.x, que = ajuste().sinEncimar !== false && p.cuarto && chocaPared(c, p.cuarto, p.lado, a, d.ancho * p.esc);
+      if (que && (p.lado !== copia.lado || a !== antes)) { Object.assign(p, copia); return { error: `Ahí se encima con ${que} 🖼️` }; }
     } else {
       const l = limites(p);
       if (cambios.x !== undefined) p.x = clamp(cambios.x, -l.mx, l.mx);
@@ -310,7 +323,12 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const c = casa(), k = c.cuartos[cuarto];
     if (!k?.abierto) return { error: 'Ese cuarto está cerrado.' };
     const lado = cambios.lado === 'izq' ? 'izq' : cambios.lado === 'fondo' ? 'fondo' : k.puerta.lado;
-    k.puerta = puertaValida(lado === 'izq' ? { lado, z: cambios.z ?? k.puerta.z } : { lado, x: cambios.x ?? k.puerta.x });
+    const nueva = puertaValida(lado === 'izq' ? { lado, z: cambios.z ?? k.puerta.z } : { lado, x: cambios.x ?? k.puerta.x });
+    if (ajuste().sinEncimar !== false && JSON.stringify(nueva) !== JSON.stringify(k.puerta)) {
+      const a = nueva.lado === 'izq' ? nueva.z : nueva.x, v = (k.ventanas || []).some((o) => o.lado === nueva.lado && a + PUERTA_MITAD > o.a - anchoVentana(o) / 2 && a - PUERTA_MITAD < o.a + anchoVentana(o) / 2);
+      if (v) return { error: 'Ahí se encima con una ventana 🪟' };
+    }
+    k.puerta = nueva;
     guardar(); return { ok: true };
   }
   // las ventanas del cuarto: { i, estilo|lado|a|w|cortina|fondo+img } cambia la número i; { agregar: diseño }, { quitar, i } y { deshacer }
