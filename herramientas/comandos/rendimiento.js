@@ -18,9 +18,9 @@ module.exports = async (o) => {
   (r.stdout.match(/^AVISO.*$/gm) || []).forEach((l) => L.log(l));
   const ahora = L.leerJson(f), previo = path.join(raiz, 'antes', 'medidas.json');
   const antes = etiqueta !== 'antes' && fs.existsSync(previo) ? L.leerJson(previo) : null;
-  const col = ['muebles', 'llamadas', 'triangulos', 'geometrias', 'texturas', 'luces', 'ms'];
+  const col = ['muebles', 'llamadas', 'triangulos', 'geometrias', 'texturas', 'luces', 'ms', 'heapMB'];
   L.log(`\n| cuarto | ${col.join(' | ')} |${antes ? ' foto distinta % |' : ''}`);
   L.log('|' + '---|'.repeat(col.length + (antes ? 2 : 1)));
-  for (const [id, m] of Object.entries(ahora)) L.log(`| ${id} | ${col.map((k) => (antes ? `${antes[id][k]} → ${m[k]}` : m[k])).join(' | ')} |${antes ? ` ${m.fotoDistinta ?? '?'} |` : ''}`);
+  for (const [id, m] of Object.entries(ahora)) L.log(`| ${id} | ${col.map((k) => (antes && antes[id]?.[k] !== undefined ? `${antes[id][k]} → ${m[k]}` : m[k])).join(' | ')} |${antes ? ` ${m.fotoDistinta ?? '?'} |` : ''}`);
   L.log('\nFotos y medidas: ' + out);
 };
