@@ -7,7 +7,7 @@ const { Almacen, ajustesIniciales } = require('../src/ajustes');
 const { crearVisitas } = require('../src/visitas');
 let fallas = 0; const ok = (n, c, x = '') => { if (!c) fallas++; console.log(c ? 'OK   ' : 'FALLA', n, x); };
 
-let t = new Date('2026-12-08T08:00:00'), aj = {};
+let t = new Date('2026-12-08T08:00:00'), aj = { logros: false };
 const nueva = () => {
   const vida = { galletas: 1000 }, avisos = [];
   const C = crearCasa({ vida: () => vida, guardar: () => {}, ahora: () => t, avisar: (x, pet, que) => { if (que === 'auto') avisos.push(x); }, ajuste: () => aj });
@@ -42,11 +42,11 @@ ok('a mano sigue pagando completo', a.C.cosechar(parcela).ganado === premio);
 pasar(60); a.C.tick();
 ok('no sacan lo que horneaste tú', a.C.casa().eco.horno?.receta === 'tarta');
 
-aj = { galletasAuto: false };
+aj = { galletasAuto: false, logros: false };
 const off = nueva(), q = off.C.comprar('parcela', 'jardin').nuevo; off.C.comprar('horno', 'cocina'); off.C.sembrar(q, 'fresa');
 antes = off.vida.galletas; pasar(500); off.C.tick();
 ok('apagado no cosechan ni hornean', !!off.C.casa().piezas.find((p) => p.id === q).cultivo && !off.C.casa().eco.horno && off.vida.galletas === antes);
-aj = {};
+aj = { logros: false };
 
 // mezcla compu-celular
 const v = (galletas, n, dia = '2026-12-08') => ({ galletas, casa: { cuartos: {}, piezas: [], eco: { ultimoDia: 'x', ...(n === undefined ? {} : { auto: { dia, n } }) } } });

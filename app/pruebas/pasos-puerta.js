@@ -5,6 +5,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   const { panel } = ventanas(); const P = (c) => js(panel, c);
   const res = []; const ok = (n, c, x = '') => { res.push(!!c); console.log(c ? 'OK   ' : 'FALLA', n, x); };
   for (let i = 0; i < 4; i++) { await P(`document.querySelector('.bienvenida .primario')?.click()`); await espera(150); }
+  await P(`app.poner('casa.sinEncimar', false); 0`);   // aquí se prueban las paredes sin el seguro de ventanas
   await P(`app.poner('rutinas.activo', false); 0`);
   await P(`document.querySelector('#btn-cuarto').click(); 0`);
   let cw = null; for (let i = 0; i < 40 && !cw; i++) { await espera(250); cw = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('cuarto.html')); }

@@ -31,7 +31,7 @@ function plantaHuerto(grupo, cultivo, etapa, x, z) {
   const verde = () => mat(0x4caf6a), verdeC = () => mat(0x7ccf6a);
   if (etapa === 0) {
     p.add(esc(en(ico(.12, mat(0x6a4328, { roughness: 1 })), 0, .02, 0), 1, .45, 1));
-    const punto = { zanahoria: 0xffa24c, fresa: 0xffe3e8, calabaza: 0xfff0b0 }[cultivo] || 0xfff0b0;
+    const punto = { zanahoria: 0xffa24c, fresa: 0xffe3e8, calabaza: 0xfff0b0, tulipan: 0xff6f91, sandia: 0x7bc77e, hongo: 0xfff3e0, mandarina: 0xff9a1f }[cultivo] || 0xfff0b0;
     p.add(en(ico(.035, mat(punto)), 0, .08, 0));
   } else if (cultivo === 'zanahoria') {
     if (etapa === 1) {
@@ -60,6 +60,24 @@ function plantaHuerto(grupo, cultivo, etapa, x, z) {
       p.add(en(rot(cil(.025, .04, .13, mat(0x5d8a3a), 5), .15, 0, 0), 0, .4, 0));
       for (const a of [.8, 3.4, 5.4]) p.add(en(esc(rot(ico(.15, verde()), 0, a, 0), 1, .3, .8), Math.cos(a) * .27, .1, Math.sin(a) * .27));
     }
+  } else if (cultivo === 'tulipan') {   // 4.11: plantas de estación
+    const alto = etapa === 1 ? .18 : .34;
+    for (const [dx, dz, col] of [[0, 0, 0xff6f91], [.1, .06, 0xffc94d], [-.09, .07, 0xc77dff]].slice(0, etapa === 1 ? 1 : 3)) {
+      p.add(en(cil(.012, .016, alto, verde(), 5), dx, alto / 2, dz));
+      if (etapa === 2) p.add(en(esc(ico(.07, mat(col), 1), 1, 1.25, 1), dx, alto + .04, dz));
+      else p.add(en(ico(.035, verdeC()), dx, alto + .02, dz));
+    }
+  } else if (cultivo === 'sandia') {
+    for (const a of etapa === 1 ? [0] : [0, 2.4]) p.add(en(esc(rot(ico(.13, verdeC()), 0, a, 0), 1, .3, .8), Math.cos(a) * .1, .07, Math.sin(a) * .1));
+    if (etapa === 2) { p.add(en(esc(ico(.22, mat(0x3f9d56), 1), 1.2, .9, 1), 0, .16, 0)); p.add(en(esc(ico(.2, mat(0x7bc77e), 1), 1.22, .35, 1), 0, .2, 0)); }
+  } else if (cultivo === 'hongo') {
+    for (const [dx, dz, r] of etapa === 1 ? [[0, 0, .06]] : [[0, 0, .12], [.16, .08, .08], [-.14, .1, .07]]) {
+      p.add(en(cil(r * .35, r * .45, r * 1.2, mat(0xfff3e0), 6), dx, r * .6, dz));
+      p.add(en(esc(ico(r, mat(etapa === 1 ? 0xd9b38c : 0xe8577a), 1), 1, .6, 1), dx, r * 1.25, dz));
+    }
+  } else if (cultivo === 'mandarina') {
+    p.add(en(esc(ico(etapa === 1 ? .12 : .2, verde(), 1), 1, .9, 1), 0, etapa === 1 ? .1 : .2, 0));
+    if (etapa === 2) for (const [dx, dy, dz] of [[.12, .22, .1], [-.1, .28, .08], [.02, .16, -.14], [-.06, .12, .13]]) p.add(en(ico(.055, mat(0xff9a1f), 1), dx, dy, dz));
   }
   grupo.add(p);
 }

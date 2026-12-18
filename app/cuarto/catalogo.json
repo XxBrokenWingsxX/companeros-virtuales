@@ -169,7 +169,15 @@
       "minutos": 30,
       "costo": 6,
       "premio": 44
-    }
+    },
+    "ensalada": { "nombre": "Ensalada fresca", "emoji": "🥗", "minutos": 10, "costo": 0, "premio": 24, "ingredientes": { "zanahoria": 2, "fresa": 1 } },
+    "sopa": { "nombre": "Sopa de calabaza", "emoji": "🥣", "minutos": 20, "costo": 0, "premio": 42, "ingredientes": { "calabaza": 1, "zanahoria": 1 } },
+    "mermelada": { "nombre": "Mermelada de fresa", "emoji": "🍓", "minutos": 15, "costo": 0, "premio": 38, "ingredientes": { "fresa": 3 } },
+    "pay": { "nombre": "Pay de calabaza", "emoji": "🥧", "minutos": 30, "costo": 0, "premio": 84, "ingredientes": { "calabaza": 2 } },
+    "te": { "nombre": "Té de tulipán", "emoji": "🍵", "minutos": 10, "costo": 0, "premio": 40, "ingredientes": { "tulipan": 2 } },
+    "aguaSandia": { "nombre": "Agua de sandía", "emoji": "🥤", "minutos": 10, "costo": 0, "premio": 50, "ingredientes": { "sandia": 2 } },
+    "sopaHongos": { "nombre": "Sopa de hongos", "emoji": "🍲", "minutos": 20, "costo": 0, "premio": 48, "ingredientes": { "hongo": 2 } },
+    "ponche": { "nombre": "Ponche de mandarina", "emoji": "🍹", "minutos": 15, "costo": 0, "premio": 56, "ingredientes": { "mandarina": 2, "fresa": 1 } }
   },
   "piezas": {
     "tapete": {
@@ -1263,7 +1271,17 @@
       "minutos": 180,
       "costo": 4,
       "premio": 26
-    }
+    },
+    "tulipan": { "nombre": "Tulipán", "emoji": "🌷", "minutos": 45, "costo": 2, "premio": 18, "estacion": "primavera" },
+    "sandia": { "nombre": "Sandía", "emoji": "🍉", "minutos": 90, "costo": 3, "premio": 32, "estacion": "verano" },
+    "hongo": { "nombre": "Hongos", "emoji": "🍄", "minutos": 60, "costo": 3, "premio": 26, "estacion": "otono" },
+    "mandarina": { "nombre": "Mandarina", "emoji": "🍊", "minutos": 75, "costo": 3, "premio": 30, "estacion": "invierno" }
+  },
+  "estaciones": {
+    "primavera": { "nombre": "Primavera", "emoji": "🌷", "desde": "03-20", "hasta": "06-20" },
+    "verano": { "nombre": "Verano", "emoji": "🍉", "desde": "06-21", "hasta": "09-22" },
+    "otono": { "nombre": "Otoño", "emoji": "🍂", "desde": "09-23", "hasta": "12-20" },
+    "invierno": { "nombre": "Invierno", "emoji": "❄️", "desde": "12-21", "hasta": "03-19" }
   },
   "temporadas": {
     "navidad": {

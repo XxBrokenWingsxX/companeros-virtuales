@@ -60,6 +60,13 @@ const habitat = (a) => ({ ...DEFECTO, ...(a?.habitat || {}) });
 const DECORATIVAS = new Set(['ventanas', 'apps', 'cuerpo', 'ventanasAsomarse', 'ventanasEsconderse']);
 const activa = (a, k) => { const h = habitat(a); if (a?.sistema?.tostadora && DECORATIVAS.has(k)) return false; return h.activo !== false && h[k] !== false; };
 
+// Cada cuántos ms el vigilante nativo mira las posiciones de las ventanas (0 = pausado). Con el ahorro apagado, siempre 300 como antes.
+function ritmoPosiciones(a, escondidos = false) {
+  if (a?.sistema?.ahorroVigilante === false) return 300;
+  if (escondidos || !activa(a, 'ventanas')) return 0;
+  return 300;
+}
+
 // Lo que ya tenía configurado en versiones anteriores pasa a las opciones nuevas (una sola vez).
 function migrar(a) {
   if (!a.habitat || a.habitat.migrado) return false;
@@ -70,4 +77,4 @@ function migrar(a) {
   return true;
 }
 
-module.exports = { Uso, ventanasADip, nombreApp, discoPrincipal, habitat, activa, migrar, DEFECTO };
+module.exports = { Uso, ventanasADip, nombreApp, discoPrincipal, habitat, activa, migrar, ritmoPosiciones, DEFECTO };
