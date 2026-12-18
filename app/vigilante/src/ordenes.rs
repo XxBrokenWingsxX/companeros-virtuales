@@ -5,11 +5,23 @@
 // Las líneas sin "id" o sin "pide" se ignoran. Un pedido nunca tumba al servicio.
 use serde_json::{json, Value};
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 pub const PROTOCOLO: u32 = 1;
+
+/// Cada cuántos ms se miran las posiciones de las ventanas (0 = pausado). La app lo cambia con "posiciones.ritmo".
+pub static RITMO_POSICIONES_MS: AtomicU64 = AtomicU64::new(300);
+
+fn ritmo_valido(ms: u64) -> u64 { if ms == 0 { 0 } else { ms.clamp(100, 5000) } }
 
 pub fn atender(pide: &str, args: &Value) -> Result<Value, String> {
     match pide {
         "ping" => Ok(json!({ "pong": true, "version": env!("CARGO_PKG_VERSION"), "protocolo": PROTOCOLO })),
+        "posiciones.ritmo" => {
+            let ms = args.get("ms").and_then(Value::as_u64).ok_or("falta ms")?;
+            RITMO_POSICIONES_MS.store(ritmo_valido(ms), Ordering::Relaxed);
+            Ok(json!({ "ms": RITMO_POSICIONES_MS.load(Ordering::Relaxed) }))
+        }
         #[cfg(windows)]
         p if p.starts_with("salud.") => crate::salud_win::atender(p, args),
         #[cfg(windows)]
@@ -46,6 +58,15 @@ mod pruebas {
         let r = resp(r#"{"id":7,"pide":"ping"}"#);
         assert_eq!(r["id"], 7); assert_eq!(r["ok"], true); assert_eq!(r["datos"]["pong"], true);
         assert_eq!(r["datos"]["protocolo"], PROTOCOLO);
+    }
+
+    #[test]
+    fn ritmo_de_posiciones_se_acota_y_0_pausa() {
+        assert_eq!(resp(r#"{"id":1,"pide":"posiciones.ritmo","args":{"ms":0}}"#)["datos"]["ms"], 0);
+        assert_eq!(resp(r#"{"id":1,"pide":"posiciones.ritmo","args":{"ms":5}}"#)["datos"]["ms"], 100);
+        assert_eq!(resp(r#"{"id":1,"pide":"posiciones.ritmo","args":{"ms":999999}}"#)["datos"]["ms"], 5000);
+        assert_eq!(resp(r#"{"id":1,"pide":"posiciones.ritmo"}"#)["ok"], false);
+        RITMO_POSICIONES_MS.store(300, Ordering::Relaxed);
     }
 
     #[test]

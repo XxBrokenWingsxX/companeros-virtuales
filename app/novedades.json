@@ -8,6 +8,44 @@
       "Arreglo en Android: la ventanita de novedades dejaba sin funcionar lo de más abajo (sincronizar, burbuja y buscar versión)."
     ]
   },
+  "4.12.0": {
+    "titulo": "Posar al instante, brazos con balanceo y Discord",
+    "cambios": [
+      "Ahora los compas posan en el instante en que aprietas ImprPant o Win+Mayús+S (solo se mira esa tecla, nunca lo que escribes). Se apaga en Ajustes.",
+      "Preparamos el balanceo de brazos para David y Lizbeth al caminar (se activa cuando sus dibujos traen los brazos marcados). Se apaga en Ajustes.",
+      "Discord: ahora la app anota (sin nombres) cómo avisa Discord de verdad, para poder detectar sus mensajes después."
+    ]
+  },
+  "4.11.0": {
+    "titulo": "Rutinas, amigos, logros y recetas",
+    "cambios": [
+      "Cada compa con su horario: desayuno, chamba, siesta y cena a su hora (algunos madrugan y los dormilones se tardan más).",
+      "Los mejores amigos se buscan para jugar, comer y dormir juntos, y en la casita ves su nivel de cariño.",
+      "Logros con premio de galletas: primer spa, 100 cosechas, visita a otra compu, mejores amigos y más.",
+      "Platillos con lo que cosechas en el huerto: ensalada, sopa, pay y más; al sacarlos del horno los compas lo comparten.",
+      "El huerto cambia con las estaciones: tulipán, sandía, hongos y mandarina, cada uno en su temporada.",
+      "Todo se puede apagar en Ajustes."
+    ]
+  },
+  "4.10.0": {
+    "titulo": "Cumpleaños y álbum del año",
+    "cambios": [
+      "Cada compa tiene su cumpleaños: el aniversario del día que llegó. Ese día hay fiesta, pastel y 25 🍪 de regalo.",
+      "Nuevo \"Tu año con los compas\" en el Álbum del panel: galletas, días juntos, juegos y tu mejor mes. A fin de año te avisan.",
+      "Los cuadros ya no se encaraman sobre la ventana ni la puerta (y la puerta no cae sobre una ventana).",
+      "Menos gasto en silencio: el ratón y el calendario se revisan con calma cuando no pasa nada, y el cuarto y el panel no hacen nada escondidos.",
+      "Los tres se pueden apagar en Ajustes."
+    ]
+  },
+  "4.9.2": {
+    "titulo": "Los compas gastan menos",
+    "cambios": [
+      "El vigilante de ventanas deja de mirar cuando nadie lo usa (todos escondidos o \"ventanas\" apagado).",
+      "Si los compas se ven igual que hace un momento, ya no se vuelven a pintar en 3D.",
+      "En pantallas muy ampliadas el dibujo no pasa de 1.5x de resolución.",
+      "Los tres se pueden apagar en Ajustes (Avisos y sistema)."
+    ]
+  },
   "4.9.1": {
     "titulo": "Ventana, spa y foquitos",
     "cambios": [

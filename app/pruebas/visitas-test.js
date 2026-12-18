@@ -37,7 +37,7 @@ const tipos = Object.keys(cat.piezas);
       { id: 'a3', tipo: tipos[1], cuarto: 'cuarto-falso', x: 0, y: 0, z: 0, rot: 0, esc: 1 },
       { id: 'a4', tipo: tipos[1], cuarto: null, x: 0, y: 0, z: 0, rot: 0, esc: 1 },
       { id: 'a5', tipo: 'parcela', cuarto: 'jardin', x: '3', y: 1, z: 2, rot: 0, esc: 1, sobre: 'a1', cultivo: { tipo: 'fresa', etapa: 2, extra: 1 } },
-      { id: 'a6', tipo: 'parcela', cuarto: 'jardin', x: 1, y: 0, z: 1, rot: 0, esc: 1, cultivo: { tipo: 'sandia', etapa: 1 } },
+      { id: 'a6', tipo: 'parcela', cuarto: 'jardin', x: 1, y: 0, z: 1, rot: 0, esc: 1, cultivo: { tipo: 'bitcoin', etapa: 1 } },
       { id: 'a7', tipo: 'parcela', cuarto: 'jardin', x: 1, y: 0, z: 1, rot: 0, esc: 1, cultivo: { tipo: 'fresa', etapa: 7 } },
       { id: '../../x', tipo: tipos[0], cuarto: 'sala', x: 0, y: 0, z: 0, rot: 0, esc: 1 },
     ],

@@ -20,7 +20,7 @@ const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { crearBuzon } = require('./src/buzon');
 const { vigia, pedirNativo } = require('./src/powershell');
-const { crearAvisos } = require('./src/avisos');
+const { crearAvisos, formaDeTitulo } = require('./src/avisos');
 const { crearCartitas, leer: leerCartitas, recibir: recibirCartitas, MAX_CARTAS } = require('./src/cartitas');
 const { crearCalendario } = require('./src/calendario');
 const ordenar = require('./src/ordenar');
@@ -173,6 +173,7 @@ function vigilarRaton() {
 // botones, y aquí revisamos el cursor con GetCursorPos (screen.getCursorScreenPoint), que siempre responde.
 // Si el cursor está sobre un compa, la ventana deja de ignorar el ratón aunque el gancho esté muerto; y si
 // se quedó sin ignorarlo con el cursor lejos, lo vuelve a soltar para no tapar el escritorio.
+let ptSondeo = null, movioRaton = 0;   // 4.10: para sondear con calma cuando el cursor no se mueve
 let ignorando = true, zonasRaton = { rects: [], arrastre: false, t: 0 }, sondeoRescates = 0, sondeoLog = 0;
 function otraVentanaNuestra(pt) {
   for (const w of [panel, cuartoWin]) if (w && !w.isDestroyed() && w.isVisible() && sobreVentana(w.getBounds(), pt)) return true;
@@ -186,6 +187,7 @@ function sondearRaton() {
   if (!win || win.isDestroyed() || protector || !ventanaVisible() || zonasRaton.arrastre) return;
   if (!zonasRaton.rects.length && ignorando) return;
   const pt = screen.getCursorScreenPoint(), b = win.getBounds();
+  if (!ptSondeo || ptSondeo.x !== pt.x || ptSondeo.y !== pt.y) { ptSondeo = pt; movioRaton = Date.now(); }
   if (ignorando) {
     if (!dentroDeZonas(pt, b, 0) || otraVentanaNuestra(pt)) return;
     capturarRaton(); ignorando = false;
@@ -271,7 +273,6 @@ function recargarPorTostadora() {
   if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.loadFile(path.join(__dirname, 'cuarto', 'cuarto.html'), { query: { t: tostadoraQuery() } });
   log('modo tostadora:', A().sistema.tostadora ? 'encendido' : 'apagado');
 }
-let vueltaSondeo = 0;
 
 function crearVentana() {
   const { x, y, width, height } = areaMascotas();
@@ -300,6 +301,7 @@ function recrearVentana() {
   crearVentana();
 }
 function aplicarVisibilidad() {
+  aplicarRitmoPosiciones();
   setTimeout(avisarCuarto, 0);
   if (!win || win.isDestroyed()) return;
   const dnd = noMolestar();
@@ -335,11 +337,36 @@ let ritmoFuente = null;   // 'real' | 'estimado' | null: lo avisa la ventana de 
 
 // ---------- cuartito 3D (ventana aparte; solo existe mientras está abierta) ----------
 const { crearCasa, cambiosCompa } = require('./src/casa');
+const { crearAnual } = require('./src/anual');
+const anual = crearAnual(path.join(CARPETA, 'anual.json'));   // 4.10: cumpleaños de los compas y álbum del año
 const casa = crearCasa({
+  alGanar: (motivo, n) => anual.galletas(motivo, n),
   vida: () => vida.datos, guardar: () => { vida.guardar(); },
   avisar: (texto, pet, que) => { send(que === 'auto' ? 'galletas-auto' : 'eco-aviso', texto); setTimeout(cambioCuarto, 0); },
   ajuste: () => A().casa || {},
+  mascotas: () => A().mascotas.map((m) => ({ id: m.id, nombre: m.nombre })),
 });
+// 4.10: el día que un compa cumple años contigo hay fiesta, pastel y galletas; a fin de año avisamos del álbum
+function revisarCumples() {
+  try {
+    anual.registrar(A().mascotas);
+    const f = A().fechas || {}, hoy = new Date();
+    if (f.cumpleCompas !== false && !anual.yaFelicitado()) {
+      const c = anual.cumpleaneros(A().mascotas);
+      if (c.length) {
+        const premio = 25 * c.length, g = casa.ganar('cumpleaños de los compas', premio);
+        anual.felicitado(); cambioCuarto();
+        send('cumple-compa', { compas: c, galletas: g });
+        log('cumpleaños: ' + c.map((x) => `${x.nombre} (${x.anios})`).join(', '));
+      }
+    }
+    if (f.albumAnual !== false && hoy.getMonth() === 11 && hoy.getDate() >= 28 && anual.datos().albumAvisado !== hoy.getFullYear() && anual.album(hoy.getFullYear()).hayDatos) {
+      anual.datos().albumAvisado = hoy.getFullYear(); anual.guardar();
+      send('album-anual-listo', hoy.getFullYear());
+    }
+  } catch (e) { log('cumpleaños', e.message); }
+}
+global.__anual = { anual, revisarCumples };   // para las pruebas
 function horaPiyama() {
   const r = A().rutinas || {};
   if (r.activo === false) return false;
@@ -356,7 +383,7 @@ const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
@@ -430,7 +457,7 @@ function crearGaming() {
       else {
         enJuego = null;
         const deVerdad = !String(e.porque).startsWith('arranque');
-        if (deVerdad) estadisticas.anotar(e);
+        if (deVerdad) { estadisticas.anotar(e); anual.jugado(e.minutos); }
         let saludo = A().gaming.saludo !== false && e.porque !== 'manual' && deVerdad;
         // LoL: en vez de preguntar "¿ganaste?", lo leemos del cliente y festejamos (o apapachamos)
         if (saludo && A().gaming.lol !== false && esLol(e.juego) && e.minutos >= 3) {
@@ -541,6 +568,7 @@ function ventanasHabitat(lista, forzar = false) {
 }
 function iniciarHabitat() {
   const paraVentanas = vigia('posiciones', (d) => { if (habitat.activa(A(), 'ventanas')) ventanasHabitat(d.lista); });
+  aplicarRitmoPosiciones(true);
   // uso de la compu: cada 20 s se mira cuánto llevas sin parar
   const id = setInterval(() => {
     usoPC.cadaMin = Math.max(15, Number(habitat.habitat(A()).descansoCada) || 60);
@@ -550,7 +578,7 @@ function iniciarHabitat() {
     habitatSend({ tipo: 'uso', ...r });
   }, 20000);
   // el Rust solo avisa cuando algo cambia: de vez en cuando se repite la última lista para que nadie se quede en una ventana vieja
-  const idV = setInterval(() => { if (ultimaCruda && habitat.activa(A(), 'ventanas')) ventanasHabitat(ultimaCruda, true); }, 6000);
+  const idV = setInterval(() => { aplicarRitmoPosiciones(true); if (ultimaCruda && habitat.activa(A(), 'ventanas')) ventanasHabitat(ultimaCruda, true); }, 6000);
   // si la compu se acaba de prender (o abrió la app al iniciar sesión, o despertó de suspender), los compas saludan
   const saludoPC = () => { if (habitat.activa(A(), 'hora')) setTimeout(() => habitatSend({ tipo: 'encendido' }), 2500); };
   if (require('os').uptime() < 300 || OCULTO_AL_INICIAR) saludoPC();
@@ -568,7 +596,15 @@ function presentarHabitat() {
     log('habitat: presentación');
   }, 9000);
 }
+let ritmoPosEnviado = null;
+function aplicarRitmoPosiciones(reenviar = false) {
+  const ms = habitat.ritmoPosiciones(A(), escondidos);
+  if (ms === ritmoPosEnviado && !reenviar) return;
+  ritmoPosEnviado = ms;
+  pedirNativo('posiciones.ritmo', { ms }, 3000).catch(() => { ritmoPosEnviado = null; });   // si el vigilante es viejo o aún no arranca, se reintenta
+}
 function alCambiarHabitat() {
+  aplicarRitmoPosiciones();
   if (!habitat.activa(A(), 'ventanas')) { ultimasVentanas = ''; habitatSend({ tipo: 'ventanas', lista: [] }); }
 }
 
@@ -646,7 +682,11 @@ function revisarRecordatorios() {
 // ---------- avisos (2.0): mensajes, calendario y Descargas ----------
 // Mensajes: solo "te escribieron en WhatsApp". Nunca quién ni qué; solo se mira el contador del título.
 const avisosMensajes = crearAvisos();
+const formasDiscord = new Set();
 function mensajesNuevos(titulos) {
+  for (const t of Array.isArray(titulos) ? titulos : []) {   // Discord: anota la forma de su título (sin nombres) para aprender cómo avisa; una vez por forma
+    if (/discord/i.test(t)) { const f = formaDeTitulo(t); if (!formasDiscord.has(f) && formasDiscord.size < 12) { formasDiscord.add(f); log('discord: forma del título →', f); } }
+  }
   const apps = avisosMensajes.ver(Array.isArray(titulos) ? titulos.map(String) : []);
   if (!apps.length || !A().avisos.mensajes) return;
   if (ocupado() || escondidos || !ventanaVisible()) return;   // jugando o en "no molestar": nada (ya lo verá en la app)
@@ -684,8 +724,14 @@ function vigilarCapturas() {
   const det = capturas.crearDetector(alCapturar);
   // Electron 45: el portapapeles del proceso principal es asíncrono (has() contesta con una promesa)
   const id = setInterval(async () => { if (A().escritorio?.posar) { try { det.portapapeles((await clipboard.has('image/png')) ? ['image/png'] : []); } catch (e) { log('captura: no pude mirar el portapapeles', e.message); } } }, 1500);
+  // al apretar ImprPant / Win+Mayús+S (solo esas teclas, nunca lo que se escribe): posan al instante. Apagable: escritorio.posarTecla
+  let fallosTecla = 0;
+  const idTecla = setInterval(async () => {
+    if (fallosTecla >= 3 || !A().escritorio?.posar || A().escritorio?.posarTecla === false) return;
+    try { det.tecla((await pedirNativo('escritorio.captura', {}, 1000))?.captura); fallosTecla = 0; } catch { fallosTecla++; }
+  }, 250);
   const stop = capturas.vigilarCarpeta(path.join(app.getPath('pictures'), 'Screenshots'), () => det.archivo());
-  return () => { clearInterval(id); stop(); };
+  return () => { clearInterval(id); clearInterval(idTecla); stop(); };
 }
 
 function recordar(r) {
@@ -979,7 +1025,7 @@ function registrarIPC() {
     if (ruta.startsWith('noMolestar')) aplicarVisibilidad();
     if (ruta === 'general.reaccionarMedios') send('media', valor && ultimoMedio ? ultimoMedio : { status: 'None' });
     if (ruta.startsWith('avisos.calendario')) calendario.refrescar(true).then(() => aPanel('calendario', calendario.estado()));
-    if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora') alCambiarHabitat();
+    if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora' || ruta === 'sistema.ahorroVigilante') alCambiarHabitat();
     if (ruta === 'sistema.tostadora') recargarPorTostadora();
     if (ruta === 'mascotas' || ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
@@ -1061,6 +1107,7 @@ function registrarIPC() {
   ipcMain.handle('diario:borrar', (_e, id) => { const ok = !!diario?.borrar(String(id)); return { ok, entradas: diarioLista() }; });
   // avisos: calendario y Descargas
   ipcMain.handle('calendario:estado', () => calendario.estado());
+  ipcMain.handle('anual:album', () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))));
   ipcMain.handle('calendario:probar', async () => { await calendario.refrescar(true); return calendario.estado(); });
   ipcMain.handle('descargas:plan', () => { const plan = ordenar.planear(app.getPath('downloads')); return { plan: plan.slice(0, 400), total: plan.length, resumen: ordenar.resumen(plan), deshacer: ordenar.hayDeshacer(deshacerOrden()) }; });
   ipcMain.handle('descargas:ordenar', (_e, nombres) => {
@@ -1095,7 +1142,8 @@ function registrarIPC() {
   ipcMain.handle('cuarto:estilo', conCasa((cuarto, tipo, clave) => casa.estilo(String(cuarto), String(tipo), String(clave))));
   ipcMain.handle('cuarto:chamba', conCasa((pet, minutos) => casa.chambear(String(pet), Number(minutos))));
   ipcMain.handle('cuarto:hornear', conCasa((receta) => casa.hornear(String(receta))));
-  ipcMain.handle('cuarto:cobrar-horno', conCasa(() => casa.cobrarHorno()));
+  ipcMain.handle('cuarto:cocinar', conCasa((receta) => casa.cocinar(String(receta))));
+  ipcMain.handle('cuarto:cobrar-horno', conCasa(() => { const r = casa.cobrarHorno(); if (r.comparten) send('compartir-platillo'); return r; }));   // 4.11: un platillo se comparte entre los compas
   // 4.6: clóset y menú de cada compa. La ropa y el nombre viven en los ajustes; galletas y puntos, en la vida
   const compa = (id) => A().mascotas.find((m) => m.id === String(id));
   ipcMain.handle('cuarto:compa', conCasa((id, cambios) => { const m = compa(id); if (!m) return { error: 'No encontré a ese compa.' }; Object.assign(m, cambiosCompa(m, cambios, { accesorio: ACCESORIOS, cuerpo: CUERPO, pies: PIES })); ajustes.guardar(); avisarAjustes(); return { ok: true }; }));
@@ -1122,6 +1170,8 @@ function registrarIPC() {
   ipcMain.handle('eco:evento', (_e, tipo, dato) => {
     if (!['dia', 'pomodoro', 'minijuego', 'acariciar', 'comer', 'foto', 'diario', 'victoria', 'puzle'].includes(tipo)) return { galletas: 0, textos: [] };
     const r = tipo === 'dia' ? casa.nuevoDia() : casa.evento(tipo, dato || {});
+    if (tipo === 'minijuego' || tipo === 'puzle') anual.minijuego();
+    if (tipo === 'dia' && r?.racha) anual.racha(r.racha);
     if (r) cambioCuarto();
     return r || { galletas: 0, textos: [] };
   });
@@ -1262,10 +1312,17 @@ app.whenReady().then(() => {
 
   setInterval(revisarRecordatorios, 30000);
   setTimeout(() => cartitas.revisar(), 45000); setInterval(() => cartitas.revisar(), 15 * 60000);   // al rato de abrir y luego cada 15 min (solo sale una al día)
-  setInterval(() => { calendario.refrescar().catch(() => {}); calendario.revisar(); }, 30000);
+  // el calendario solo se mira si está prendido; con ahorroTimers, cada minuto en vez de cada 30 s (revisar() avisa 15 min antes)
+  const turnoCalendario = () => {
+    if (A().avisos?.calendario?.activo) { calendario.refrescar().catch(() => {}); calendario.revisar(); }
+    setTimeout(turnoCalendario, A().sistema?.ahorroTimers !== false ? 60000 : 30000);
+  };
+  turnoCalendario();
   setInterval(revisarInactividad, 20000);
   casa.casa();   // migra el cuartito de antes si hace falta
-  setInterval(() => { try { casa.tick(); avisarCuarto(); } catch (e) { log('casa tick', e.message); } }, 20000);
+  setInterval(() => { try { casa.tick(); avisarCuarto(); anual.encendida(); } catch (e) { log('casa tick', e.message); } }, 20000);
+  anual.encendida(); anual.poda();
+  setTimeout(revisarCumples, 25000); setInterval(revisarCumples, 30 * 60000);   // al rato de abrir y luego cada media hora (solo felicita una vez al día)
   setInterval(() => aplicarVisibilidad(), 60000);   // por si empieza o termina el horario de "no molestar"
   iniciarActualizaciones();
 
@@ -1276,7 +1333,13 @@ app.whenReady().then(() => {
   powerMonitor.on('resume', () => { reacomodar('regresó de suspender'); recuperarVentana('regresó de suspender'); });
   powerMonitor.on('unlock-screen', () => { reacomodar('desbloqueo'); recuperarVentana('desbloqueo'); });
   setInterval(vigilarRaton, 1000);
-  setInterval(() => { if (A().sistema?.tostadora && ++vueltaSondeo % 3) return; sondearRaton(); }, 33);   // en modo tostadora, cada ~100 ms
+  // cada 33 ms mientras el cursor se mueve; quieto más de 2 s (o en modo tostadora) cada ~100 ms (ajuste sistema.ahorroTimers)
+  const turnoSondeo = () => {
+    try { sondearRaton(); } catch (e) { log('sondeo', e.message); }
+    const calma = A().sistema?.tostadora || (A().sistema?.ahorroTimers !== false && Date.now() - movioRaton > 2000);
+    setTimeout(turnoSondeo, calma ? 100 : 33);
+  };
+  turnoSondeo();
   // si el dibujo se queda pegado, lo avisamos y, si no vuelve, se recarga la ventana
   let pegadaDesde = 0;
   win.webContents.on('unresponsive', () => { pegadaDesde = Date.now(); log('ventana: dejó de responder'); setTimeout(() => { if (pegadaDesde && win && !win.isDestroyed()) { log('ventana: sigue sin responder, la recargo'); pegadaDesde = 0; win.reload(); } }, 15000); });
@@ -1290,7 +1353,7 @@ app.on('window-all-closed', () => {});   // la app sigue viva en la bandeja
 let saliendoGaming = false;
 app.on('before-quit', (e) => {
   cerrandoApp = true;
-  ajustes.guardar(true); vida.guardar(true);
+  ajustes.guardar(true); vida.guardar(true); anual.guardar();
   // si estaba a media partida, primero regresamos todo como estaba
   if (gaming?.estado && !saliendoGaming) {
     e.preventDefault(); saliendoGaming = true;
