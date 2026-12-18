@@ -25,6 +25,7 @@ const comandos = {
   'mensaje-esposa': 'Escribe el mensaje con los pasos para instalar a mano en la PC de su esposa',
   'medir-windows': 'Imprime el comando de PowerShell para medir RAM/GPU/VRAM en Windows',
   'probar-pr': 'Imprime cómo correr y medir la rama de un PR en Windows con datos temporales (sin instalador, sin ImprPant)',
+  'liberar-pr': 'En la rama de un PR de versión: notas desde novedades.json → armar → preparar → commit y push (no mergea)',
   rendimiento: 'Mide la casita por cuarto con muchos muebles (dibujados, triángulos, luces, ms) y compara con --etiqueta antes',
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',
   repomix: 'Empaqueta el repo en 1 archivo comprimido para una IA (repomix fijo vía npx); --tokens = árbol de tokens',
