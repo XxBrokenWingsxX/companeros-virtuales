@@ -19,6 +19,7 @@ const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { crearBuzon } = require('./src/buzon');
+const TEMAS = require('./src/temas'), TEMAS_DATOS = require('./temas.json'), ESTACIONES_CAT = require('./cuarto/catalogo.json').estaciones;
 const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos, formaDeTitulo } = require('./src/avisos');
 const { crearCartitas, leer: leerCartitas, recibir: recibirCartitas, MAX_CARTAS } = require('./src/cartitas');
@@ -384,10 +385,15 @@ function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
     ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    tema: temaActual(), buzonNuevos: buzon.noLeidos().length,
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
 }
+// 4.14: tema de color vigente (por fecha o el elegido); cada ventana toma su grupo de variables
+const temaActual = () => ({ ...TEMAS.vista(TEMAS_DATOS, TEMAS.resolver((A().interfaz || {}).tema, new Date(), ESTACIONES_CAT, TEMAS_DATOS)), quieto: !!(A().sistema || {}).tostadora });
+let ultimoTema = null;
+function avisarTema(forzar) { const t = temaActual(); if (!forzar && t.id === ultimoTema) return; ultimoTema = t.id; aPanel('tema', t); avisarCuarto(); }
 function avisarCuarto() { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto()); }
 function cambioCuarto(extra) { vida.guardar(); send('vida', vida.datos); setTimeout(avisarCuarto, 0); return datosCuarto(extra); }
 function abrirCuarto() {
@@ -697,6 +703,14 @@ function mensajesNuevos(titulos) {
 const calendario = crearCalendario({ ajustes: () => A().avisos.calendario, avisar: (r) => recordar(r), fetcher: (u, o) => require('electron').net.fetch(u, o), log });
 // Cartitas sorpresa: una al día, desde un archivo que solo vive en esta compu
 const buzon = crearBuzon({ carpeta: CARPETA, activo: () => A().avisos.buzon !== false, log });
+// 4.14: lo sin leer se muestra en el panel (insignia) y en la casita; al volver (suspensión, bloqueo o rato lejos) se resume
+const avisarBuzon = () => { aPanel('buzon', { nuevos: buzon.noLeidos().length }); avisarCuarto(); };
+let ultimoResumen = Date.now();
+function resumenAlVolver() {
+  const r = buzon.resumenDesde(ultimoResumen); ultimoResumen = Date.now();
+  if (!r.n) return;
+  recordar({ texto: `Mientras no estabas llegaron ${r.n} ${r.n === 1 ? 'mensaje' : 'mensajes'}${r.de.length ? ' (de ' + r.de.slice(0, 3).join(', ') + ')' : ''}. Están en el buzón 📬`, importante: true });
+}
 // la cartita entra al buzón hasta que ya salió (no antes: es sorpresa)
 const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => { buzon.guardar('cartita', '', r.texto); recordar(r); }, log });
 // Descargas: la mascota te la trae y, si ya hay muchas sueltas, ofrece ordenarlas (siempre preguntando)
@@ -818,12 +832,14 @@ function iniciarRed() {
   red.on('aviso', (t) => { send('aviso', t); aPanel('aviso', t); });
   red.on('emparejar', (d) => { abrirPanel('red'); setTimeout(() => aPanel('red:emparejar', d), 600); });
   red.on('emparejado', (d) => { aPanel('red:emparejado', d); send('aviso', d.ok ? `¡Ya somos amigos de ${d.nombre}! 🤝` : 'No se emparejaron.'); });
-  red.on('mensaje', (d) => { buzon.guardar('mensaje', d.de.nombre, d.texto); send('red:mensaje', d); });
+  // 4.14: el mensaje se guarda en el buzón apenas llega (también con "no molestar"); no se repite si la otra compu lo reintenta
+  red.on('mensaje-en-espera', (d) => { buzon.guardar('mensaje', d.de.nombre, d.texto, d.clave); avisarBuzon(); });
+  red.on('mensaje', (d) => { const nuevo = buzon.guardar('mensaje', d.de.nombre, d.texto, d.clave); if (nuevo || d.liberado) send('red:mensaje', d); avisarBuzon(); });
   red.on('visita', (d) => send('red:visita', d));
   red.on('regreso', (d) => send('red:regreso', d));
   red.on('oferta', (d) => send('red:oferta', d));
   red.on('progreso', (d) => { send('red:progreso', d); aPanel('red:progreso', d); });
-  red.on('archivo-recibido', (d) => { buzon.guardar('archivo', d.de?.nombre, d.nombre); send('red:recibido', d); });
+  red.on('archivo-recibido', (d) => { buzon.guardar('archivo', d.de?.nombre, d.nombre); avisarBuzon(); send('red:recibido', d); });
   red.on('archivo-enviado', (d) => { send('red:enviado', d); aPanel('aviso', `${d.nombre} llegó a ${d.de.nombre} ✔`); });
   red.on('archivo-rechazado', (d) => send('aviso', `${d.de.nombre} no quiso ${d.nombre} por ahora`));
   red.on('en-espera', (d) => send('red:en-espera', d));
@@ -1030,6 +1046,7 @@ function registrarIPC() {
     if (ruta === 'mascotas' || ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
     if (ruta.startsWith('red.nombreEquipo') && red) { /* se anuncia con el nombre nuevo al reiniciar */ }
+    if (ruta === 'interfaz.tema' || ruta === 'sistema.tostadora') avisarTema(true);
     avisarAjustes();
     return A();
   });
@@ -1237,6 +1254,9 @@ function registrarIPC() {
     return hechos;
   });
   ipcMain.handle('buzon:lista', () => buzon.lista());
+  ipcMain.handle('buzon:leer', (_e, ids) => { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return buzon.lista(); });
+  ipcMain.handle('tema:actual', () => temaActual());
+  setInterval(() => avisarTema(false), 3600000);   // cambia sola de temporada aunque la app lleve días abierta
   ipcMain.on('abrir-descargas', () => { const d = path.join(app.getPath('downloads'), 'Compañeros'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); });
   ipcMain.on('app:actualizar', () => buscarActualizaciones(true));
   ipcMain.on('app:bitacora', () => shell.openPath(path.join(CARPETA, 'logs')));
@@ -1330,8 +1350,11 @@ app.whenReady().then(() => {
   // barra movida, auto-ocultar, resolución, escala, monitor nuevo o desconectado
   for (const ev of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(ev, () => reacomodar(ev));
   powerMonitor.on('suspend', () => log('ventana: la compu se va a suspender'));
-  powerMonitor.on('resume', () => { reacomodar('regresó de suspender'); recuperarVentana('regresó de suspender'); });
-  powerMonitor.on('unlock-screen', () => { reacomodar('desbloqueo'); recuperarVentana('desbloqueo'); });
+  powerMonitor.on('resume', () => { reacomodar('regresó de suspender'); recuperarVentana('regresó de suspender'); setTimeout(resumenAlVolver, 10000); });   // 10 s: da tiempo a reconectar y a que lleguen los mensajes pendientes
+  powerMonitor.on('unlock-screen', () => { reacomodar('desbloqueo'); recuperarVentana('desbloqueo'); setTimeout(resumenAlVolver, 3000); });
+  // también cuando vuelves de un rato lejos (sin suspender ni bloquear): llevabas 5 minutos o más sin tocar nada y ya volviste
+  let estabaLejos = false;
+  setInterval(() => { const s = powerMonitor.getSystemIdleTime(); if (s >= 300) estabaLejos = true; else if (estabaLejos && s < 20) { estabaLejos = false; resumenAlVolver(); } }, 15000);
   setInterval(vigilarRaton, 1000);
   // cada 33 ms mientras el cursor se mueve; quieto más de 2 s (o en modo tostadora) cada ~100 ms (ajuste sistema.ahorroTimers)
   const turnoSondeo = () => {

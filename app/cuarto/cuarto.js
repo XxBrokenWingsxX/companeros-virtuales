@@ -1262,10 +1262,24 @@ function salirVisita() {
 // ---------- estado ----------
 iniciarBuscador();
 function pintarTodo() { ponerCuarto(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
+// 4.14: tema de color por temporada (variables que manda el proceso principal; ver src/temas.js)
+let temaPuesto = [];
+function aplicarTema(t) {
+  if (!t) return;
+  document.documentElement.dataset.quieto = t.quieto ? '1' : '';
+  if (t.id === document.documentElement.dataset.tema) return;
+  const r = document.documentElement;
+  for (const k of temaPuesto) r.style.removeProperty(k);
+  temaPuesto = Object.keys(t.cuarto || {});
+  for (const k of temaPuesto) r.style.setProperty(k, t.cuarto[k]);
+  r.dataset.tema = t.id;
+}
 function actualizar(d) {
   if (!d || !d.piezas) return;
   if (visita) { propio = d; $('#galletas').textContent = d.galletas; return; }      // de visita no se repinta nada de la casa propia
   estado = d;
+  aplicarTema(d.tema);
+  $('#buzon-casa').classList.toggle('oculto', !d.buzonNuevos); $('#buzon-casa b').textContent = d.buzonNuevos || '';
   if (!estado.cuartos[actual]?.abierto) actual = 'dormitorio';
   $('#galletas').textContent = estado.galletas;
   pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); }); pedirCuadro();

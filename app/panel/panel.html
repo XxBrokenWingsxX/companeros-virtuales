@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-5LOK/Iq7XoWaYyYi5WvBfnq51fmeYCyjC6Qt9zVaNIs='; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Mis compañeros</title>
   <link rel="stylesheet" href="panel.css">
+  <link rel="stylesheet" href="../tema-adorno.css">
   <script type="importmap">
   { "imports": {
       "three": "../node_modules/three/build/three.module.js",
@@ -13,11 +14,12 @@
   </script>
 </head>
 <body>
+  <div id="adorno" aria-hidden="true"></div>
   <nav id="menu">
     <div class="marca"><img src="../icon.png" alt=""><span>Compañeros<br>virtuales</span></div>
     <button data-tab="mascotas" class="activo"><span>🐾</span>Mis compañeros</button>
     <button data-tab="recordatorios"><span>⏰</span>Recordatorios</button>
-    <button data-tab="red"><span>🏡</span>Otras compus</button>
+    <button data-tab="red"><span>🏡</span>Otras compus <b id="insignia-buzon" class="insignia" hidden aria-label="mensajes sin leer"></b></button>
     <button data-tab="juegos"><span>🎮</span>Juegos y notas</button>
     <button data-tab="compu"><span>🩺</span>Mi compu</button>
     <button data-tab="album"><span>📸</span>Álbum</button>
@@ -143,7 +145,7 @@
           </div>
           <div id="progresos"></div>
           <p class="pista"><a href="#" id="btn-recibidos">Abrir la carpeta de lo que me han mandado</a> (Descargas › Compañeros)</p>
-          <details id="buzon"><summary>📬 Buzón: lo que me han mandado</summary><div id="buzon-lista"></div></details>
+          <details id="buzon"><summary>📬 Buzón: lo que me han mandado <small id="buzon-cuenta" class="pista"></small></summary><div id="buzon-lista"></div><p><button class="suave chico" id="buzon-leidos" hidden>Marcar todo como leído</button></p></details>
         </div>
         <div class="caja ancha">
           <h3>Opciones</h3>
@@ -374,6 +376,7 @@
             <h3>📏 Tamaño y movimiento</h3>
             <label>Tamaño de todos <input type="range" min="0.7" max="1.5" step="0.05" data-ruta="general.tamGeneral" data-num></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.fluida"><i></i> Caminar súper fluido <small class="pista">(se ve más suave, gasta un poquito más)</small></label>
+            <label>🍂 Interfaz de temporada <select data-ruta="interfaz.tema"><option value="auto">Automática (según la fecha)</option><option value="otono">Otoño</option><option value="invierno">Invierno</option><option value="ahora">Colores de siempre</option></select> <small class="pista">(cambia colores y adornos del panel y de la casita)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.tostadora"><i></i> 🍞 Modo tostadora <small class="pista">(para compus lentitas: menos cuadros por segundo, 3D más ligero, menos efectos y menos cosas vigilando. Se ven igual de lindos)</small></label>
           </div>
           <div class="caja ancha">

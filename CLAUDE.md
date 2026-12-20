@@ -3,6 +3,8 @@
 **Norma nº1 de David:** todo lo que se pueda automatizar con código, se automatiza con código. Si es determinista, se
 automatiza y no se repite. No rehagas a mano pasos que ya tienen comando.
 
+**Norma nº3 de David (20/12):** seguimos en Electron, pero todo lo nuevo, y todo lo que se toque o refactorice, se deja modular y fácil de pasar a nativo: datos en JSON, lógica pura en `app/src/` sin Electron ni pantalla, mensajes IPC declarados en una lista, el 3D solo dibuja, formatos abiertos y una capa de ventana fina. Ejemplos: `src/temas.js`, `src/buzon.js`, `src/cola-salida.js`.
+
 Las tareas repetitivas de cada versión viven en `herramientas/` (ver `herramientas/LEEME.md`):
 
 ```

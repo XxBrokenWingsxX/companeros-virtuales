@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "nota": "Temas de color por temporada. 'ahora' no tiene variables: deja los colores de siempre. Cada ventana lee su grupo (panel o cuarto). Lo revisa `cv tema`.",
+  "temas": {
+    "ahora": { "nombre": "Como ahora", "panel": {}, "cuarto": {} },
+    "otono": {
+      "nombre": "Otoño",
+      "panel": { "--fondo": "#FFF3E4", "--tarjeta": "#FFFAF3", "--tinta": "#4A3328", "--suave": "#7A5F50", "--borde": "#F0D2AE", "--rosa": "#B9561F", "--morado": "#8A4B1C", "--verde": "#4F7A33", "--menu": "#FBE0C0", "--boton": "#F6DFC3", "--foto": "#FBE0C0" },
+      "cuarto": { "--fondo": "#FFF3E4", "--tarjeta": "#FBE9D2", "--panel": "#FFFAF3", "--tinta": "#4A3328", "--suave": "#7A5F50", "--borde": "#F0D2AE", "--rosa": "#B9561F", "--galleta": "#8F4A14", "--boton": "#F6DFC3", "--esc1": "#FCE3C6", "--esc2": "#F8D3A8" }
+    },
+    "invierno": {
+      "nombre": "Invierno",
+      "panel": { "--fondo": "#EEF5FB", "--tarjeta": "#FFFFFF", "--tinta": "#2C3E55", "--suave": "#556A84", "--borde": "#C9DCEC", "--rosa": "#C03A57", "--morado": "#3E5FAE", "--verde": "#2F7A58", "--menu": "#DCEAF6", "--boton": "#E3ECF7", "--foto": "#DCEAF6" },
+      "cuarto": { "--fondo": "#EEF5FB", "--tarjeta": "#E4EEF8", "--panel": "#F8FBFE", "--tinta": "#2C3E55", "--suave": "#556A84", "--borde": "#C9DCEC", "--rosa": "#C03A57", "--galleta": "#8A5A00", "--boton": "#E3ECF7", "--esc1": "#E3EEF9", "--esc2": "#CFE0F1" }
+    }
+  }
+}

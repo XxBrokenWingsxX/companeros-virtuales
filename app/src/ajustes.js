@@ -50,6 +50,7 @@ function ajustesIniciales() {
     casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true, galletasAuto: true, herramientas: true, estaciones: true, recetas: true, logros: true, sinEncimar: true },
     escritorio: { guardian: true, iconos: true, posar: true, posarTecla: true },
     sprites: { parpadeo: true, brazos: true },
+    interfaz: { tema: 'auto' },   // 4.14: colores por temporada (auto | otono | invierno | ahora); ver src/temas.js
     notas: [],
   };
 }

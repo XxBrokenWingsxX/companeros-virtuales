@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-5LOK/Iq7XoWaYyYi5WvBfnq51fmeYCyjC6Qt9zVaNIs='; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Mi casita</title>
   <link rel="stylesheet" href="cuarto.css">
+  <link rel="stylesheet" href="../tema-adorno.css">
   <script type="importmap">
   { "imports": {
       "three": "../node_modules/three/build/three.module.js",
@@ -13,6 +14,7 @@
   </script>
 </head>
 <body>
+<div id="adorno" aria-hidden="true"></div>
   <div id="escena">
     <canvas id="lienzo"></canvas>
     <nav id="cuartos" aria-label="Cuartos de la casa"></nav>
@@ -47,6 +49,7 @@
   </div>
   <aside>
     <h1>🏠 Mi casita</h1>
+    <p id="buzon-casa" class="pista oculto" role="status">📬 <b></b> sin leer en el buzón (míralos en «Otras compus»)</p>
     <p class="galletas">🍪 <b id="galletas">0</b> galletas</p>
     <div id="plano" aria-label="Plano de la casa"></div>
     <div id="visitas"></div>
