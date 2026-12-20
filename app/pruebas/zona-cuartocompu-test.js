@@ -1,0 +1,13 @@
+const Z = require('../src/zonas'), zona = require('../src/zona-cuartocompu');
+const datos = require('../zonas.json'), cat = require('../cuarto/catalogo.json');
+let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(c ? '✔' : '✘', n, x); };
+ok('cuartocompu: cumple el contrato de zonas', !Z.validar(datos, cat).length, Z.validar(datos, cat).join(' | '));
+ok('cuartocompu: es un cuarto fijo y gratis', cat.cuartos['cuartocompu']?.fijo === true && cat.cuartos['cuartocompu'].precio === 0);
+ok('cuartocompu: trae objetos ya puestos', (Z.paraCasita(datos)['cuartocompu'] || []).length > 0);
+ok('cuartocompu: la lógica arranca', !!zona.estado());
+const cc = require('../src/cuarto-compu');
+const d = cc.diagnosticar({ memoria: { pct: 95 }, pila: { nivel: .1, cargando: false }, gpu: { temp: 90 } }, { memAlta: 5 });
+const e = zona.estado(d, cc.repartir(d.problemas, ['capi', 'tibu']));
+ok('cuartocompu: con problemas prende insignia y brillos', e.n === 3 && e.mal && e.pilaBaja && e.calor && e.reparto.length === 2);
+ok('cuartocompu: sin problemas todo apagado', (() => { const t = zona.estado(); return t.n === 0 && !t.mal && !t.pilaBaja && !t.calor && t.reparto.length === 0; })());
+process.exitCode = mal ? 1 : 0;

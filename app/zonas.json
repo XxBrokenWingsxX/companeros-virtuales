@@ -40,6 +40,11 @@
       "nombre": "Ajustes",
       "emoji": "⚙️",
       "pestana": "ajustes"
+    },
+    "recuerdos": {
+      "nombre": "Un día como hoy",
+      "emoji": "🎁",
+      "pestana": "album"
     }
   },
   "zonas": {
@@ -419,6 +424,98 @@
           "rotulo": "❄️ Temporada",
           "estante": "temporada",
           "accion": "hablar"
+        }
+      ]
+    },
+    "cuartocompu": {
+      "cuarto": "cuartocompu",
+      "nombre": "Cuarto de la compu",
+      "objetos": [
+        {
+          "id": "computadora",
+          "mueble": "compugrande",
+          "x": 0,
+          "z": -2.35,
+          "rot": 0,
+          "abre": "compu",
+          "insignia": "n",
+          "brillo": "mal",
+          "rotulo": "🖥️ Mi compu"
+        },
+        {
+          "id": "cargador",
+          "mueble": "cargadorpila",
+          "x": -3.2,
+          "z": -2.1,
+          "rot": 0,
+          "abre": "compu",
+          "brillo": "pilaBaja",
+          "rotulo": "🔋 La pila"
+        },
+        {
+          "id": "termometro",
+          "mueble": "termometro",
+          "x": 3.2,
+          "z": -2.3,
+          "rot": 0,
+          "abre": "compu",
+          "brillo": "calor",
+          "rotulo": "🌡️ El calorcito"
+        },
+        {
+          "id": "banquito",
+          "mueble": "banquito",
+          "x": 0,
+          "z": -1.1,
+          "rot": 0,
+          "abre": "compu",
+          "rotulo": "🪑 Mi compu"
+        }
+      ]
+    },
+    "recuerdos": {
+      "cuarto": "recuerdos",
+      "nombre": "Sala de recuerdos",
+      "objetos": [
+        {
+          "id": "album",
+          "mueble": "librero",
+          "x": -2.4,
+          "z": -3.05,
+          "rot": 0,
+          "abre": "album"
+        },
+        {
+          "id": "diario",
+          "mueble": "escritorio",
+          "x": 2.6,
+          "z": -2.6,
+          "rot": 0,
+          "abre": "diario"
+        },
+        {
+          "id": "recordatorios",
+          "mueble": "cuadro",
+          "x": 0.4,
+          "lado": "fondo",
+          "abre": "recordatorios"
+        },
+        {
+          "id": "buzon",
+          "mueble": "casapajaros",
+          "lado": "fondo",
+          "abre": "red",
+          "insignia": "sinLeer",
+          "x": 1.9
+        },
+        {
+          "id": "cajita",
+          "mueble": "mesita",
+          "x": 0.4,
+          "z": 0.8,
+          "rot": 0,
+          "abre": "recuerdos",
+          "brillo": "hayRecuerdo"
         }
       ]
     }

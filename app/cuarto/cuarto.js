@@ -15,6 +15,7 @@ import { direccion } from '../src/plano.mjs';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
+import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
 
 const app = window.app;
 const $ = (s) => document.querySelector(s);
@@ -69,6 +70,7 @@ function cuadro(t) {
     else o.g.position.y = o.pos.y + (o.moviendo ? Math.abs(Math.sin(t / 110 + o.fase)) * 0.14 : 0);
     if (o.herr) o.herr.rotation.x = o.uso ? Math.max(0, Math.sin(t / 160)) * .9 : 0;   // dale que dale
   }
+  ZonaCompu.animar(t);
   const usados = new Set();
   for (const o of mascotas.values()) if (o.uso) { usados.add(o.uso.id); o.globo.visible = o.g.visible; }
   for (const [id, g] of muebles) g.userData.usar?.(usados.has(id), t);
@@ -639,7 +641,7 @@ function simular(dt) {
     if (paso.cambia) { o.cuarto = paso.cambia; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta.shift(); continue; }
     const falta = paso.pos.clone().sub(o.pos); falta.y = 0;
     const d = falta.length(), avance = 1.7 * dt;
-    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); paso.alLlegar?.(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = (paso.uso.tipo === 'mostrador' ? 600 : paso.uso.tipo === 'mesaterraza' ? 25 : 8) + Math.random() * 8; o.moviendo = false; continue; } }
+    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); paso.alLlegar?.(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = (paso.uso.espera ?? (paso.uso.tipo === 'mostrador' ? 600 : paso.uso.tipo === 'mesaterraza' ? 25 : 8)) + Math.random() * 8; o.moviendo = false; continue; } }
     else {
       falta.multiplyScalar(avance / d); o.pos.add(falta); o.moviendo = true; o.giro = Math.atan2(falta.x, falta.z);
       if (o.sprite) o.dir = falta.dot(new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0)) < 0 ? -1 : 1;
@@ -652,7 +654,7 @@ function simular(dt) {
 let vistaGente = '';
 function mostrarMascotas() {
   let cambio = false;
-  for (const o of mascotas.values()) { const v = o.cuarto === actual; if (o.g.visible !== v) { o.g.visible = v; cambio = true; } }
+  for (const o of mascotas.values()) { const v = o.cuarto === actual && !o.oculta; if (o.g.visible !== v) { o.g.visible = v; cambio = true; } }
   if (cambio || visibles().length) pedirCuadro();
   const llave = [...mascotas.entries()].map(([i, o]) => i + o.cuarto).join();
   if (llave !== vistaGente) { vistaGente = llave; pintarPlano(); }
@@ -1370,6 +1372,7 @@ iniciarBuscador();
 let zonaG = null, llaveZona = '';
 const tienda = crearZonaTienda({ app, $, PIEZAS, CUARTOS, mascotas, estado: () => estado, actual: () => actual, rutaA, avisar, actualizar: (d) => actualizar(d), pedirCuadro: () => pedirCuadro(), verLista: () => { pestana = 'tienda'; categoria = 'todo'; pintarPestanas(); }, ajuste: (k) => ((propio || estado)?.ajustesCasa || {})[k] });
 function ponerZona() {
+  ZonaCompu.alCambiar();
   const lista = (estado.zonas?.objetos || {})[actual] || [], dz = (o) => (estado.zonas?.datos || {})[o.zona] || {};
   const llave = actual + '|' + lista.map((o) => o.id + ':' + (o.insignia ? dz(o)[o.insignia] || 0 : '') + ':' + (o.brillo ? !!dz(o)[o.brillo] : '')).join();
   if (llave === llaveZona) return;
@@ -1440,6 +1443,7 @@ function actualizar(d) {
   $('#galletas').textContent = estado.galletas;
   pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); }); pedirCuadro();
 }
+ZonaCompu.vincular({ app, mascotas, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, boton, pedirCuadro, zonaGrupo: () => zonaG, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());
 tamanio();
