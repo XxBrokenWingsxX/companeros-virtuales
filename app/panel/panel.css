@@ -1,15 +1,15 @@
 :root {
   --fondo: #FFF8F1; --tarjeta: #FFFFFF; --tinta: #3A2E39; --suave: #8A7A8C; --borde: #F0E2D6;
-  --rosa: #FF6B8B; --morado: #7C5CFF; --verde: #3ECF8E; --menu: #FFEFE3; --sombra: 0 6px 20px rgba(90, 50, 60, .08);
+  --rosa: #FF6B8B; --morado: #7C5CFF; --verde: #3ECF8E; --menu: #FFEFE3; --sombra: 0 6px 20px rgba(90, 50, 60, .08); --boton: #F3E9F5; --foto: #FFE9DD;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { display: flex; background: var(--fondo); color: var(--tinta); font: 15px/1.45 "Segoe UI", "Nunito", system-ui, sans-serif; user-select: none; }
-button { font: inherit; cursor: pointer; border: 0; border-radius: 14px; padding: 9px 16px; background: #F3E9F5; color: var(--tinta); font-weight: 600; transition: transform .1s, background .15s; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 14px; padding: 9px 16px; background: var(--boton); color: var(--tinta); font-weight: 600; transition: transform .1s, background .15s; }
 button:hover { transform: translateY(-1px); }
 button:active { transform: translateY(1px); }
 button.primario { background: var(--rosa); color: white; }
-button.suave { background: #F3E9F5; }
+button.suave { background: var(--boton); }
 button.peligro { background: #FFE1E1; color: #B3263E; }
 button.grande { padding: 11px 18px; font-size: 15px; border-radius: 16px; }
 button.alterna.on { background: #3B3270; color: #FFF; }
@@ -43,9 +43,9 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 
 .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
 .tarjeta { background: var(--tarjeta); border-radius: 22px; padding: 12px 14px 14px; box-shadow: var(--sombra); border: 3px solid transparent; transition: border-color .2s, opacity .2s; position: relative; }
-.tarjeta.activa { border-color: #FFC7D3; }
+.tarjeta.activa { border-color: color-mix(in srgb, var(--rosa) 35%, white); }
 .tarjeta:not(.activa) { opacity: .72; }
-.tarjeta .foto { width: 100%; aspect-ratio: 1; border-radius: 16px; background: radial-gradient(circle at 50% 60%, #FFFFFF, #FFE9DD); display: grid; place-items: center; overflow: hidden; }
+.tarjeta .foto { width: 100%; aspect-ratio: 1; border-radius: 16px; background: radial-gradient(circle at 50% 60%, var(--tarjeta), var(--foto)); display: grid; place-items: center; overflow: hidden; }
 .tarjeta .foto img { width: 92%; height: 92%; object-fit: contain; transition: transform .3s; }
 .tarjeta:hover .foto img { transform: scale(1.06) rotate(-2deg); }
 .tarjeta .nombre { font-weight: 800; font-size: 17px; margin: 10px 0 0; }
@@ -114,7 +114,7 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 .opciones button { background: white; border: 2px solid var(--borde); }
 .opciones button.elegido { border-color: var(--rosa); background: #FFF0F3; }
 .vista { display: flex; gap: 20px; align-items: flex-start; }
-.vista .previa { width: 170px; height: 170px; border-radius: 20px; background: radial-gradient(circle at 50% 60%, #FFFFFF, #FFE9DD); flex-shrink: 0; display: grid; place-items: center; }
+.vista .previa { width: 170px; height: 170px; border-radius: 20px; background: radial-gradient(circle at 50% 60%, var(--tarjeta), var(--foto)); flex-shrink: 0; display: grid; place-items: center; }
 .vista .previa img { width: 90%; }
 .pie { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 .codigo { font-size: 46px; font-weight: 800; letter-spacing: 4px; text-align: center; margin: 16px 0; color: var(--morado); }
@@ -165,7 +165,7 @@ h3 { margin: 0 0 8px; font-size: 17px; }
 
 /* Diario de pareja */
 .diario-nueva textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 70px; }
-label.boton { display: inline-block; cursor: pointer; border-radius: 14px; padding: 9px 16px; background: #F3E9F5; font-weight: 600; }
+label.boton { display: inline-block; cursor: pointer; border-radius: 14px; padding: 9px 16px; background: var(--boton); font-weight: 600; }
 .diario-previa { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
 .diario-previa img { max-height: 120px; max-width: 200px; border-radius: 12px; }
 .diario-entradas { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; max-width: 760px; }
@@ -187,7 +187,7 @@ label.boton { display: inline-block; cursor: pointer; border-radius: 14px; paddi
 .grupo { display: none; }
 .grupo.visible { display: block; animation: entra .15s ease; }
 .caja label small.pista, .interruptor small.pista { display: block; font-weight: 400; margin-top: 1px; }
-.segmentado { display: inline-flex; background: #F3E9F5; border-radius: 14px; padding: 3px; gap: 2px; }
+.segmentado { display: inline-flex; background: var(--boton); border-radius: 14px; padding: 3px; gap: 2px; }
 .segmentado button { background: transparent; padding: 7px 14px; border-radius: 11px; font-size: 14px; }
 .segmentado button.on { background: white; box-shadow: var(--sombra); color: var(--rosa); }
 .hab-lista.apagado { opacity: .5; }
@@ -212,3 +212,8 @@ label.boton { display: inline-block; cursor: pointer; border-radius: 14px; paddi
 .modelo-fila img { width: 64px; height: 64px; object-fit: contain; }
 .modelo-fila input[type=text] { width: 150px; }
 .ropa-puesta { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+
+/* 4.14: buzón con sin leer */
+.insignia { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--rosa); color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
+.insignia[hidden] { display: none; }
+.buzon-nuevo { background: var(--menu); border-radius: 12px; padding: 6px 10px; border-left: 4px solid var(--rosa); }

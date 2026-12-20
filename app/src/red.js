@@ -18,6 +18,7 @@ const os = require('os');
 const path = require('path');
 const { WebSocketServer, WebSocket } = require('ws');
 const { log } = require('./registro');
+const { crearCola } = require('./cola-salida');
 
 const PUERTO = Number(process.env.COMPANEROS_PUERTO || 47821);
 const TROZO = 256 * 1024;
@@ -209,6 +210,7 @@ class Red extends EventEmitter {
     this.entrantes = new Map();   // archivos que nos ofrecen: fid -> { nombre, tam, de, ruta, fd, recibido }
     this.pendientes = [];         // lo que llegó mientras había "no molestar"
     this.ocupado = false;
+    this.cola = crearCola({ carpeta, log });   // 4.14: mensajes que aún no confirmaron recibido (la otra compu estaba suspendida)
     this.otrosOcupados = new Map();
     this.puerto = puerto || PUERTO;
   }
@@ -336,6 +338,7 @@ class Red extends EventEmitter {
       viejo.cerrar();
     } else this.conexiones.set(c.peer.id, c);
     log('red: conectado con', c.peer.nombre);
+    this.vaciarCola(c.peer.id);
     // guardamos el nombre más reciente
     const e = this.emparejados().find((x) => x.id === c.peer.id);
     if (e && e.nombre !== c.peer.nombre) { e.nombre = c.peer.nombre; this.guardar(); }
@@ -427,7 +430,7 @@ class Red extends EventEmitter {
     if (this.ocupado === v) return;
     this.ocupado = v;
     for (const c of this.conexiones.values()) c.enviar({ t: 'estado', ocupado: v });
-    if (!v) { const p = this.pendientes; this.pendientes = []; for (const [c, m] of p) this.alRecibir(c, m); }
+    if (!v) { const p = this.pendientes; this.pendientes = []; for (const [c, m] of p) { m.liberado = true; this.alRecibir(c, m); } }
   }
 
   alRecibir(c, m) {
@@ -436,8 +439,10 @@ class Red extends EventEmitter {
     // con "no molestar" guardamos lo que llega y lo entregamos después (la otra compu se entera)
     if (this.ocupado && ['mensaje', 'oferta', 'visita'].includes(m.t)) {
       if (this.pendientes.length >= 50) return;   // tampoco guardamos cosas sin fin
+      // los mensajes se guardan ya en el buzón (aunque no se muestren todavía) y avisamos que llegaron: así no se pierden si la app se cierra
+      if (m.t === 'mensaje') { m.clave = String(m.clave || 'r' + crypto.randomUUID()).slice(0, 64); this.emit('mensaje-en-espera', { de, texto: String(m.texto || '').slice(0, 500), clave: m.clave }); }
       this.pendientes.push([c, m]);
-      c.enviar({ t: 'en-espera', que: m.t });
+      c.enviar({ t: 'en-espera', que: m.t, clave: m.clave });
       return;
     }
     switch (m.t) {
@@ -445,15 +450,15 @@ class Red extends EventEmitter {
       // visitar la casita (solo entre emparejadas; el módulo de visitas valida todo y pone sus propios límites)
       case 'casa-pide': case 'casa-datos': this.emit('casa', { de, m }); break;
       case 'progreso-sync': if (this.ajustes().red.sincronizarProgreso) this.emit('progreso', { de, m, responder: (r) => c.enviar(r) }); else c.enviar({ t: 'progreso-datos', error: 'La sincronización está apagada en la PC.' }); break;
-      case 'mensaje': this.emit('mensaje', { de, mascota: m.mascota, texto: String(m.texto || '').slice(0, 500) }); c.enviar({ t: 'entregado', que: 'mensaje' }); break;
+      case 'mensaje': this.emit('mensaje', { de, mascota: m.mascota, texto: String(m.texto || '').slice(0, 500), clave: m.clave ? String(m.clave).slice(0, 64) : undefined, liberado: !!m.liberado }); c.enviar({ t: 'entregado', que: 'mensaje', clave: m.clave }); break;
       // el cel (que no recibe conexiones) pide las cartitas guardadas para él: quien las tenga, las manda por este mismo canal
       case 'cartitas-pide': this.emit('cartitas-pide', { de, responder: (cartas) => c.enviar({ t: 'cartitas', cartas }) }); break;
       case 'cartitas': this.emit('cartitas', { de, cartas: m.cartas, listo: () => c.enviar({ t: 'entregado', que: 'cartitas' }) }); break;
       case 'visita': this.emit('visita', { de, mascota: m.mascota, minutos: Math.min(60, Math.max(1, Number(m.minutos) || 5)), vid: texto(m.vid, 40) }); break;
       case 'regreso': this.emit('regreso', { de, vid: m.vid, regalo: m.regalo }); break;
       case 'portapapeles': if (this.ajustes().red.portapapeles) this.emit('portapapeles', { de, texto: texto(m.texto, 100000) }); break;
-      case 'entregado': this.emit('entregado', { de, que: m.que, nombre: m.nombre }); break;
-      case 'en-espera': this.emit('en-espera', { de, que: m.que }); break;
+      case 'entregado': if (m.clave) this.cola.confirmar(String(m.clave)); this.emit('entregado', { de, que: m.que, nombre: m.nombre }); break;
+      case 'en-espera': if (m.clave) this.cola.confirmar(String(m.clave)); this.emit('en-espera', { de, que: m.que }); break;
       case 'oferta': this.recibirOferta(c, m); break;
       case 'acepta': if (this.salientes.get(m.fid)?.para === de.id) this.empezarEnvio(m.fid, Math.max(0, Number(m.desde) || 0)); break;
       case 'rechaza': { const s = this.salientes.get(m.fid); if (s?.para === de.id) { this.salientes.delete(m.fid); this.emit('archivo-rechazado', { de, nombre: s.nombre }); } break; }
@@ -464,7 +469,15 @@ class Red extends EventEmitter {
 
   pedirCartitas(id) { return this.enviarA(id, { t: 'cartitas-pide' }); }
   cartitas(id, cartas) { return this.enviarA(id, { t: 'cartitas', cartas }); }
-  mensaje(id, mascota, texto) { return this.enviarA(id, { t: 'mensaje', mascota, texto }); }
+  // 4.14: el mensaje se guarda en la cola de salida y se manda; si la otra compu está suspendida o apagada, se reintenta
+  // cuando se reconecte, hasta que diga "recibido" (o pasen 3 días). La otra compu no repite lo que ya tenía (misma clave).
+  mensaje(id, mascota, texto) {
+    const m = this.cola.encolar(id, { t: 'mensaje', mascota, texto });
+    const c = this.conexiones.get(id);
+    if (c) c.enviar(m); else this.emit('aviso', 'Esa compu no está conectada ahorita. Te guardé el mensaje y se lo mando cuando se conecte 📬');
+    return true;
+  }
+  vaciarCola(id) { const c = this.conexiones.get(id); if (c) for (const m of this.cola.pendientesDe(id)) c.enviar(m); }
   visita(id, mascota, minutos, vid) { return this.enviarA(id, { t: 'visita', mascota, minutos, vid }); }
   regreso(id, vid, regalo) { return this.enviarA(id, { t: 'regreso', vid, regalo }); }
   // para el diario: mandar algo a una compu conectada (sin avisos si no está) y saber quién está

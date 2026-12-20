@@ -422,11 +422,24 @@ zona.addEventListener('drop', (e) => {
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => e.preventDefault());
 $('#btn-ip').onclick = () => { const ip = $('#ip-manual').value.trim(); if (ip) { app.red.emparejar(ip); aviso('Conectando…'); } };
+// 4.14: buzón con "sin leer": insignia en el menú, lo nuevo resaltado, y se marca como leído al abrirlo
+function ponerInsignia(n) {
+  const i = $('#insignia-buzon'); i.hidden = !n; i.textContent = n > 99 ? '99+' : String(n);
+  $('#buzon-cuenta').textContent = n ? `(${n} ${n === 1 ? 'nuevo' : 'nuevos'})` : '';
+  $('#buzon-leidos').hidden = !n;
+}
+async function pintarBuzon() {
+  const l = await app.buzon(), icono = { mensaje: '✉️', archivo: '📦', cartita: '' };
+  $('#buzon-lista').replaceChildren(...(l.length ? l.map((x) => h('p', { class: x.leido ? '' : 'buzon-nuevo' }, h('small', { class: 'pista' }, `${new Date(x.t).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}${x.de ? ' · ' + x.de : ''}${x.leido ? '' : ' · nuevo'}`), h('br'), `${icono[x.tipo] ?? ''} ${x.texto}`)) : [h('p', { class: 'pista' }, 'Todavía no hay nada aquí.')]));
+  return l.some((x) => !x.leido);
+}
 $('#buzon').ontoggle = async () => {
   if (!$('#buzon').open) return;
-  const l = await app.buzon(), icono = { mensaje: '✉️', archivo: '📦', cartita: '' };
-  $('#buzon-lista').replaceChildren(...(l.length ? l.map((x) => h('p', {}, h('small', { class: 'pista' }, `${new Date(x.t).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}${x.de ? ' · ' + x.de : ''}`), h('br'), `${icono[x.tipo] ?? ''} ${x.texto}`)) : [h('p', { class: 'pista' }, 'Todavía no hay nada aquí.')]));
+  if (await pintarBuzon()) setTimeout(() => $('#buzon').open && app.buzonLeer(), 2500);   // lo nuevo se ve resaltado un ratito y luego queda como leído
 };
+$('#buzon-leidos').onclick = async () => { await app.buzonLeer(); if ($('#buzon').open) pintarBuzon(); };
+app.buzon().then((l) => ponerInsignia(l.filter((x) => !x.leido).length));
+app.on.buzon(({ nuevos }) => { ponerInsignia(nuevos); if ($('#buzon').open) pintarBuzon(); });
 $('#btn-recibidos').onclick = (e) => { e.preventDefault(); app.abrirDescargas(); };
 $('#nombre-equipo').addEventListener('change', (e) => { poner('red.nombreEquipo', e.target.value.trim() || 'Mi compu'); aviso('Nombre guardado. Las otras compus lo verán la próxima vez que se conecten.'); });
 
@@ -833,6 +846,16 @@ function pintarTodo() {
   if (estado.primeraVez) bienvenida(); else verNovedades();
   setInterval(async () => { if (document.hidden) return; vida = await app.vida(); $('#galletas b').textContent = vida.galletas; if (!document.hidden && $('#tab-mascotas')?.classList.contains('visible')) pintarMascotas(); }, 5000);
 })();
+// 4.14: tema de color por temporada (variables que manda el proceso principal; ver src/temas.js)
+let temaPuesto = [];
+function aplicarTema(t) {
+  const r = document.documentElement;
+  for (const k of temaPuesto) r.style.removeProperty(k);
+  temaPuesto = Object.keys(t.panel || {});
+  for (const k of temaPuesto) r.style.setProperty(k, t.panel[k]);
+  r.dataset.tema = t.id; r.dataset.quieto = t.quieto ? '1' : '';
+}
+app.tema().then(aplicarTema); app.on.tema(aplicarTema);
 app.on.ajustes((a) => { A = a; pintarTodo(); });
 app.on.modelos((l) => ponerModelos(l));
 app.on.estado((e) => { estado = e; pintarRapidas(); });

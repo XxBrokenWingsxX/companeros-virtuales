@@ -1,0 +1,15 @@
+const T = require('../src/temas');
+const datos = require('../temas.json'), est = require('../cuarto/catalogo.json').estaciones;
+let mal = 0; const ok = (n, c) => { console.log((c ? '✔ ' : '✘ ') + n); if (!c) mal++; };
+const dia = (m, d) => new Date(2026, m - 1, d, 12);
+ok('auto en otoño', T.resolver('auto', dia(10, 15), est, datos) === 'otono');
+ok('auto el 20/12 sigue otoño y el 21/12 es invierno', T.resolver('auto', dia(12, 20), est, datos) === 'otono' && T.resolver('auto', dia(12, 21), est, datos) === 'invierno');
+ok('auto en enero es invierno', T.resolver('auto', dia(1, 10), est, datos) === 'invierno');
+ok('auto en primavera y verano usa los colores de siempre', T.resolver('auto', dia(4, 10), est, datos) === 'ahora' && T.resolver('auto', dia(7, 10), est, datos) === 'ahora');
+ok('elegido gana a la fecha', T.resolver('invierno', dia(7, 10), est, datos) === 'invierno' && T.resolver('ahora', dia(12, 25), est, datos) === 'ahora');
+ok('valor raro cae en auto', T.resolver('rosa', dia(10, 15), est, datos) === 'otono' && T.resolver(undefined, dia(1, 5), est, datos) === 'invierno');
+ok('"ahora" no pone variables', Object.keys(T.vista(datos, 'ahora').panel).length === 0);
+ok('vista trae panel y cuarto', Object.keys(T.vista(datos, 'otono').panel).length > 5 && Object.keys(T.vista(datos, 'otono').cuarto).length > 5);
+const pares = (v, w) => [[v['--tinta'], v['--fondo']], [v['--tinta'], v['--tarjeta'] || v['--panel']], [v['--suave'], v['--fondo']], [v['--suave'], v['--tarjeta'] || v['--panel']], ['#FFFFFF', v['--rosa']], ...(w === 'panel' ? [[v['--morado'], v['--fondo']]] : [[v['--galleta'], v['--panel']]])];
+for (const id of ['otono', 'invierno']) for (const w of ['panel', 'cuarto']) ok(`contraste ≥ 4.5 en ${id}/${w}`, pares(datos.temas[id][w], w).every(([a, b]) => T.contraste(a, b) >= 4.5));
+process.exit(mal ? 1 : 0);
