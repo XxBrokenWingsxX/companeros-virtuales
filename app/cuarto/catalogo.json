@@ -104,7 +104,8 @@
       "piso": "gris",
       "fijo": true,
       "zona": "cuartocompu"
-    }
+    },
+    "recuerdos": { "plano": { "col": 0, "fila": 2 }, "nombre": "Sala de recuerdos", "emoji": "🖼️", "precio": 0, "papel": "crema", "piso": "madera", "fijo": true, "zona": "recuerdos" }
   },
   "estilos": {
     "papel": {

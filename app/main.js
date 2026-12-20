@@ -386,7 +386,7 @@ const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'cuartoCompu'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'cuartoCompu', 'salaRecuerdos'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     tema: temaActual(), buzonNuevos: buzon.noLeidos().length, mundo: mundoUnico() ? 'unico' : 'clasico',
     zonas: { objetos: ZONAS_CASITA, atajos: ZONAS.atajos(ZONAS_DATOS), datos: datosDeZonas() },
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
@@ -406,6 +406,17 @@ const mundoUnico = () => ZONAS.modo(A().interfaz) === 'unico';
 const DATOS_ZONA = {};      // zona → () => datos
 const ACCIONES_ZONA = {};   // zona → { accion: (...args) => resultado }
 function datosDeZonas() { const r = {}; for (const [z, f] of Object.entries(DATOS_ZONA)) { try { r[z] = f(); } catch (e) { log('zona ' + z + ': ' + e.message); } } return r; }
+// 4.23 Sala de recuerdos: lo sin leer del buzón y "un día como hoy" (lógica pura en src/zona-recuerdos.js); se calcula una vez por minuto
+const ZONA_RECUERDOS = require('./src/zona-recuerdos');
+let cacheRecuerdos = { t: 0, v: null };
+function estadoRecuerdos() {
+  if (cacheRecuerdos.v && Date.now() - cacheRecuerdos.t < 60000 && cacheRecuerdos.nuevos === buzon.noLeidos().length) return cacheRecuerdos.v;
+  const activo = (A().casa || {}).salaRecuerdos !== false;
+  const fuentes = activo ? { fotos: listaAlbum(), diario: diarioLista(), buzon: buzon.lista(), dias: anual.datos().dias } : { buzon: buzon.lista() };
+  cacheRecuerdos = { t: Date.now(), v: ZONA_RECUERDOS.estado(fuentes, new Date(), activo), nuevos: buzon.noLeidos().length };
+  return cacheRecuerdos.v;
+}
+DATOS_ZONA.recuerdos = estadoRecuerdos;
 { const e = ZONAS.validar(ZONAS_DATOS, require('./cuarto/catalogo.json')); if (e.length) log('zonas.json: ' + e.join(' | ')); }
 function abrirCuarto(irA) {
   if (cuartoWin && !cuartoWin.isDestroyed()) { if (cuartoWin.isMinimized()) cuartoWin.restore(); cuartoWin.show(); cuartoWin.focus(); if (irA) cuartoWin.webContents.send('cuarto', datosCuarto({ irA })); return; }
@@ -1243,6 +1254,7 @@ function registrarIPC() {
     return ruta;
   });
   ipcMain.handle('album:lista', () => listaAlbum());
+  ipcMain.handle('recuerdos:hoy', () => estadoRecuerdos().recuerdos);   // 4.23: "un día como hoy" en la pestaña Álbum
   ipcMain.handle('album:borrar', (_e, nombre) => { try { fs.unlinkSync(path.join(carpetaAlbum(), path.basename(nombre))); } catch {} return listaAlbum(); });
   ipcMain.on('album:abrir', () => { fs.mkdirSync(carpetaAlbum(), { recursive: true }); shell.openPath(carpetaAlbum()); });
   ipcMain.handle('stickers:guardar', (_e, lista) => {
