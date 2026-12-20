@@ -111,7 +111,6 @@
         }
       ]
     },
-<<<<<<< HEAD
     "tienda": {
       "cuarto": "tienda",
       "nombre": "Tienda",
@@ -204,7 +203,9 @@
           "rotulo": "❄️ Temporada",
           "estante": "temporada",
           "accion": "hablar"
-=======
+        }
+      ]
+    },
     "cuartocompu": {
       "cuarto": "cuartocompu",
       "nombre": "Cuarto de la compu",
@@ -248,7 +249,6 @@
           "rot": 0,
           "abre": "compu",
           "rotulo": "🪑 Mi compu"
->>>>>>> 25e13a6 (S9: cuarto de la compu en la casita (zona cuartocompu, monitos que arreglan, aviso, ajuste casa.cuartoCompu))
         }
       ]
     }
