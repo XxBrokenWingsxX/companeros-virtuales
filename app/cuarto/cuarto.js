@@ -11,6 +11,7 @@ import { PREMIOS, nivelDe } from '../renderer/vida.js';
 import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
+import { direccion } from '../src/plano.mjs';
 
 const app = window.app;
 const $ = (s) => document.querySelector(s);
@@ -168,10 +169,31 @@ function ir(id) {
   cerrarMenuPuerta();
   if (!CUARTOS[id] || id === actual) return;
   if (!estado.cuartos[id].abierto) { if (visita) avisar('🔒 Esa puerta tiene llave'); else ofrecerDesbloqueo(id); return; }
+  const foto = deslizaCamara() ? tomarFoto() : null, dir = direccion(CUARTOS, actual, id);
   elegir(null); actual = id;
   try { sessionStorage.setItem('casa-cuarto', id); } catch {}
   for (const [i, g] of muebles) { scene.remove(g); liberar(g); muebles.delete(i); }
   llaveCuarto = ''; pintarTodo(); mostrarMascotas(); pedirCuadro();
+  if (foto) deslizar(foto, dir);
+}
+// 4.15.0 (ajuste casa.camaraDeslizante): una foto del cuarto que dejas sale hacia donde queda el nuevo, y el nuevo entra desde ahí.
+// Solo es una imagen que se suelta al terminar: no mantiene un segundo cuarto en memoria.
+const deslizaCamara = () => ((propio || estado)?.ajustesCasa || {}).camaraDeslizante !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tomarFoto() {
+  try { renderer.render(scene, camara); const img = new Image(); img.src = lienzo.toDataURL('image/jpeg', .85); img.id = 'foto-deslizante'; return img; } catch { return null; }
+}
+function deslizar(foto, dir) {
+  if (!dir.dx && !dir.dy) return;
+  document.getElementById('foto-deslizante')?.remove();
+  const MS = 420, e = lienzo.parentElement;
+  foto.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;transition:transform ' + MS + 'ms ease-in-out';
+  e.append(foto); e.style.overflow = 'hidden';
+  lienzo.style.transition = 'none'; lienzo.style.transform = `translate(${dir.dx * 100}%, ${dir.dy * 100}%)`;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    lienzo.style.transition = 'transform ' + MS + 'ms ease-in-out'; lienzo.style.transform = 'translate(0,0)';
+    foto.style.transform = `translate(${-dir.dx * 100}%, ${-dir.dy * 100}%)`;
+  }));
+  setTimeout(() => { foto.remove(); e.style.overflow = ''; lienzo.style.transition = ''; lienzo.style.transform = ''; }, MS + 60);
 }
 
 // ---------- muebles ----------
