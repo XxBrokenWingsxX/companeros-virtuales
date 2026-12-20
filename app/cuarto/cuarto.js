@@ -12,6 +12,7 @@ import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 import { direccion } from '../src/plano.mjs';
+import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 
 const app = window.app;
 const $ = (s) => document.querySelector(s);
@@ -117,7 +118,7 @@ document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
-  get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
+  get estado() { return estado; }, get actual() { return actual; }, get asomado() { return asomado; }, get fotosVecinos() { return [...fotos.keys()]; }, refrescarAsomo: () => refrescarAsomo(), rutaA: (de, a) => rutaA(de, a)?.map((p) => ({ cambia: p.cambia, x: p.pos.x, z: p.pos.z })), ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
@@ -170,10 +171,10 @@ function ir(id) {
   if (!CUARTOS[id] || id === actual) return;
   if (!estado.cuartos[id].abierto) { if (visita) avisar('🔒 Esa puerta tiene llave'); else ofrecerDesbloqueo(id); return; }
   const foto = deslizaCamara() ? tomarFoto() : null, dir = direccion(CUARTOS, actual, id);
-  elegir(null); actual = id;
+  elegir(null); anterior = actual; actual = id;
   try { sessionStorage.setItem('casa-cuarto', id); } catch {}
   for (const [i, g] of muebles) { scene.remove(g); liberar(g); muebles.delete(i); }
-  llaveCuarto = ''; pintarTodo(); mostrarMascotas(); pedirCuadro();
+  llaveCuarto = ''; pintarTodo(); mostrarMascotas(); refrescarAsomo(); pedirCuadro();
   if (foto) deslizar(foto, dir);
 }
 // 4.15.0 (ajuste casa.camaraDeslizante): una foto del cuarto que dejas sale hacia donde queda el nuevo, y el nuevo entra desde ahí.
@@ -215,6 +216,67 @@ function colocarPared(g, d, e, lado, a, y) {
 // ---------- la puerta (una por cuarto) ----------
 const puertaDe = (id) => { const p = estado?.cuartos?.[id]?.puerta; return p && p.lado === 'izq' ? { lado: 'izq', z: Number(p.z) || 0 } : { lado: 'fondo', x: Number.isFinite(Number(p?.x)) && p ? Number(p.x) : 3.3 }; };
 let puertaG = null;
+// ---------- 4.20 (casa.vecinosVivos): el cuarto vecino se asoma por la puerta como foto viva ----------
+// No hay un segundo cuarto en memoria: se arma un momento, se fotografía a una textura chiquita y se suelta.
+// Se vuelve a tomar solo si cambió algo allá o, con compas despiertos, cada tanto (ritmo en catalogo.json → vecinos).
+const casaCompleta = () => ((propio || estado)?.ajustesCasa || {}).casaCompleta === true;
+const vecinosVivos = () => !visita && ajusteCasa('vecinosVivos');
+const cruzanALaVista = () => vecinosVivos();
+const fotos = new Map();          // id -> { rt, t, version, usada }
+let anterior = null, asomado = null;
+const fotoEscena = new THREE.Scene(), fotoCam = new THREE.PerspectiveCamera(60, .52, .1, 40);
+const fotoHemi = new THREE.HemisphereLight(0xfff4e8, 0x6a5060, 1.2), fotoSol = new THREE.DirectionalLight(0xffe6c8, 1.4);
+fotoSol.position.set(4, 9, 6); fotoEscena.add(fotoHemi, fotoSol);
+fotoEscena.background = new THREE.Color(0xf6e9ef);
+function armarVecino(id) {
+  const c = estado.cuartos[id], noche = nocheLuz(), g = new THREE.Group();
+  g.add(crearCuarto(noche, { papel: estiloDe('papel', c.papel), piso: estiloDe('piso', c.piso), tipo: id, puerta: puertaDe(id), frente: frente(id), ventanaMovible: ventanasNuevas(), arbustosFijos: false }));
+  for (const m of estado.piezas.filter((q) => q.cuarto === id)) {
+    const mg = crearMueble(m.tipo, { luz: false, baja: true }); colocar(mg, m);
+    const color = (k) => (coloresCama() ? CAT.colores[m[k]]?.color : null); mg.userData.colorear?.(color('sabana'), color('almohada'));
+    g.add(mg);
+  }
+  return g;
+}
+function fotografiar(id, r, version) {
+  let f = fotos.get(id);
+  if (!f || f.rt.width !== r.ancho) { f?.rt.dispose(); f = { rt: new THREE.WebGLRenderTarget(r.ancho, r.alto), t: 0, version: null, usada: 0 }; fotos.set(id, f); }
+  const g = armarVecino(id); fotoEscena.add(g);
+  const noche = nocheLuz(); fotoHemi.intensity = noche ? .6 : 1.2; fotoSol.intensity = noche ? .35 : 1.4; fotoEscena.background.set(noche ? 0x2a2f52 : 0xf6e9ef);
+  const presentes = [...mascotas.values()].filter((o) => o.cuarto === id), vuelta = presentes.map((o) => [o, o.g.parent, o.g.visible]);
+  for (const o of presentes) { fotoEscena.add(o.g); o.g.visible = true; }
+  fotoCam.aspect = r.ancho / r.alto; fotoCam.position.set(0, 2.3, frente(id) + 1.2); fotoCam.lookAt(0, 1, -1.6); fotoCam.updateProjectionMatrix();
+  try { renderer.setRenderTarget(f.rt); renderer.clear(); renderer.render(fotoEscena, fotoCam); }
+  finally {
+    renderer.setRenderTarget(null);
+    for (const [o, padre, v] of vuelta) { (padre || scene).add(o.g); o.g.visible = v; }
+    fotoEscena.remove(g); liberar(g);
+  }
+  f.t = performance.now(); f.version = version;
+  return f;
+}
+function refrescarAsomo() {
+  const h = puertaG?.userData; if (!h?.hueco || !estado) return;
+  const id = vecinosVivos() ? asomo(CUARTOS, actual, { abierto: (k) => !!estado.cuartos[k]?.abierto, anterior }) : null;
+  if (!id) {
+    if (h.hueco.visible || h.hoja.rotation.y) { h.hueco.visible = false; h.hoja.rotation.y = 0; pedirCuadro(); }
+    asomado = null; for (const f of fotos.values()) f.rt.dispose(); fotos.clear(); return;
+  }
+  const r = ritmo(CAT.vecinos, casaCompleta()), ahora = performance.now();
+  if (!BAJA) {   // modo tostadora: puerta abierta pero sin foto
+    const quienes = [...mascotas.entries()].filter(([, o]) => o.cuarto === id), vivo = quienes.some(([, o]) => !o.dormida);
+    const version = versionCuarto(estado, id, quienes.map(([k]) => k), nocheLuz());
+    let f = fotos.get(id);
+    if (debeRefrescar(f, ahora, r, version, vivo)) { f = fotografiar(id, r, version); pedirCuadro(); }
+    f.usada = ahora;
+    if (h.hueco.material.map !== f.rt.texture) { h.hueco.material.map = f.rt.texture; h.hueco.material.color.set(0xffffff); h.hueco.material.needsUpdate = true; }
+    for (const k of sobrantes(fotos, r.maxFotos, new Set([id]))) { fotos.get(k).rt.dispose(); fotos.delete(k); }
+  }
+  const abre = CAT.vecinos?.aperturaPuerta ?? -1.15;
+  if (!h.hueco.visible || asomado !== id || h.hoja.rotation.y !== abre) { h.hueco.visible = true; h.hoja.rotation.y = abre; pedirCuadro(); }
+  asomado = id;
+}
+setInterval(() => { if (!document.hidden) refrescarAsomo(); }, 500);
 function colocarPuerta(g, lado, a) {
   if (lado === 'izq') { g.position.set(-5.0, 0, a); g.rotation.y = Math.PI / 2; }
   else { g.position.set(a, 0, -3.5); g.rotation.y = 0; }
@@ -516,7 +578,8 @@ function destinoEn(id) {   // devuelve un paso: { pos, uso? }
 const puertaPos = (id) => { const p = puertaDe(id); return p.lado === 'izq' ? new THREE.Vector3(-4.3, 0, p.z) : new THREE.Vector3(p.x, 0, -2.9); };
 function rutaA(de, a) {   // todos los cuartos abiertos se conectan por la puerta: sale por la de aquí y entra por la de allá
   if (!estado.cuartos[a]?.abierto) return null;
-  return de === a ? [] : [{ pos: puertaPos(de) }, { cambia: a, pos: puertaPos(a) }];
+  // 4.20 (casa.vecinosVivos): cruzan a la vista; entran por la puerta, cambian de cuarto detrás de la pared y salen por la de allá
+  return rutaCruce(de, a, puertaDe, cruzanALaVista()).map((p) => ({ ...(p.cambia ? { cambia: p.cambia } : {}), pos: new THREE.Vector3(p.x, 0, p.z) }));
 }
 // 4.17.0 (ajuste casa.tiendaAtendida): quien tenga "vendedor/a" en su nombre atiende el mostrador de la casita y no anda paseando
 const esVendedor = (id) => /vendedor/i.test(estado.mascotas.find((m) => m.id === id)?.nombre || '');
