@@ -1,0 +1,16 @@
+{
+  "_": "Fechas públicas con disfraz (S11, 4.24). Primera que coincida gana, de arriba abajo. 'mes'/'dia' (dia 0 = todo el mes hasta 'hasta'). Las privadas (cumple, aniversario, fechas propias) viven en ajustes.json de cada compu (fechas.cumple / fechas.especiales), NUNCA aquí. Lógica en src/fechas.js.",
+  "publicas": [
+    { "mes": 12, "dia": 31, "disfraz": "fiesta", "texto": "¡Feliz año nuevo! 🥳", "fiesta": true },
+    { "mes": 1, "dia": 1, "disfraz": "fiesta", "texto": "¡Feliz año nuevo! 🥳", "fiesta": true },
+    { "mes": 12, "dia": 24, "disfraz": "santa", "texto": "¡Feliz Nochebuena! 🎄" },
+    { "mes": 12, "dia": 25, "disfraz": "santa", "texto": "¡Feliz Navidad! 🎁" },
+    { "mes": 12, "disfraz": "santa", "texto": "¡Ya huele a Navidad! 🎄" },
+    { "mes": 1, "hasta": 6, "disfraz": "santa", "texto": "¡Ya vienen los Reyes! 👑" },
+    { "mes": 10, "desde": 25, "disfraz": "bruja", "texto": "¡Feliz Halloween! 🎃" },
+    { "mes": 11, "hasta": 2, "disfraz": "flor", "texto": "¡Día de Muertos! 🌼💀" },
+    { "mes": 2, "dia": 14, "disfraz": "corazon", "texto": "¡Feliz día del amor! 💕" },
+    { "mes": 9, "dia": 15, "disfraz": "sombrero", "texto": "¡Viva México! 🇲🇽" },
+    { "mes": 9, "dia": 16, "disfraz": "sombrero", "texto": "¡Viva México! 🇲🇽" }
+  ]
+}

@@ -19,6 +19,8 @@ const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { crearBuzon } = require('./src/buzon');
+const MENSAJERO = require('./src/mensajero'), MENSAJERO_DATOS = require('./mensajero.json');   // S11: compa mensajero
+const FECHAS = require('./src/fechas'), FECHAS_PUBLICAS = require('./fechas-especiales.json');   // S11: fechas especiales
 const ZONAS = require('./src/zonas'), ZONAS_DATOS = require('./zonas.json'), ZONAS_CASITA = ZONAS.paraCasita(ZONAS_DATOS);   // 4.18: un solo mundo
 const TEMAS = require('./src/temas'), TEMAS_DATOS = require('./temas.json'), ESTACIONES_CAT = require('./cuarto/catalogo.json').estaciones;
 const { vigia, pedirNativo } = require('./src/powershell');
@@ -385,7 +387,7 @@ const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'mensajero'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     tema: temaActual(), buzonNuevos: buzon.noLeidos().length, mundo: mundoUnico() ? 'unico' : 'clasico',
     zonas: { objetos: ZONAS_CASITA, atajos: ZONAS.atajos(ZONAS_DATOS), datos: datosDeZonas() },
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
@@ -732,6 +734,18 @@ function resumenAlVolver() {
 }
 // la cartita entra al buzón hasta que ya salió (no antes: es sorpresa)
 const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => { buzon.guardar('cartita', '', r.texto); recordar(r); }, log });
+// S11 compa mensajero: lleva a pie al buzón de la casita las cartas que llegaron de otra compu (solo en el mundo único; apagable: casa.mensajero)
+const mensajero = MENSAJERO.crearMensajero({ carpeta: CARPETA, activo: () => mundoUnico() && (A().casa || {}).mensajero !== false, datos: MENSAJERO_DATOS, zonas: ZONAS_DATOS, log });
+{ const e = MENSAJERO.validar(MENSAJERO_DATOS, ZONAS_DATOS); if (e.length) log('mensajero.json: ' + e.join(' | ')); }
+global.__mensajero = { buzon, mensajero, A };   // para las pruebas
+// S11 fechas especiales: hoy toca ¿qué? (lo público viene de fechas-especiales.json; cumple/aniversario, de los ajustes de esta compu)
+const fechaDeHoy = () => FECHAS.conAjustes(FECHAS.deHoy(FECHAS_PUBLICAS, A().fechas, new Date()), (A().fechas || {}).fiestas);
+function revisarFechas() {
+  try {
+    const t = FECHAS.tarjeta(fechaDeHoy());
+    if (t && buzon.guardar('mensaje', 'Tus compas', '🎊 ' + t.texto, t.clave)) avisarBuzon();   // una sola vez por fecha (misma clave); el mensajero la lleva al buzón
+  } catch (e) { log('fechas', e.message); }
+}
 // Descargas: la mascota te la trae y, si ya hay muchas sueltas, ofrece ordenarlas (siempre preguntando)
 const deshacerOrden = () => path.join(CARPETA, 'ordenar-deshacer.json');
 function alDescargar(d) {
@@ -1274,6 +1288,10 @@ function registrarIPC() {
     if (hechos.length) send('red:sale', { mascotaId: mascota.id, que: 'archivo', para: nombreDe(para), nombre: hechos.map((h) => h.nombre).join(', ') });
     return hechos;
   });
+  // S11: el 3D pide el siguiente viaje del mensajero y avisa cuando ya dejó las cartas
+  ipcMain.handle('mensajero:pide', () => mensajero.siguiente(buzon.lista(), A().mascotas));
+  ipcMain.handle('mensajero:entregadas', (_e, ids) => { mensajero.entregadas(Array.isArray(ids) ? ids.map(String).slice(0, 50) : []); return true; });
+  ipcMain.handle('fechas:hoy', () => fechaDeHoy());
   ipcMain.handle('buzon:lista', () => buzon.lista());
   ipcMain.handle('buzon:leer', (_e, ids) => { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return buzon.lista(); });
   ipcMain.handle('tema:actual', () => temaActual());
@@ -1363,6 +1381,7 @@ app.whenReady().then(() => {
   casa.casa();   // migra el cuartito de antes si hace falta
   setInterval(() => { try { casa.tick(); avisarCuarto(); anual.encendida(); } catch (e) { log('casa tick', e.message); } }, 20000);
   anual.encendida(); anual.poda();
+  setTimeout(revisarFechas, 20000); setInterval(revisarFechas, 30 * 60000);   // S11: tarjetita de la fecha especial (al rato de abrir y luego cada media hora)
   setTimeout(revisarCumples, 25000); setInterval(revisarCumples, 30 * 60000);   // al rato de abrir y luego cada media hora (solo felicita una vez al día)
   setInterval(() => aplicarVisibilidad(), 60000);   // por si empieza o termina el horario de "no molestar"
   iniciarActualizaciones();
