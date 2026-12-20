@@ -82,9 +82,8 @@ export function crearZonaTienda(ctx) {
   // ---- encargos: un compa carga la caja de la Tienda al cuarto ----
   const nombreCargador = () => quien ? nombreDe(quien) : 'compa';
   function cajaMesh() {
-    const g = new THREE.Group();
-    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.4, .3, .4), new THREE.MeshStandardMaterial({ color: 0xd9a066, flatShading: true })), { position: new THREE.Vector3(0, .1, 0) }));
-    g.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.42, .06, .12), new THREE.MeshStandardMaterial({ color: 0xe8577a, flatShading: true })), { position: new THREE.Vector3(0, .26, 0) }));
+    const g = new THREE.Group(), parte = (w, h, d, c, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, flatShading: true })); m.position.y = y; return m; };
+    g.add(parte(.4, .3, .4, 0xd9a066, .1), parte(.42, .06, .12, 0xe8577a, .26));
     return g;
   }
   function entregar(id, cuarto) {

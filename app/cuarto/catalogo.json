@@ -65,9 +65,10 @@
       "nombre": "Tienda",
       "emoji": "🛍️",
       "precio": 0,
-      "papel": "cielo-dia",
+      "papel": "limon",
       "piso": "madera",
       "fijo": true,
+      "puerta": { "lado": "fondo", "x": 0 },
       "zona": "tienda"
     }
   },

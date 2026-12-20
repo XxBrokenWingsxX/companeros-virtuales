@@ -81,7 +81,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
 const diaTexto = (d) => d.toDateString();
 function semilla(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
 
-function cuartoNuevo(id) { const c = CUARTOS[id]; return { abierto: c.precio === 0, papel: c.papel, piso: c.piso, puerta: { lado: 'fondo', x: PUERTA_X0 } }; }
+function cuartoNuevo(id) { const c = CUARTOS[id]; return { abierto: c.precio === 0, papel: c.papel, piso: c.piso, puerta: c.puerta ? { ...c.puerta } : { lado: 'fondo', x: PUERTA_X0 } }; }   // un cuarto fijo puede traer su puerta (catalogo.json → puerta)
 // la puerta (3.10): una sola por cuarto, se acomoda en la pared del fondo (x) o en la lateral (z)
 const PUERTA_X0 = 3.3, PUERTA_MITAD = 0.75;
 const limPuerta = (lado) => (lado === 'izq' ? 3.5 : 5) - PUERTA_MITAD - 0.1;
