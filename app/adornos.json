@@ -1,0 +1,50 @@
+{
+  "v": 1,
+  "nota": "Adornos animados por temporada y zona (4.25.0). Solo datos: la lógica pura vive en src/adornos.mjs y el dibujo en adornos-dibujo.js. Los cuartos van por su id del catálogo; 'panel' es la ventana de gestión clásica; '_base' es lo que usa cualquier cuarto sin entrada propia. Lo revisa `cv chequeo`.",
+  "max": 26,
+  "formas": {
+    "hoja": { "w": 16, "h": 14, "svg": "<path d='M1 13 C2 3 9 0 15 1 C15 8 10 14 1 13z' fill='COLOR'/><path d='M1 13 L11 4' stroke='#00000033' stroke-width='1' fill='none'/>", "colores": ["#E8844A", "#C25E2A", "#F0B04A", "#B9561F"] },
+    "bellota": { "w": 12, "h": 14, "svg": "<path d='M2 6 Q6 14 10 6z' fill='#B98A52'/><path d='M1 6 Q6 -1 11 6z' fill='#7A5230'/><rect x='5.4' y='1' width='1.2' height='2' fill='#5A3A1E'/>", "colores": ["#B98A52"] },
+    "hongo": { "w": 18, "h": 18, "svg": "<rect x='6.5' y='9' width='5' height='8' rx='2' fill='#FFF3E4'/><path d='M1 10 C1 2 17 2 17 10z' fill='COLOR'/><circle cx='6' cy='6.5' r='1.5' fill='#FFF3E4'/><circle cx='11.5' cy='5.5' r='1.2' fill='#FFF3E4'/><circle cx='13' cy='8' r='1' fill='#FFF3E4'/>", "colores": ["#D9553B", "#E8844A", "#C0703A"] },
+    "calabaza": { "w": 22, "h": 18, "svg": "<ellipse cx='11' cy='10.5' rx='9.5' ry='7' fill='#F08A2E'/><ellipse cx='6.5' cy='10.5' rx='4' ry='6.8' fill='#D9701C'/><ellipse cx='15.5' cy='10.5' rx='4' ry='6.8' fill='#D9701C'/><rect x='10' y='1.5' width='2.4' height='4' rx='1' fill='#5B7A33'/>", "colores": ["#F08A2E"] },
+    "copo": { "w": 14, "h": 14, "svg": "<g stroke='COLOR' stroke-width='1.6' stroke-linecap='round'><path d='M7 1v12M1.8 4l10.4 6M12.2 4L1.8 10'/></g><circle cx='7' cy='7' r='1.6' fill='COLOR'/>", "colores": ["#FFFFFF", "#EAF3FF"] },
+    "luz": { "w": 12, "h": 12, "svg": "<circle cx='6' cy='6' r='5' fill='COLOR' opacity='.35'/><circle cx='6' cy='6' r='3' fill='COLOR'/>", "colores": ["#FFD36E", "#F58FA4", "#9DB8F0", "#9FE0B0"] },
+    "nieve": { "w": 56, "h": 16, "svg": "<path d='M0 16 C4 4 14 2 22 6 C30 -1 44 2 48 8 C52 8 55 12 56 16z' fill='#FFFFFF'/><path d='M0 16 C4 4 14 2 22 6 C30 -1 44 2 48 8 C52 8 55 12 56 16z' fill='none' stroke='#9DB8D8' stroke-width='1'/>", "colores": ["#FFFFFF"] },
+    "muneco": { "w": 22, "h": 30, "svg": "<circle cx='11' cy='22' r='7.5' fill='#fff' stroke='#9DB8D8'/><circle cx='11' cy='11' r='5.5' fill='#fff' stroke='#9DB8D8'/><circle cx='9' cy='10' r='.9' fill='#2C3E55'/><circle cx='13' cy='10' r='.9' fill='#2C3E55'/><path d='M11 11.5 l4 1.2 l-4 .8z' fill='#F08A2E'/><path d='M6 14 h10' stroke='#C03A57' stroke-width='2'/><rect x='7' y='3' width='8' height='3.5' fill='#2C3E55'/><rect x='5.5' y='6' width='11' height='1.3' fill='#2C3E55'/>", "colores": ["#FFFFFF"] },
+    "regalo": { "w": 18, "h": 18, "svg": "<rect x='1.5' y='7' width='15' height='10' rx='1.5' fill='COLOR'/><rect x='8' y='7' width='2' height='10' fill='#FFE9A8'/><rect x='1' y='5' width='16' height='3.4' rx='1' fill='COLOR'/><rect x='8' y='5' width='2' height='3.4' fill='#FFE9A8'/><path d='M9 5 C5 -1 3 3 9 5 C15 3 13 -1 9 5z' fill='#FFE9A8'/>", "colores": ["#C03A57", "#3E5FAE", "#2F7A58"] }
+  },
+  "lugares": {
+    "cae": "cae desde arriba con vaivén (hojas, copos)",
+    "suelo": "sobre el piso, hacia los lados para no tapar el centro",
+    "arriba": "colgado arriba (lucecitas)"
+  },
+  "temas": {
+    "otono": {
+      "_base": { "cae": [{ "forma": "hoja", "n": 4 }], "suelo": [{ "forma": "hongo", "n": 2 }] },
+      "jardin": { "cae": [{ "forma": "hoja", "n": 10 }], "suelo": [{ "forma": "hongo", "n": 5 }, { "forma": "bellota", "n": 3 }, { "forma": "calabaza", "n": 1 }] },
+      "dormitorio": { "cae": [{ "forma": "hoja", "n": 3 }], "suelo": [{ "forma": "hongo", "n": 1 }, { "forma": "calabaza", "n": 1 }] },
+      "sala": { "cae": [{ "forma": "hoja", "n": 3 }], "suelo": [{ "forma": "hongo", "n": 2 }, { "forma": "calabaza", "n": 1 }] },
+      "cocina": { "cae": [{ "forma": "hoja", "n": 3 }], "suelo": [{ "forma": "calabaza", "n": 2 }, { "forma": "hongo", "n": 1 }] },
+      "juegos": { "cae": [{ "forma": "hoja", "n": 4 }], "suelo": [{ "forma": "hongo", "n": 2 }] },
+      "spa": { "cae": [{ "forma": "hoja", "n": 3 }], "suelo": [{ "forma": "hongo", "n": 2 }] },
+      "tienda": { "cae": [{ "forma": "hoja", "n": 4 }], "suelo": [{ "forma": "calabaza", "n": 2 }, { "forma": "hongo", "n": 1 }] },
+      "gestion": { "cae": [{ "forma": "hoja", "n": 4 }], "suelo": [{ "forma": "hongo", "n": 1 }, { "forma": "calabaza", "n": 1 }] },
+      "panel": { "cae": [{ "forma": "hoja", "n": 5 }], "suelo": [{ "forma": "hongo", "n": 2 }] }
+    },
+    "invierno": {
+      "_base": { "cae": [{ "forma": "copo", "n": 8 }], "arriba": [{ "forma": "luz", "n": 6 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "jardin": { "cae": [{ "forma": "copo", "n": 14 }], "arriba": [{ "forma": "luz", "n": 4 }], "suelo": [{ "forma": "nieve", "n": 3 }, { "forma": "muneco", "n": 1 }] },
+      "dormitorio": { "cae": [{ "forma": "copo", "n": 5 }], "arriba": [{ "forma": "luz", "n": 8 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "sala": { "cae": [{ "forma": "copo", "n": 5 }], "arriba": [{ "forma": "luz", "n": 8 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "cocina": { "cae": [{ "forma": "copo", "n": 4 }], "arriba": [{ "forma": "luz", "n": 6 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "juegos": { "cae": [{ "forma": "copo", "n": 6 }], "arriba": [{ "forma": "luz", "n": 8 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "spa": { "cae": [{ "forma": "copo", "n": 4 }], "arriba": [{ "forma": "luz", "n": 5 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "tienda": { "cae": [{ "forma": "copo", "n": 6 }], "arriba": [{ "forma": "luz", "n": 10 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "gestion": { "cae": [{ "forma": "copo", "n": 6 }], "arriba": [{ "forma": "luz", "n": 8 }], "suelo": [{ "forma": "nieve", "n": 2 }] },
+      "panel": { "cae": [{ "forma": "copo", "n": 6 }], "arriba": [{ "forma": "luz", "n": 6 }], "suelo": [{ "forma": "nieve", "n": 2 }] }
+    }
+  },
+  "festivos": {
+    "navidad": { "arriba": [{ "forma": "luz", "n": 6 }], "suelo": [{ "forma": "regalo", "n": 2 }] }
+  }
+}

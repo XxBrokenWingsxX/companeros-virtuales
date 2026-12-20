@@ -1,5 +1,6 @@
 // Ventana "Mis compañeros": todo lo que la dueña puede elegir, sin nada técnico.
 import { miniatura, olvidarExterno } from './miniaturas.js';
+import { pintarAdornos } from '../adornos-dibujo.js';
 import { nombreRopa, ropaDe } from '../renderer/ropa-nombres.js';
 import { NIVELES, NIVEL_MAX, PREMIOS, nivelDe } from '../renderer/vida.js';
 
@@ -856,6 +857,7 @@ function aplicarTema(t) {
   temaPuesto = Object.keys(t.panel || {});
   for (const k of temaPuesto) r.style.setProperty(k, t.panel[k]);
   r.dataset.tema = t.id; r.dataset.quieto = t.quieto ? '1' : '';
+  pintarAdornos(document.getElementById('adorno'), t, 'panel');   // 4.25
 }
 app.tema().then(aplicarTema); app.on.tema(aplicarTema);
 app.on.ajustes((a) => { A = a; pintarTodo(); });

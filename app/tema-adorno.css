@@ -3,15 +3,20 @@
 #adorno { display: none; position: fixed; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 html[data-tema="otono"] #adorno, html[data-tema="invierno"] #adorno { display: block; }
 #adorno::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 26px; background-repeat: repeat-x; background-size: 120px 26px; }
-#adorno::after { content: ""; position: absolute; left: 0; right: 0; top: -400px; bottom: 0; background-repeat: repeat; background-size: 400px 400px; opacity: .6; animation: cae-tema 16s linear infinite; }
-@keyframes cae-tema { to { transform: translateY(400px); } }
 /* otoño: hojitas colgadas y hojitas que caen */
 html[data-tema="otono"] #adorno::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26'%3E%3Cpath d='M0 4 Q30 14 60 4 T120 4' fill='none' stroke='%239A6A3C' stroke-width='2'/%3E%3Cpath d='M18 9 l6 -9 l6 9z' fill='%23E8844A'/%3E%3Cpath d='M50 11 l6 -9 l6 9z' fill='%23C25E2A'/%3E%3Cpath d='M86 10 l6 -9 l6 9z' fill='%23F0B04A'/%3E%3C/svg%3E"); }
-html[data-tema="otono"] #adorno::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cpath transform='translate(60 40) rotate(25)' d='M0 0 C6 -9 15 -7 15 3 C8 9 -1 7 0 0z' fill='%23E8844A'/%3E%3Cpath transform='translate(290 120) rotate(-40)' d='M0 0 C6 -9 15 -7 15 3 C8 9 -1 7 0 0z' fill='%23C25E2A'/%3E%3Cpath transform='translate(150 230) rotate(70)' d='M0 0 C6 -9 15 -7 15 3 C8 9 -1 7 0 0z' fill='%23F0B04A'/%3E%3Cpath transform='translate(340 330) rotate(-10)' d='M0 0 C6 -9 15 -7 15 3 C8 9 -1 7 0 0z' fill='%23B9561F'/%3E%3C/svg%3E"); }
 /* invierno: foquitos que parpadean y nieve */
 html[data-tema="invierno"] #adorno::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26'%3E%3Cpath d='M0 4 Q30 14 60 4 T120 4' fill='none' stroke='%233D6B52' stroke-width='2'/%3E%3Ccircle cx='15' cy='11' r='4' fill='%23FFD36E'/%3E%3Ccircle cx='45' cy='11' r='4' fill='%23F58FA4'/%3E%3Ccircle cx='75' cy='11' r='4' fill='%239DB8F0'/%3E%3Ccircle cx='105' cy='11' r='4' fill='%23FFD36E'/%3E%3C/svg%3E"); animation: parpadea-tema 2.4s ease-in-out infinite; }
 @keyframes parpadea-tema { 50% { opacity: .55; } }
-html[data-tema="invierno"] #adorno::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Ccircle cx='50' cy='60' r='3' fill='%23fff'/%3E%3Ccircle cx='210' cy='30' r='2.5' fill='%23fff'/%3E%3Ccircle cx='330' cy='150' r='3' fill='%23fff'/%3E%3Ccircle cx='120' cy='200' r='2.5' fill='%23fff'/%3E%3Ccircle cx='280' cy='290' r='3' fill='%23fff'/%3E%3Ccircle cx='30' cy='340' r='2' fill='%23fff'/%3E%3Ccircle cx='180' cy='370' r='2.5' fill='%23fff'/%3E%3C/svg%3E"); filter: drop-shadow(0 0 1px rgba(60, 90, 130, .6)); }
-@media (prefers-reduced-motion: reduce) { #adorno::before, #adorno::after { animation: none !important; } }
-html[data-quieto="1"] #adorno::before, html[data-quieto="1"] #adorno::after { animation: none !important; }
-html[data-quieto="1"] #adorno::after { display: none; }
+/* 4.25: adornos animados por zona (los pinta adornos-dibujo.js; lo que van a ser lo decide src/adornos.mjs + adornos.json) */
+.ad { position: absolute; background-repeat: no-repeat; background-size: 100% 100%; pointer-events: none; }
+.ad-cae { top: 0; opacity: .85; }
+.ad-anima.ad-cae { animation: ad-cae 12s linear infinite; will-change: transform; }
+.ad-anima.ad-arriba { animation: ad-parpadea 2.4s ease-in-out infinite; }
+@keyframes ad-cae { 0% { transform: translate(0, -8vh) rotate(var(--rot)); } 25% { transform: translate(var(--amp), 25vh) rotate(calc(var(--rot) + 90deg)); } 50% { transform: translate(0, 52vh) rotate(calc(var(--rot) + 180deg)); } 75% { transform: translate(calc(var(--amp) * -1), 80vh) rotate(calc(var(--rot) + 270deg)); } 100% { transform: translate(0, 108vh) rotate(calc(var(--rot) + 360deg)); } }
+@keyframes ad-parpadea { 50% { opacity: .45; transform: scale(.8); } }
+.ad-suelo { transform: rotate(var(--rot)); }
+html[data-tema="ahora"] #adorno .ad { display: none; }
+/* quieto: modo tostadora, "reducir animaciones" de Windows o ventana oculta */
+@media (prefers-reduced-motion: reduce) { .ad-anima { animation: none !important; } }
+html[data-quieto="1"] .ad-anima, html[data-oculto="1"] .ad-anima { animation-play-state: paused !important; }

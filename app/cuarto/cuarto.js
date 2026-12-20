@@ -12,6 +12,7 @@ import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 import { direccion } from '../src/plano.mjs';
+import { pintarAdornos } from '../adornos-dibujo.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
 
@@ -176,7 +177,7 @@ function ir(id) {
   elegir(null); anterior = actual; actual = id;
   try { sessionStorage.setItem('casa-cuarto', id); } catch {}
   for (const [i, g] of muebles) { scene.remove(g); liberar(g); muebles.delete(i); }
-  llaveCuarto = ''; pintarTodo(); mostrarMascotas(); refrescarAsomo(); pedirCuadro();
+  llaveCuarto = ''; pintarTodo(); ponerAdornos(); mostrarMascotas(); refrescarAsomo(); pedirCuadro();
   if (foto) deslizar(foto, dir);
 }
 // 4.15.0 (ajuste casa.camaraDeslizante): una foto del cuarto que dejas sale hacia donde queda el nuevo, y el nuevo entra desde ahí.
@@ -1410,9 +1411,12 @@ function pintarAtajos() {
 }
 function pintarTodo() { ponerCuarto(); ponerZona(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
 // 4.14: tema de color por temporada (variables que manda el proceso principal; ver src/temas.js)
-let temaPuesto = [];
+let temaPuesto = [], temaAct = null;
+const ponerAdornos = () => pintarAdornos($('#adorno'), temaAct, actual, Math.round(($('#escena').clientWidth || innerWidth) / innerWidth * 100));   // 4.25: adornos animados de la zona (src/adornos.mjs)
+let tAdornos = 0; addEventListener('resize', () => { clearTimeout(tAdornos); tAdornos = setTimeout(() => temaAct && ponerAdornos(), 400); });
 function aplicarTema(t) {
   if (!t) return;
+  temaAct = t; ponerAdornos();
   document.documentElement.dataset.quieto = t.quieto ? '1' : '';
   if (t.id === document.documentElement.dataset.tema) return;
   const r = document.documentElement;
