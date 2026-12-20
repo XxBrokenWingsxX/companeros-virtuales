@@ -40,6 +40,11 @@
       "nombre": "Ajustes",
       "emoji": "⚙️",
       "pestana": "ajustes"
+    },
+    "recuerdos": {
+      "nombre": "Un día como hoy",
+      "emoji": "🎁",
+      "pestana": "album"
     }
   },
   "zonas": {
@@ -109,6 +114,222 @@
           "rot": -0.6,
           "abre": "ajustes"
         }
+      ]
+    },
+    "salaCompas": {
+      "cuarto": "salaCompas",
+      "nombre": "Sala de compañeros",
+      "objetos": [
+        {
+          "id": "puerta",
+          "mueble": "puertaExterior",
+          "lado": "fondo",
+          "x": 0,
+          "accion": "salir",
+          "rotulo": "🚪 Al escritorio"
+        },
+        {
+          "id": "timbre",
+          "mueble": "timbre",
+          "lado": "fondo",
+          "x": 1.1,
+          "accion": "llamar",
+          "rotulo": "🔔 Llamar a casa"
+        },
+        {
+          "id": "closet",
+          "mueble": "closet",
+          "x": -3.4,
+          "z": -2.3,
+          "rot": 0,
+          "abre": "mascotas",
+          "rotulo": "👕 Clóset"
+        },
+        {
+          "id": "espejo",
+          "mueble": "espejo",
+          "x": -2.2,
+          "z": -2.6,
+          "rot": 0,
+          "abre": "mascotas",
+          "rotulo": "🪞 Espejo"
+        },
+        {
+          "id": "caballete",
+          "mueble": "caballete",
+          "x": 3.4,
+          "z": -2.2,
+          "rot": 0,
+          "accion": "decorar",
+          "rotulo": "🎨 Decorar la casa"
+        },
+        {
+          "id": "pizarron",
+          "mueble": "cuadro",
+          "lado": "izq",
+          "z": 0.4,
+          "abre": "mascotas",
+          "rotulo": "📋 Lista de compas"
+        },
+        {
+          "id": "tapete",
+          "mueble": "tapete",
+          "x": 0,
+          "z": 1.4,
+          "rot": 0
+        },
+        {
+          "id": "perchero",
+          "mueble": "perchero",
+          "x": -1,
+          "z": -2.6,
+          "rot": 0
+        },
+        {
+          "id": "planta1",
+          "mueble": "planta",
+          "x": 3.9,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "planta2",
+          "mueble": "planta",
+          "x": -3.9,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "guirnalda",
+          "mueble": "guirnalda",
+          "lado": "fondo",
+          "x": 0
+        },
+        {
+          "id": "cuadro",
+          "mueble": "cuadro",
+          "lado": "fondo",
+          "x": 2.4
+        },
+        {
+          "id": "puf",
+          "mueble": "puf",
+          "x": 3.4,
+          "z": 1.2,
+          "rot": 0
+        },
+        {
+          "id": "tocador",
+          "mueble": "tocador",
+          "x": -3.4,
+          "z": -0.8,
+          "rot": 0
+        },
+        {
+          "id": "cojin0",
+          "mueble": "cojin",
+          "x": -2.4,
+          "z": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "cojin1",
+          "mueble": "cojin",
+          "x": -1.2,
+          "z": 1.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin2",
+          "mueble": "cojin",
+          "x": 0,
+          "z": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "cojin3",
+          "mueble": "cojin",
+          "x": 1.2,
+          "z": 1.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin4",
+          "mueble": "cojin",
+          "x": 2.4,
+          "z": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "cojin5",
+          "mueble": "cojin",
+          "x": -1.8,
+          "z": 2.3,
+          "rot": 0
+        },
+        {
+          "id": "cojin6",
+          "mueble": "cojin",
+          "x": -0.6,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin7",
+          "mueble": "cojin",
+          "x": 0.6,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin8",
+          "mueble": "cojin",
+          "x": 1.8,
+          "z": 2.3,
+          "rot": 0
+        }
+      ],
+      "cojines": [
+        [
+          -2.4,
+          0.6
+        ],
+        [
+          -1.2,
+          1.4
+        ],
+        [
+          0,
+          0.9
+        ],
+        [
+          1.2,
+          1.4
+        ],
+        [
+          2.4,
+          0.6
+        ],
+        [
+          -1.8,
+          2.3
+        ],
+        [
+          -0.6,
+          2.4
+        ],
+        [
+          0.6,
+          2.4
+        ],
+        [
+          1.8,
+          2.3
+        ]
+      ],
+      "espera": [
+        0.4,
+        -1.9
       ]
     },
     "tienda": {
@@ -203,6 +424,98 @@
           "rotulo": "❄️ Temporada",
           "estante": "temporada",
           "accion": "hablar"
+        }
+      ]
+    },
+    "cuartocompu": {
+      "cuarto": "cuartocompu",
+      "nombre": "Cuarto de la compu",
+      "objetos": [
+        {
+          "id": "computadora",
+          "mueble": "compugrande",
+          "x": 0,
+          "z": -2.35,
+          "rot": 0,
+          "abre": "compu",
+          "insignia": "n",
+          "brillo": "mal",
+          "rotulo": "🖥️ Mi compu"
+        },
+        {
+          "id": "cargador",
+          "mueble": "cargadorpila",
+          "x": -3.2,
+          "z": -2.1,
+          "rot": 0,
+          "abre": "compu",
+          "brillo": "pilaBaja",
+          "rotulo": "🔋 La pila"
+        },
+        {
+          "id": "termometro",
+          "mueble": "termometro",
+          "x": 3.2,
+          "z": -2.3,
+          "rot": 0,
+          "abre": "compu",
+          "brillo": "calor",
+          "rotulo": "🌡️ El calorcito"
+        },
+        {
+          "id": "banquito",
+          "mueble": "banquito",
+          "x": 0,
+          "z": -1.1,
+          "rot": 0,
+          "abre": "compu",
+          "rotulo": "🪑 Mi compu"
+        }
+      ]
+    },
+    "recuerdos": {
+      "cuarto": "recuerdos",
+      "nombre": "Sala de recuerdos",
+      "objetos": [
+        {
+          "id": "album",
+          "mueble": "librero",
+          "x": -2.4,
+          "z": -3.05,
+          "rot": 0,
+          "abre": "album"
+        },
+        {
+          "id": "diario",
+          "mueble": "escritorio",
+          "x": 2.6,
+          "z": -2.6,
+          "rot": 0,
+          "abre": "diario"
+        },
+        {
+          "id": "recordatorios",
+          "mueble": "cuadro",
+          "x": 0.4,
+          "lado": "fondo",
+          "abre": "recordatorios"
+        },
+        {
+          "id": "buzon",
+          "mueble": "casapajaros",
+          "lado": "fondo",
+          "abre": "red",
+          "insignia": "sinLeer",
+          "x": 1.9
+        },
+        {
+          "id": "cajita",
+          "mueble": "mesita",
+          "x": 0.4,
+          "z": 0.8,
+          "rot": 0,
+          "abre": "recuerdos",
+          "brillo": "hayRecuerdo"
         }
       ]
     }

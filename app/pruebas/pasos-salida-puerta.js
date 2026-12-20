@@ -12,6 +12,7 @@ module.exports = async (ctx) => {
   await refrescar();
   const id = (await C(`[...__cuarto.mascotas.keys()]`))[0];
   t.ok('hay un compa en casa', !!id);
+  await t.ajuste('casa.salaCompas', false); await espera(700); await refrescar();   // 4.20: con la sala encendida este botón ya no sale (la puerta de la sala lo reemplaza)
   const activo = () => C(`app.cuarto.inicio().then((d) => d.mascotas.find((m) => m.id === '${id}')?.fija === false)`);
   t.ok('empieza activo (en el escritorio)', await activo());
   await C(`__cuarto.menuCompa('${id}'); 0`); await espera(300);

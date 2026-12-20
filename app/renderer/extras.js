@@ -93,21 +93,15 @@ export function crearExtras(world) {
   }
 
   // ---------- fechas especiales y saludos ----------
-  function disfrazDeHoy(f) {
-    const hoy = new Date(), d = hoy.getDate(), m = hoy.getMonth() + 1;
-    const c = world.ajustes?.fechas;
-    if (c?.cumple?.dia === d && c?.cumple?.mes === m) return { disfraz: 'fiesta', texto: `¡Feliz cumpleaños${c.cumple.nombre ? ', ' + c.cumple.nombre : ''}! 🎂🎉` };
-    const esp = (c?.especiales || []).find((e) => Number(e.dia) === d && Number(e.mes) === m);
-    if (esp) return { disfraz: 'fiesta', texto: `¡Hoy es ${esp.texto}! 🎉` };
-    if ((m === 12 && d === 31) || (m === 1 && d === 1)) return { disfraz: 'fiesta', texto: '¡Feliz año nuevo! 🥳' };
-    if (m === 12 && d === 24) return { disfraz: 'santa', texto: '¡Feliz Nochebuena! 🎄' };
-    if (m === 12 && d === 25) return { disfraz: 'santa', texto: '¡Feliz Navidad! 🎁' };
-    if (m === 12 || (m === 1 && d <= 6)) return { disfraz: 'santa', texto: m === 1 ? '¡Ya vienen los Reyes! 👑' : '¡Ya huele a Navidad! 🎄' };
-    if (m === 10 && d >= 25) return { disfraz: 'bruja', texto: '¡Feliz Halloween! 🎃' };
-    if (m === 11 && d <= 2) return { disfraz: 'flor', texto: '¡Día de Muertos! 🌼💀' };
-    if (m === 2 && d === 14) return { disfraz: 'corazon', texto: '¡Feliz día del amor! 💕' };
-    if (m === 9 && (d === 15 || d === 16)) return { disfraz: 'sombrero', texto: '¡Viva México! 🇲🇽' };
-    return null;
+  // S11: qué fecha toca lo decide main (src/fechas.js + fechas-especiales.json); aquí solo se guarda y se pinta
+  let fechaCache = null, fechaPedida = 0;
+  function disfrazDeHoy() {
+    if (Date.now() - fechaPedida > 10 * 60000) { fechaPedida = Date.now(); world.desk.fechaHoy?.().then((f) => { fechaCache = f || null; }).catch(() => {}); }
+    return fechaCache;
+  }
+  // día de fiesta (cumple, aniversario, fecha propia): serpentinas y saltitos, una vez al día
+  function fiesta() {
+    world.pets.forEach((p, i) => setTimeout(() => { if (!p.dragged && !p.oculto && !p.ocupada) { if (p.state === 'sleep') p.wake('¡fiesta!'); p.endMode(); p.jump(650 + Math.random() * 200, true); world.burst('star', p.x, p.top, 5); world.burst('heart', p.x, p.top, 3); world.sonar('gana', p); } }, i * 200));
   }
 
   function bloqueHora(h) {
@@ -142,7 +136,7 @@ export function crearExtras(world) {
     }
     if (fecha && v.ultimaFecha !== hoy + fecha.texto) {
       v.ultimaFecha = hoy + fecha.texto; world.guardarVida();
-      setTimeout(() => { const p = libre(); p?.say(fecha.texto, 4, true); world.pets.forEach((q) => q.free() && q.jump(600, true)); }, 9000);
+      setTimeout(() => { const p = libre(); p?.say(fecha.texto, 4, true); if (fecha.fiesta) fiesta(); else world.pets.forEach((q) => q.free() && q.jump(600, true)); }, 9000);
     }
   }
 

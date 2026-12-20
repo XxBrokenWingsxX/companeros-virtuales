@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "zona": "compu",
+  "nombre": "Cuarto de la compu",
+  "emoji": "🖥️",
+  "umbrales": {
+    "memoriaPct": 90,
+    "memoriaVueltas": 3,
+    "pilaBaja": 0.2,
+    "discoLibre": 0.08,
+    "gpuTemp": 85,
+    "cpuTemp": 90,
+    "diasSinReiniciar": 7
+  },
+  "problemas": {
+    "memoria": {
+      "orden": 1,
+      "lugar": "computadora",
+      "accion": "memoria",
+      "pregunta": true,
+      "texto": "¡La memoria anda llenita ({pct} %)! ¿Les digo a las apps que suelten lo que no usan? No cierro nada."
+    },
+    "pila": {
+      "orden": 2,
+      "lugar": "cargador",
+      "accion": null,
+      "pregunta": false,
+      "texto": "La pila va en {pct} %. ¡Conecta el cargador!"
+    },
+    "disco": {
+      "orden": 3,
+      "lugar": "computadora",
+      "accion": "temporales",
+      "pregunta": true,
+      "texto": "¡El disco {nombre} está casi lleno! Quedan {gb} GB. ¿Borro los temporales viejitos?"
+    },
+    "gpu": {
+      "orden": 4,
+      "lugar": "termometro",
+      "accion": null,
+      "pregunta": false,
+      "texto": "¡La tarjeta de video está muy calientita! ({temp}°)"
+    },
+    "cpu": {
+      "orden": 5,
+      "lugar": "termometro",
+      "accion": null,
+      "pregunta": false,
+      "texto": "¡El procesador está muy caliente! ({temp}°)"
+    },
+    "reiniciar": {
+      "orden": 6,
+      "lugar": "computadora",
+      "accion": null,
+      "pregunta": false,
+      "texto": "Llevas {dias} días sin reiniciar. Reiniciar ayuda a que ande rapidito."
+    }
+  },
+  "tareas": {
+    "computadora": "entrar-pantalla",
+    "cargador": "empujar-enchufe",
+    "termometro": "abanicar"
+  },
+  "frases": {
+    "todoBien": "Todo tranquilo. La compu anda bien.",
+    "arreglando": "Ya me metí. Acomodando la memoria...",
+    "listo": "¡Listo! Liberé {mb} MB.",
+    "sinCambio": "Ya quedó, pero no se soltó casi nada. Si sigue lenta, cierra lo que no uses.",
+    "ahoritaNo": "Va, luego te vuelvo a decir."
+  },
+  "_": "Datos del cuarto de la compu (4.22.0). Los objetos del cuarto viven en zonas.json → zonas.cuartocompu; aquí van umbrales, textos y qué compa hace qué. \"lugar\" = id de un objeto de la zona.",
+  "emojis": {
+    "computadora": "🖥️",
+    "cargador": "🔌",
+    "termometro": "🌡️"
+  }
+}

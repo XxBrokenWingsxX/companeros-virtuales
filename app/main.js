@@ -15,10 +15,13 @@ const { iniciarMedios } = require('./src/medios');
 const { crearActualizador } = require('./src/actualizaciones');
 const { vigilarCPU, vigilarDescargas, vigilarPantallaCompleta } = require('./src/sistema');
 const salud = require('./src/salud');
+const cuartoCompu = require('./src/cuarto-compu'), zonaCuartoCompu = require('./src/zona-cuartocompu');
 const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { crearBuzon } = require('./src/buzon');
+const MENSAJERO = require('./src/mensajero'), MENSAJERO_DATOS = require('./mensajero.json');   // S11: compa mensajero
+const FECHAS = require('./src/fechas'), FECHAS_PUBLICAS = require('./fechas-especiales.json');   // S11: fechas especiales
 const ZONAS = require('./src/zonas'), ZONAS_DATOS = require('./zonas.json'), ZONAS_CASITA = ZONAS.paraCasita(ZONAS_DATOS);   // 4.18: un solo mundo
 const ADORNOS_DATOS = require('./adornos.json'), { enTemporada: enTemporadaCasa } = require('./src/casa');
 const TEMAS = require('./src/temas'), TEMAS_DATOS = require('./temas.json'), ESTACIONES_CAT = require('./cuarto/catalogo.json').estaciones;
@@ -386,7 +389,7 @@ const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'cuartoCompu', 'salaRecuerdos', 'salaCompas', 'mensajero'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     tema: temaActual(), buzonNuevos: buzon.noLeidos().length, mundo: mundoUnico() ? 'unico' : 'clasico',
     zonas: { objetos: ZONAS_CASITA, atajos: ZONAS.atajos(ZONAS_DATOS), datos: datosDeZonas() },
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
@@ -406,7 +409,31 @@ const mundoUnico = () => ZONAS.modo(A().interfaz) === 'unico';
 const DATOS_ZONA = {};      // zona → () => datos
 const ACCIONES_ZONA = {};   // zona → { accion: (...args) => resultado }
 function datosDeZonas() { const r = {}; for (const [z, f] of Object.entries(DATOS_ZONA)) { try { r[z] = f(); } catch (e) { log('zona ' + z + ': ' + e.message); } } return r; }
+// 4.23 Sala de recuerdos: lo sin leer del buzón y "un día como hoy" (lógica pura en src/zona-recuerdos.js); se calcula una vez por minuto
+const ZONA_RECUERDOS = require('./src/zona-recuerdos');
+let cacheRecuerdos = { t: 0, v: null };
+function estadoRecuerdos() {
+  if (cacheRecuerdos.v && Date.now() - cacheRecuerdos.t < 60000 && cacheRecuerdos.nuevos === buzon.noLeidos().length) return cacheRecuerdos.v;
+  const activo = (A().casa || {}).salaRecuerdos !== false;
+  const fuentes = activo ? { fotos: listaAlbum(), diario: diarioLista(), buzon: buzon.lista(), dias: anual.datos().dias } : { buzon: buzon.lista() };
+  cacheRecuerdos = { t: Date.now(), v: ZONA_RECUERDOS.estado(fuentes, new Date(), activo), nuevos: buzon.noLeidos().length };
+  return cacheRecuerdos.v;
+}
+DATOS_ZONA.recuerdos = estadoRecuerdos;
 { const e = ZONAS.validar(ZONAS_DATOS, require('./cuarto/catalogo.json')); if (e.length) log('zonas.json: ' + e.join(' | ')); }
+// 4.19 Sala de compañeros (src/zona-salaCompas.js, puro). La puerta/timbre sin compa devuelven quién puede ir; con compa aplican el cambio de lugar.
+const SALA = require('./src/zona-salaCompas');
+const salaDatos = () => ({ encendida: (A().casa || {}).salaCompas !== false, filas: SALA.filas(A().mascotas), cojines: SALA.reparto(ZONAS_DATOS.zonas.salaCompas, A().mascotas) });
+const salaMover = (destino) => (_obj, id) => {
+  const filas = SALA.filas(A().mascotas), lugar = destino === 'escritorio' ? 'casa' : 'escritorio';
+  if (id === undefined) return { elegir: filas.filter((f) => f.lugar === lugar).map(({ id: i, nombre }) => ({ id: i, nombre })) };
+  const m = A().mascotas.find((x) => x.id === String(id)); if (!m) return { error: 'No encontré a ese compa.' };
+  const despues = destino === 'casa' ? A().mascotas.map((x) => (x.id === m.id ? { ...x, activo: false, enCasa: true } : x)) : A().mascotas;
+  const r = SALA.pasos(ZONAS_DATOS.zonas.salaCompas, m, destino, { encendida: salaDatos().encendida, cojin: SALA.reparto(ZONAS_DATOS.zonas.salaCompas, despues)[m.id] });
+  return r.error ? { error: r.error } : { pasos: r.pasos, compa: m.id };   // el cambio de lugar lo aplica la casita cuando el compa cruza (cuarto:compa)
+};
+DATOS_ZONA.salaCompas = salaDatos;
+ACCIONES_ZONA.salaCompas = { salir: salaMover('escritorio'), llamar: salaMover('casa'), decorar: () => ({ ok: true, decorar: true }) };
 function abrirCuarto(irA) {
   if (cuartoWin && !cuartoWin.isDestroyed()) { if (cuartoWin.isMinimized()) cuartoWin.restore(); cuartoWin.show(); cuartoWin.focus(); if (irA) cuartoWin.webContents.send('cuarto', datosCuarto({ irA })); return; }
   cuartoWin = new BrowserWindow({
@@ -515,24 +542,38 @@ function avisarCompu(clave, cadaHoras, texto) {
   log('aviso compu:', clave, texto);
   send('compu', { tipo: 'aviso', clave, texto });
 }
+// limpiezas de "Mi compu" (las piden el panel y el cuarto de la compu; siempre con el sí de la usuaria)
+async function accionCompu(tipo) {
+  const que = { memoria: 'liberarMemoria', papelera: 'vaciarPapelera', temporales: 'limpiarTemporales' }[tipo];
+  if (!que || limpiando) return { ok: false, ocupado: !!limpiando };
+  limpiando = tipo;
+  send('compu', { tipo: 'limpia', que: tipo });
+  let r;
+  try { r = await salud[que](); } catch (e) { log('compu', tipo, e.message); r = { ok: false }; }
+  limpiando = null;
+  send('compu', { tipo: 'listo', que: tipo, ...r });
+  return r;
+}
+// 4.22: qué anda mal lo decide src/cuarto-compu.js (umbrales y textos en cuarto-compu.json); aquí solo se lee la PC y se avisa
+let diagCompu = { problemas: [], memAlta: 0 }, pilaCompu = null, ultimaTempZona = null;
+async function leerCompu(vueltas = 0) {
+  if (process.env.CV_COMPU_FALSA) { try { return JSON.parse(process.env.CV_COMPU_FALSA); } catch {} }   // solo para pruebas: una PC enferma de mentiritas
+  const g = await salud.gpu();
+  if (vueltas % 5 === 1) ultimaTempZona = (await salud.ps('salud.ps1'))?.tempZona ?? ultimaTempZona;   // la zona térmica cuesta más leerla: cada ~10 minutos
+  return { memoria: salud.memoria(), discos: salud.discos(), gpu: g, tempZona: ultimaTempZona, pila: pilaCompu, encendida: require('os').uptime() };
+}
+const cuartoCompuActivo = () => (A().casa || {}).cuartoCompu !== false;
+const repartoCompu = () => cuartoCompu.repartir(diagCompu.problemas, A().mascotas.filter(viveEnCasa).map((m) => m.id));
+DATOS_ZONA[cuartoCompu.ZONA] = () => (cuartoCompuActivo() ? zonaCuartoCompu.estado(diagCompu, repartoCompu()) : zonaCuartoCompu.estado());
 function vigilarSalud() {
-  let memAlta = 0, vueltas = 0;
+  let vueltas = 0;
   const revisar = async () => {
     if (A().sistema.avisosCompu === false || enJuego) return;
     vueltas++;
-    const m = salud.memoria();
-    memAlta = m.pct >= 90 ? memAlta + 1 : 0;
-    if (memAlta >= 3) avisarCompu('memoria', 1, `La compu anda casi sin memoria (${m.pct}%). ¿Cerramos algo que no uses?`);
-    for (const d of salud.discos()) {
-      if (d.libre / d.total < 0.08) avisarCompu('disco-' + d.nombre, 12, `¡El disco ${d.nombre} está casi lleno! Quedan ${(d.libre / 1e9).toFixed(1)} GB`);
-    }
-    const g = await salud.gpu();
-    if (g?.temp >= 85) avisarCompu('gpu', 0.5, `¡La tarjeta de video está muy calientita! (${g.temp}°)`);
-    if (vueltas % 5 === 1) {   // la zona térmica cuesta más leerla: cada ~10 minutos
-      const t = (await salud.ps('salud.ps1'))?.tempZona;
-      if (t >= 90) avisarCompu('cpu', 0.5, `¡El procesador está muy caliente! (${Math.round(t)}°)`);
-    }
-    if (require('os').uptime() > 7 * 86400) avisarCompu('reiniciar', 24, `Llevas ${Math.floor(require('os').uptime() / 86400)} días sin reiniciar. Reiniciar ayuda a que ande rapidito 🔄`);
+    const antes = diagCompu.problemas.map((p) => p.id).join();
+    diagCompu = cuartoCompu.diagnosticar(await leerCompu(vueltas), diagCompu);
+    for (const p of diagCompu.problemas) if (p.id !== 'pila') avisarCompu(p.id, { memoria: 1, disco: 12, gpu: 0.5, cpu: 0.5, reiniciar: 24 }[p.id] ?? 6, p.texto);
+    if (diagCompu.problemas.map((p) => p.id).join() !== antes) avisarCuarto();   // el foquito y la insignia viajan en los datos de la zona
   };
   setTimeout(revisar, 60000);
   const id = setInterval(revisar, 120000);
@@ -733,6 +774,18 @@ function resumenAlVolver() {
 }
 // la cartita entra al buzón hasta que ya salió (no antes: es sorpresa)
 const cartitas = crearCartitas({ carpeta: CARPETA, activo: () => A().avisos.cartitas !== false, avisar: (r) => { buzon.guardar('cartita', '', r.texto); recordar(r); }, log });
+// S11 compa mensajero: lleva a pie al buzón de la casita las cartas que llegaron de otra compu (solo en el mundo único; apagable: casa.mensajero)
+const mensajero = MENSAJERO.crearMensajero({ carpeta: CARPETA, activo: () => mundoUnico() && (A().casa || {}).mensajero !== false, datos: MENSAJERO_DATOS, zonas: ZONAS_DATOS, log });
+{ const e = MENSAJERO.validar(MENSAJERO_DATOS, ZONAS_DATOS); if (e.length) log('mensajero.json: ' + e.join(' | ')); }
+global.__mensajero = { buzon, mensajero, A };   // para las pruebas
+// S11 fechas especiales: hoy toca ¿qué? (lo público viene de fechas-especiales.json; cumple/aniversario, de los ajustes de esta compu)
+const fechaDeHoy = () => FECHAS.conAjustes(FECHAS.deHoy(FECHAS_PUBLICAS, A().fechas, new Date()), (A().fechas || {}).fiestas);
+function revisarFechas() {
+  try {
+    const t = FECHAS.tarjeta(fechaDeHoy());
+    if (t && buzon.guardar('mensaje', 'Tus compas', '🎊 ' + t.texto, t.clave)) avisarBuzon();   // una sola vez por fecha (misma clave); el mensajero la lleva al buzón
+  } catch (e) { log('fechas', e.message); }
+}
 // Descargas: la mascota te la trae y, si ya hay muchas sueltas, ofrece ordenarlas (siempre preguntando)
 const deshacerOrden = () => path.join(CARPETA, 'ordenar-deshacer.json');
 function alDescargar(d) {
@@ -1098,17 +1151,22 @@ function registrarIPC() {
   });
   // Mi compu
   ipcMain.handle('compu:estado', (_e, completo) => salud.estado(completo !== false));
-  ipcMain.handle('compu:accion', async (_e, tipo) => {
-    const que = { memoria: 'liberarMemoria', papelera: 'vaciarPapelera', temporales: 'limpiarTemporales' }[tipo];
-    if (!que || limpiando) return { ok: false, ocupado: !!limpiando };
-    limpiando = tipo;
-    send('compu', { tipo: 'limpia', que: tipo });
-    let r;
-    try { r = await salud[que](); } catch (e) { log('compu', tipo, e.message); r = { ok: false }; }
-    limpiando = null;
-    send('compu', { tipo: 'listo', que: tipo, ...r });
-    return r;
-  });
+  ipcMain.handle('compu:accion', (_e, tipo) => accionCompu(tipo));
+  // 4.22 cuarto de la compu: acciones de la zona (la casita las llama con app.zona('cuartocompu', accion, ...))
+  ACCIONES_ZONA[cuartoCompu.ZONA] = {
+    async [cuartoCompu.ACCIONES.revisar](pila) {
+      if (!cuartoCompuActivo()) return zonaCuartoCompu.estado();
+      if (pila && typeof pila === 'object' && Number.isFinite(Number(pila.nivel))) pilaCompu = { nivel: Number(pila.nivel), cargando: !!pila.cargando };
+      diagCompu = cuartoCompu.diagnosticar(await leerCompu(), diagCompu);
+      return zonaCuartoCompu.estado(diagCompu, repartoCompu());
+    },
+    async [cuartoCompu.ACCIONES.arreglar](id) {
+      const tipo = cuartoCompu.accionDe(String(id));
+      if (!tipo || !cuartoCompuActivo()) return { ok: false };
+      const r = await accionCompu(tipo);
+      return { ...r, frase: cuartoCompu.frase(r.ok ? 'listo' : 'sinCambio', r) };
+    },
+  };
   ipcMain.on('accion', (_e, a) => {
     switch (a.tipo) {
       case 'esconder': esconder(a.valor); break;
@@ -1224,6 +1282,7 @@ function registrarIPC() {
     return ruta;
   });
   ipcMain.handle('album:lista', () => listaAlbum());
+  ipcMain.handle('recuerdos:hoy', () => estadoRecuerdos().recuerdos);   // 4.23: "un día como hoy" en la pestaña Álbum
   ipcMain.handle('album:borrar', (_e, nombre) => { try { fs.unlinkSync(path.join(carpetaAlbum(), path.basename(nombre))); } catch {} return listaAlbum(); });
   ipcMain.on('album:abrir', () => { fs.mkdirSync(carpetaAlbum(), { recursive: true }); shell.openPath(carpetaAlbum()); });
   ipcMain.handle('stickers:guardar', (_e, lista) => {
@@ -1275,6 +1334,10 @@ function registrarIPC() {
     if (hechos.length) send('red:sale', { mascotaId: mascota.id, que: 'archivo', para: nombreDe(para), nombre: hechos.map((h) => h.nombre).join(', ') });
     return hechos;
   });
+  // S11: el 3D pide el siguiente viaje del mensajero y avisa cuando ya dejó las cartas
+  ipcMain.handle('mensajero:pide', () => mensajero.siguiente(buzon.lista(), A().mascotas));
+  ipcMain.handle('mensajero:entregadas', (_e, ids) => { mensajero.entregadas(Array.isArray(ids) ? ids.map(String).slice(0, 50) : []); return true; });
+  ipcMain.handle('fechas:hoy', () => fechaDeHoy());
   ipcMain.handle('buzon:lista', () => buzon.lista());
   ipcMain.handle('buzon:leer', (_e, ids) => { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return buzon.lista(); });
   ipcMain.handle('tema:actual', () => temaActual());
@@ -1364,6 +1427,7 @@ app.whenReady().then(() => {
   casa.casa();   // migra el cuartito de antes si hace falta
   setInterval(() => { try { casa.tick(); avisarCuarto(); anual.encendida(); } catch (e) { log('casa tick', e.message); } }, 20000);
   anual.encendida(); anual.poda();
+  setTimeout(revisarFechas, 20000); setInterval(revisarFechas, 30 * 60000);   // S11: tarjetita de la fecha especial (al rato de abrir y luego cada media hora)
   setTimeout(revisarCumples, 25000); setInterval(revisarCumples, 30 * 60000);   // al rato de abrir y luego cada media hora (solo felicita una vez al día)
   setInterval(() => aplicarVisibilidad(), 60000);   // por si empieza o termina el horario de "no molestar"
   iniciarActualizaciones();
