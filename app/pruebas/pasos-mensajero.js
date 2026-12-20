@@ -22,7 +22,7 @@ module.exports = async (ctx) => {
   require('electron').ipcMain.emit('accion', {}, { tipo: 'panel' });
   t.ok('abre la casita', await t.hasta(() => !!ventana('cuarto.html'), 15000));
   const cw = ventana('cuarto.html'), C = (c) => js(cw, c).catch((e) => { console.log('FALLO JS', c, e.message); throw e; });
-  await t.hasta(() => C(`__cuarto.actual === 'gestion'`), 10000); await espera(2500);
+  await t.hasta(() => js(cw, `__cuarto.actual === 'gestion'`).catch(() => false), 20000);   // la casita tarda en cargar await espera(2500);
   // sin cartas de afuera no hay viaje
   t.ok('sin cartas no hay viaje', (await C(`__cuarto.estado.mundo`)) === 'unico' && G.mensajero.siguiente(G.buzon.lista(), []) === null);
   G.buzon.guardar('mensaje', 'Liz', 'hola desde la otra compu', 'prueba-1');

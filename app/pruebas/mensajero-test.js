@@ -5,9 +5,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
 let mal = 0; const ok = (n, c) => { console.log((c ? '✔ ' : '✘ ') + n); if (!c) mal++; };
 
 ok('datos válidos', M.validar(datos, zonas).length === 0);
-ok('destino cae en gestión mientras no exista recuerdos', M.destino(datos, zonas)?.zona === 'gestion');
-const conRec = { zonas: { ...zonas.zonas, recuerdos: { cuarto: 'recuerdos', objetos: [{ id: 'buzon', mueble: 'x', x: 1, z: -2 }] } } };
-ok('con sala de recuerdos va allá', M.destino(datos, conRec)?.cuarto === 'recuerdos');
+const { recuerdos, ...sinRec } = zonas.zonas;
+ok('sin sala de recuerdos cae en la sala de gestión', M.destino(datos, { zonas: sinRec })?.zona === 'gestion');
+ok('con sala de recuerdos va allá', M.destino(datos, zonas)?.cuarto === 'recuerdos');
 const L = [{ id: 'a', tipo: 'mensaje', de: 'Liz', texto: 'hola', t: 2, leido: false }, { id: 'b', tipo: 'cartita', de: '', texto: 'mía', t: 1, leido: false }, { id: 'c', tipo: 'mensaje', de: 'Liz', t: 3, leido: true }, { id: 'd', tipo: 'archivo', de: 'Liz', t: 1, leido: false }];
 ok('pendientes: solo de afuera, sin leer, viejas primero', M.pendientes(L, [], datos).map((e) => e.id).join() === 'd,a');
 ok('pendientes: no repite las ya entregadas', M.pendientes(L, ['d'], datos).map((e) => e.id).join() === 'a');
