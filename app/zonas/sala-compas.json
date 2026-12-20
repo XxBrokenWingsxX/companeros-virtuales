@@ -1,0 +1,32 @@
+{
+  "id": "salaCompas",
+  "nombre": "Sala de compañeros",
+  "emoji": "🏡",
+  "fija": true,
+  "precio": 0,
+  "plano": { "col": 2, "fila": 0 },
+  "papel": "durazno",
+  "piso": "madera",
+  "ajuste": "casa.salaCompas",
+  "ipc": ["cuarto:compa"],
+  "objetos": [
+    { "id": "puertaExterior", "pieza": "puerta-exterior", "rotulo": "🚪 Al escritorio", "accion": "salida", "pos": [0, -2.9], "pared": "fondo" },
+    { "id": "timbre", "pieza": "timbre", "rotulo": "🔔 Llamar a casa", "accion": "llamar", "pos": [1.1, -2.9], "pared": "fondo" },
+    { "id": "closet", "pieza": "closet", "rotulo": "👕 Clóset", "accion": "vestir", "pos": [-3.4, -2.3] },
+    { "id": "espejo", "pieza": "espejo", "rotulo": "🪞 Espejo", "accion": "vestir", "pos": [-2.2, -2.6] },
+    { "id": "caballete", "pieza": "caballete", "rotulo": "🎨 Decorar la casa", "accion": "decorar", "pos": [3.4, -2.2] },
+    { "id": "pizarron", "pieza": "cuadro", "rotulo": "📋 Lista de compas", "accion": "lista", "pos": [-3.9, 0.4], "pared": "izq" }
+  ],
+  "cojines": [[-2.4, 0.6], [-1.2, 1.4], [0, 0.9], [1.2, 1.4], [2.4, 0.6], [-1.8, 2.3], [-0.6, 2.4], [0.6, 2.4], [1.8, 2.3]],
+  "espera": [0.4, -1.9],
+  "decoracion": [
+    { "pieza": "tapete", "pos": [0, 1.4], "color": "rosa" },
+    { "pieza": "perchero", "pos": [-1, -2.6] },
+    { "pieza": "planta", "pos": [3.9, 2.4] },
+    { "pieza": "planta", "pos": [-3.9, 2.4] },
+    { "pieza": "guirnalda", "pos": [0, -2.95], "pared": "fondo" },
+    { "pieza": "cuadro", "pos": [2.4, -2.95], "pared": "fondo" },
+    { "pieza": "puf", "pos": [3.4, 1.2] },
+    { "pieza": "tocador", "pos": [-3.4, -0.8] }
+  ]
+}
