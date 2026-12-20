@@ -91,3 +91,13 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #atajos { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 3; }
 #atajos button { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--borde); background: var(--boton, #fff); font-size: 20px; cursor: pointer; }
 #atajos button:hover { transform: scale(1.08); }
+
+/* 4.21: plática con el vendedor de la Tienda */
+#charla { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); background: var(--panel, #fff); border: 2px solid var(--borde); border-radius: 22px; padding: 14px 18px 16px; box-shadow: 0 8px 26px rgba(60, 40, 50, .25); z-index: 4; }
+#charla b { color: var(--rosa); font-size: 14px; }
+#charla p { margin: 4px 0 10px; font-size: 16px; line-height: 1.35; color: var(--tinta); }
+#charla .opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+#charla .opciones button { border: 2px solid var(--borde); background: var(--boton, #fff); color: var(--tinta); border-radius: 12px; padding: 8px 12px; font: inherit; font-weight: 700; cursor: pointer; min-height: 40px; }
+#charla .opciones button:first-child:not(:disabled) { background: var(--rosa); color: #fff; border-color: var(--rosa); }
+#charla .opciones button:disabled { opacity: .5; cursor: default; }
+#charla .cerrar { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--suave); }

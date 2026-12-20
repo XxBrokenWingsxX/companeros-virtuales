@@ -110,6 +110,101 @@
           "abre": "ajustes"
         }
       ]
+    },
+    "tienda": {
+      "cuarto": "tienda",
+      "nombre": "Tienda",
+      "objetos": [
+        {
+          "id": "mostrador",
+          "mueble": "mostrador",
+          "x": 0,
+          "z": 0.6,
+          "rot": 0,
+          "rotulo": "🛒 Mostrador",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-descanso",
+          "mueble": "estanteTienda",
+          "x": -3.9,
+          "z": -2.9,
+          "rot": 0,
+          "rotulo": "🛏️ Descanso",
+          "estante": "descanso",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-sala",
+          "mueble": "estanteTienda",
+          "x": -2.25,
+          "z": -2.9,
+          "rot": 0,
+          "rotulo": "🛋️ Sala",
+          "estante": "sala",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-cocina",
+          "mueble": "estanteTienda",
+          "x": 2.25,
+          "z": -2.9,
+          "rot": 0,
+          "rotulo": "🍳 Cocina",
+          "estante": "cocina",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-juegos",
+          "mueble": "estanteTienda",
+          "x": 3.9,
+          "z": -2.9,
+          "rot": 0,
+          "rotulo": "🎮 Juegos",
+          "estante": "juegos",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-jardin",
+          "mueble": "estanteTienda",
+          "x": -4.4,
+          "z": -0.6,
+          "rot": 1.5708,
+          "rotulo": "🌿 Jardín",
+          "estante": "jardin",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-spa",
+          "mueble": "estanteTienda",
+          "x": -4.4,
+          "z": 1.3,
+          "rot": 1.5708,
+          "rotulo": "🛁 Spa",
+          "estante": "spa",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-deco",
+          "mueble": "estanteTienda",
+          "x": 4.4,
+          "z": -0.6,
+          "rot": -1.5708,
+          "rotulo": "🖼️ Deco",
+          "estante": "deco",
+          "accion": "hablar"
+        },
+        {
+          "id": "estante-temporada",
+          "mueble": "estanteTienda",
+          "x": 4.4,
+          "z": 1.3,
+          "rot": -1.5708,
+          "rotulo": "❄️ Temporada",
+          "estante": "temporada",
+          "accion": "hablar"
+        }
+      ]
     }
   }
 }

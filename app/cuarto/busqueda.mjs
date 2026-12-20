@@ -10,7 +10,7 @@ export const ETIQUETAS = {
   sillon: 'sofa sentarse comodo descansar ver tele relajarse relajar', lampara: 'luz luces iluminar alumbrar prender foco noche', planta: 'maceta verde hojas naturaleza decorar',
   mesita: 'mesa chica apoyo sostener cosas', repisa: 'estante estanteria pared colgar guardar', cuadro: 'pintura foto imagen pared colgar arte decorar',
   tocador: 'espejo maquillaje peinar peinarse arreglarse', caballete: 'pintar pintura dibujar arte lienzo cuadro', florero: 'flores ramo jarron decoracion planta', nido: 'pajaro pajaros huevos huevitos aves bebe cuna', closet: 'ropero armario guardar ropa', buro: 'mesa de noche cajon guardar velador',
-  mostrador: 'tienda vender comprar caja registradora vendedor atender mostrador', tele: 'television pantalla ver peliculas series entretenimiento', librero: 'libros leer biblioteca estante lectura guardar', mesacentro: 'mesa sala centro cafe',
+  estanteTienda: 'tienda estante repisa vitrina productos', mostrador: 'tienda vender comprar caja registradora vendedor atender mostrador', tele: 'television pantalla ver peliculas series entretenimiento', librero: 'libros leer biblioteca estante lectura guardar', mesacentro: 'mesa sala centro cafe',
   espejo: 'verse reflejo mirarse', reloj: 'hora tiempo horas', guirnalda: 'fiesta adorno colgar decorar', pecera: 'peces pez acuario agua pescados nadar mascota',
   jarron: 'florero flores adorno', plantita: 'maceta verde flor suculenta',
   refri: 'refrigerador nevera frio comida guardar helado', estufa: 'cocinar preparar cena cenar almuerzo cocina fuego quemador comida hervir', mesa: 'comer comedor cenar desayunar', silla: 'sentarse asiento comer',

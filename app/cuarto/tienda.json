@@ -1,0 +1,98 @@
+{
+  "v": 1,
+  "nota": "Datos de la Tienda (4.21.0). Los objetos fijos (mostrador y estantes) viven en app/zonas.json → zonas.tienda; aquí: qué dice cada estante, dónde se paran los vendedores y la plática. Lo lee src/tienda.mjs.",
+  "cuarto": "tienda",
+  "estantes": {
+    "descanso": {
+      "letrero": "Descanso",
+      "emoji": "🛏️",
+      "color": "#ff9ec4",
+      "dice": "Aquí tengo camitas, cojines y todo para descansar."
+    },
+    "sala": {
+      "letrero": "Sala",
+      "emoji": "🛋️",
+      "color": "#c9a8ff",
+      "dice": "Sillones y mesitas para la sala."
+    },
+    "cocina": {
+      "letrero": "Cocina",
+      "emoji": "🍳",
+      "color": "#8fd3c0",
+      "dice": "Todo para cocinar y hornear galletitas."
+    },
+    "juegos": {
+      "letrero": "Juegos",
+      "emoji": "🎮",
+      "color": "#9fb8ff",
+      "dice": "Consolas, pantallas y cosas para jugar."
+    },
+    "jardin": {
+      "letrero": "Jardín",
+      "emoji": "🌿",
+      "color": "#9bd17a",
+      "dice": "Plantitas, parcelas y cosas para el jardín."
+    },
+    "spa": {
+      "letrero": "Spa",
+      "emoji": "🛁",
+      "color": "#bfeaff",
+      "dice": "Todo para el spa y el baño de burbujas."
+    },
+    "deco": {
+      "letrero": "Deco",
+      "emoji": "🖼️",
+      "color": "#ffd36b",
+      "dice": "Cuadros, lamparitas y adornos."
+    },
+    "temporada": {
+      "letrero": "Temporada",
+      "emoji": "❄️",
+      "color": "#f6b38a",
+      "dice": "Lo de temporada: se acaba cuando pasa la fecha."
+    }
+  },
+  "lugares": {
+    "vendedores": [
+      [
+        -0.7,
+        0,
+        -0.35
+      ],
+      [
+        0.7,
+        0,
+        -0.35
+      ]
+    ],
+    "cargador": [
+      0,
+      0,
+      2.2
+    ]
+  },
+  "vendedor": {
+    "nombre": "vendedor",
+    "respaldo": "capi",
+    "nombreRespaldo": "Capi"
+  },
+  "encargo": {
+    "segundos": 6,
+    "maxPendientes": 5
+  },
+  "dice": {
+    "saludo": [
+      "¡Hola! ¿Qué buscas hoy?",
+      "¡Bienvenida a la tiendita!",
+      "¡Hola, hola! ¿Qué se te antoja?"
+    ],
+    "elegir": "¡Buena elección! ¿A dónde te lo llevamos?",
+    "faltan": "Uy, te faltan {n} galletitas. Vuelve cuando junte más 🍪",
+    "fuera": "Eso se vende en {temporada}. ¡Te aviso cuando llegue!",
+    "lleno": "Ese cuarto ya está llenito. ¿Lo mando al baúl?",
+    "cargar": "¡{compa}, ayúdame a llevar esta caja!",
+    "listo": "¡Listo! Ya quedó en {cuarto} 🎁",
+    "adios": "¡Gracias por tu compra!",
+    "nada": "Ahorita no tengo nada en ese estante."
+  }
+}

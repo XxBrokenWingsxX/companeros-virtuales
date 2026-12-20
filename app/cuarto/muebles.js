@@ -338,6 +338,16 @@ const FABRICAS = {
       g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(.1, 0), mat(c)), x, y, z));
     }
   },
+  // Estante de la tienda (4.21, fijo: viene puesto en el cuarto Tienda). op.color = color de su categoría (cuarto/tienda.json)
+  estanteTienda(g, op) {
+    const madera = mat(0xd9b48a), fondo = mat(0xf3e2cc), banda = mat(op.color ?? 0xff9ec4);
+    g.add(en(caja(1.4, 1.7, .08, fondo), 0, .85, -.2));
+    for (const x of [-.66, .66]) g.add(en(caja(.08, 1.7, .5, madera), x, .85, 0));
+    for (const y of [.05, .6, 1.15, 1.7]) g.add(en(caja(1.4, .06, .5, madera), 0, y, 0));
+    g.add(en(caja(1.4, .16, .1, banda), 0, 1.78, .22));
+    const cols = [0xff9ec4, 0xfff0a8, 0xc9a8ff, 0x8fd3c0, 0xffd36b, 0xbfeaff];
+    for (const [y, n] of [[.1, 3], [.65, 3], [1.2, 2]]) for (let i = 0; i < n; i++) g.add(en(caja(.28 + (i % 2) * .08, .3 + (i % 3) * .06, .26, mat(cols[(i * 2 + Math.round(y * 5)) % cols.length])), -.4 + i * .4 + (n === 2 ? .2 : 0), y + .2, .05));
+  },
   // Mostrador de tienda  (plantilla de cv nuevo mueble: afina forma y color)
   mostrador(g) {
     const m = mat(0xc98a5a);
