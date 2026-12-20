@@ -1,0 +1,25 @@
+{
+  "concentracion": {
+    "categorias": ["documento", "numeros", "presentacion", "programar", "lectura"],
+    "minutosParaEntrar": 5,
+    "minutosParaSalir": 2,
+    "aguaCadaMin": 45,
+    "pausaCadaMin": 90,
+    "frases": {
+      "entrar": ["shhh, a concentrarse 🤫", "yo también me pongo a trabajar 💻", "silencio en la oficina 📚"],
+      "agua": ["¿ya tomaste agüita? 💧", "tómate un vasito de agua, anda 🥤", "hidratación, jefe 💧"],
+      "pausa": ["¡pausita! estira los brazos 🙆 y descansa la vista 👀", "llevas un buen rato, párate tantito 🚶", "descansa los ojos 20 segundos: mira algo lejano 🌳"],
+      "salir": ["¡qué buen trabajo! 🎉", "terminamos la chamba, ¿no? ✨", "¡a descansar un poquito! 😌"]
+    }
+  },
+  "pantalla": {
+    "reglas": [
+      { "id": "cocina", "tipo": "video", "re": "cocin|receta|recipe|cooking|chef|hornea|postre|pastel|galleta|masterchef|pizza|tacos", "accion": "aplaudir",
+        "frases": ["¡se ve riquísimo! 👏", "¡bravo, chef! 👏🍳", "qué hambre me dio... 😋"] },
+      { "id": "reggaeton", "tipo": "musica", "re": "reggaet[oó]n|perreo|dembow|bad bunny|daddy yankee|karol g|j balvin|maluma|feid|don omar|wisin|anuel", "accion": "bailar", "bpm": 130,
+        "frases": ["¡a perrear! 💃", "¡bailecito! 🕺", "esto no se puede escuchar sentadito 🔥"] },
+      { "id": "terror", "tipo": "video", "re": "terror|horror|miedo|scary|creepy|paranormal|fantasma|creepypasta|exorcis|pel[ií]cula de miedo", "accion": "susto", "cadaSeg": [25, 55],
+        "frases": ["¡aaaah! 😱", "¡¿qué fue eso?! 🙀", "no miro, no miro 🙈"] }
+    ]
+  }
+}

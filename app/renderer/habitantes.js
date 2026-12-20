@@ -68,7 +68,7 @@ export function crearHabitantes(world, { recordatorio = null } = {}) {
     return ps.find((p) => p.kind === pref) || ps.find((p) => p.state !== 'sleep') || ps[0] || null;
   };
   // "calmado": que no estorbemos (no molestar, protector, juegos, pausas)
-  const calmado = () => !world.dnd && !world.protector && !world.pausado && !(world.habitat.silencioHasta > Date.now());
+  const calmado = () => !world.dnd && !world.protector && !world.pausado && !world.concentrando && !(world.habitat.silencioHasta > Date.now());
   // cada clave solo suena cada tanto (y más espaciada si la charla es "poca")
   const ultimo = {};
   const puede = (clave, minutos) => {
@@ -360,6 +360,7 @@ export function crearHabitantes(world, { recordatorio = null } = {}) {
   let ultimoComentario = 0;
   function app(d) {
     const cat = categoriaApp(d.nombre);
+    world.escritorioVivo?.programa(cat?.id);   // S14: modo concentración (solo el nombre del programa)
     if (!cat || !on('apps')) return;
     // reuniones: en silencio un buen rato (si así lo quiere)
     if (cat.id === 'reunion' && cfg().callarReuniones !== false) {
