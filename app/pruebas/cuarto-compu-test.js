@@ -29,7 +29,8 @@ ok('aviso con uno usa su texto', cc.aviso(todos.slice(0, 1)).texto === todos[0].
 ok('solo memoria y disco tienen acción', cc.accionDe('memoria') === 'memoria' && cc.accionDe('disco') === 'temporales' && cc.accionDe('pila') === null && cc.accionDe('nada') === null);
 ok('acciones que piden permiso preguntan', todos.filter((p) => p.accion).every((p) => p.pregunta === true));
 ok('frase de listo con MB', cc.frase('listo', { liberado: 300e6 }).includes('300') && cc.frase('listo', { liberado: 1e6 }) === cc.CFG.frases.sinCambio);
-ok('canales declarados', Object.values(cc.CANALES).every((c) => c.startsWith('compu-cuarto:')));
-ok('cada lugar de problema existe como objeto', Object.values(cc.CFG.problemas).every((p) => cc.CFG.objetos.some((o) => o.id === p.lugar)));
+ok('acciones declaradas', Object.keys(cc.ACCIONES).join() === 'revisar,arreglar');
+const zs = require('../zonas.json').zonas[cc.ZONA];
+ok('cada lugar de problema existe como objeto de la zona', Object.values(cc.CFG.problemas).every((p) => zs.objetos.some((o) => o.id === p.lugar)) && Object.keys(cc.CFG.tareas).every((l) => zs.objetos.some((o) => o.id === l)));
 console.log(mal ? `✘ ${mal} fallaron` : '✔ cuarto-compu ok');
 process.exit(mal ? 1 : 0);

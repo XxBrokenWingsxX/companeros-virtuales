@@ -3,12 +3,12 @@
 // Lo usan main.js (decide y avisa) y la casita (solo dibuja lo que esto devuelve).
 const CFG = require('../cuarto-compu.json');
 
-// mensajes entre procesos de esta zona (Norma 3: declarados en una lista)
-const CANALES = {
-  estado: 'compu-cuarto:estado',     // invoke: casita → main, devuelve { lectura, problemas, aviso }
-  arreglar: 'compu-cuarto:arreglar', // invoke: casita → main, { id } del problema; corre la acción (con el sí de la usuaria)
-  aviso: 'compu-cuarto:aviso',       // main → casita: { n, texto, foquito } cuando cambia
+// acciones de la zona (contrato de zonas: la casita llama app.zona('cuartocompu', accion, ...args); main las atiende en ACCIONES_ZONA)
+const ACCIONES = {
+  revisar: 'revisar',   // (pila|null) → { problemas, aviso, reparto }: lee la PC y decide
+  arreglar: 'arreglar', // (idProblema) → { ok, liberado, frase }: corre la limpieza con el sí de la usuaria
 };
+const ZONA = 'cuartocompu';
 
 const rellenar = (t, v) => String(t).replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? ''));
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
@@ -63,4 +63,4 @@ function frase(clave, r = {}, cfg = CFG) {
 // solo se puede pedir una acción que esté en la lista y que el problema la tenga
 const accionDe = (id, cfg = CFG) => cfg.problemas[id]?.accion || null;
 
-module.exports = { CFG, CANALES, diagnosticar, repartir, aviso, frase, accionDe };
+module.exports = { CFG, ACCIONES, ZONA, diagnosticar, repartir, aviso, frase, accionDe };

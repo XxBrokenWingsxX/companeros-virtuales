@@ -358,6 +358,30 @@ const FABRICAS = {
     for (const x of [-1, 1]) g.add(en(caja(.05, .8, .05, mat(0xb8875a)), x, .9, .4));
     for (let i = 0; i < 6; i++) g.add(en(caja(.36, .05, .06, mat(i % 2 ? 0xfdf8f2 : 0xe8577a)), -.9 + i * .36, 1.28, .38));   // toldo de rayas
   },
+  // Termómetro de repisa  (plantilla de cv nuevo mueble: afina forma y color)
+  termometro(g) {   // repisita con un termómetro grande
+    const madera = mat(0xb07a5a), crema = mat(0xfdf8f2, { roughness: 1 });
+    g.add(en(caja(1.1, .1, .5, madera), 0, 1.0, 0)); g.add(en(caja(.1, .8, .4, madera), -.45, .55, 0)); g.add(en(caja(.1, .8, .4, madera), .45, .55, 0));
+    g.add(en(caja(.34, .9, .12, crema), 0, 1.5, 0)); g.add(en(caja(.1, .6, .06, mat(0xf6e1e6)), 0, 1.55, .08));
+    const t = en(caja(.1, .3, .07, mat(0x6dd5ff)), 0, 1.4, .1); t.name = 'mercurio'; g.add(t);
+    g.add(en(caja(.3, .3, .3, mat(0x9fcf9a)), .3, 1.2, .0));
+  },
+  // Computadora grande  (plantilla de cv nuevo mueble: afina forma y color)
+  compugrande(g) {   // escritorio con la compu grande; la pantalla enseña barritas (memoria, disco, pila)
+    const madera = mat(0x9a6748), crema = mat(0xfdf8f2, { roughness: 1 }), oscuro = mat(0x2f3b52);
+    g.add(en(caja(2.4, .1, 1, madera), 0, .8, 0)); g.add(en(caja(.1, .8, .9, madera), -1.1, .4, 0)); g.add(en(caja(.1, .8, .9, madera), 1.1, .4, 0));
+    g.add(en(caja(1.5, 1.05, .12, crema), 0, 1.45, -.2)); g.add(en(caja(.2, .25, .12, crema), 0, .95, -.2));
+    const pant = en(conJueguito(planita(1.32, .88, .02, pantallaMat(0x8fd6ff))), 0, 1.45, -.13); pant.name = 'pantallaCompu'; g.add(pant);
+    for (const [i, c] of [0x9fcf9a, 0x9fcf9a, 0xf2c14e].entries()) g.add(en(planita(.9 - i * .2, .09, .02, mat(c)), -.15 - i * .1, 1.68 - i * .26, -.11));
+    g.add(en(caja(.9, .04, .3, crema), 0, .87, .22)); g.add(en(caja(.14, .05, .2, mat(0xffd23f)), .75, .87, .22));
+  },
+  // Cargador con pila  (plantilla de cv nuevo mueble: afina forma y color)
+  cargadorpila(g) {   // pila gigante conectada a un enchufe de pared
+    const crema = mat(0xfdf8f2, { roughness: 1 }), verde = mat(0x3ecf8e, { emissive: 0x3ecf8e, emissiveIntensity: .25 });
+    g.add(en(caja(.9, 1.3, .35, crema), 0, .65, 0)); g.add(en(caja(.3, .12, .2, mat(0x4a2b33)), 0, 1.36, 0));
+    for (let i = 0; i < 3; i++) g.add(en(caja(.66, .28, .05, verde), 0, .3 + i * .36, .2));
+    g.add(en(caja(.25, .35, .12, crema), .7, .5, -.1)); g.add(en(cil(.02, .02, .3, mat(0x4a2b33), 6), .7, .2, -.1));
+  },
 };
 
 // 4.7: cabeza de ventilador mirando a +z; devuelve las aspas para girarlas

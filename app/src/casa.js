@@ -263,8 +263,12 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   }
   function comprar(tipo, cuarto) {
     const c = casa(), d = PIEZAS[tipo];
+<<<<<<< HEAD
     if (!d) return { error: 'Ese mueble no existe.' };
     if (d.fijo) return { error: 'Eso ya viene puesto en la tienda 🛍️' };
+=======
+    if (!d) return { error: 'Ese mueble no existe.' };
+>>>>>>> 25e13a6 (S9: cuarto de la compu en la casita (zona cuartocompu, monitos que arreglan, aviso, ajuste casa.cuartoCompu))
     if (d.temporada && !enTemporada(d.temporada, ahora())) return { error: `Esto solo se vende en ${TEMPORADAS[d.temporada].nombre} ${TEMPORADAS[d.temporada].emoji}` };
     if (d.maxCasa && c.piezas.filter((p) => p.tipo === tipo).length >= d.maxCasa) return { error: `Ya tienes todas las que caben (${d.maxCasa}) 🌱` };
     // 4.21: comprar hablando con el vendedor: la caja va al baúl y un compa la lleva (cuarto 'baul'); lo cobrado nunca se pierde si se cierra la casita

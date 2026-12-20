@@ -111,6 +111,7 @@
         }
       ]
     },
+<<<<<<< HEAD
     "tienda": {
       "cuarto": "tienda",
       "nombre": "Tienda",
@@ -203,6 +204,51 @@
           "rotulo": "❄️ Temporada",
           "estante": "temporada",
           "accion": "hablar"
+=======
+    "cuartocompu": {
+      "cuarto": "cuartocompu",
+      "nombre": "Cuarto de la compu",
+      "objetos": [
+        {
+          "id": "computadora",
+          "mueble": "compugrande",
+          "x": 0,
+          "z": -2.35,
+          "rot": 0,
+          "abre": "compu",
+          "insignia": "n",
+          "brillo": "mal",
+          "rotulo": "🖥️ Mi compu"
+        },
+        {
+          "id": "cargador",
+          "mueble": "cargadorpila",
+          "x": -3.2,
+          "z": -2.1,
+          "rot": 0,
+          "abre": "compu",
+          "brillo": "pilaBaja",
+          "rotulo": "🔋 La pila"
+        },
+        {
+          "id": "termometro",
+          "mueble": "termometro",
+          "x": 3.2,
+          "z": -2.3,
+          "rot": 0,
+          "abre": "compu",
+          "brillo": "calor",
+          "rotulo": "🌡️ El calorcito"
+        },
+        {
+          "id": "banquito",
+          "mueble": "banquito",
+          "x": 0,
+          "z": -1.1,
+          "rot": 0,
+          "abre": "compu",
+          "rotulo": "🪑 Mi compu"
+>>>>>>> 25e13a6 (S9: cuarto de la compu en la casita (zona cuartocompu, monitos que arreglan, aviso, ajuste casa.cuartoCompu))
         }
       ]
     }

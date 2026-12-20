@@ -1,7 +1,10 @@
 {
   "cuartos": {
     "dormitorio": {
-      "plano": { "col": 0, "fila": 0 },
+      "plano": {
+        "col": 0,
+        "fila": 0
+      },
       "nombre": "Dormitorio",
       "emoji": "🛏️",
       "precio": 0,
@@ -9,7 +12,10 @@
       "piso": "madera"
     },
     "sala": {
-      "plano": { "col": 1, "fila": 1 },
+      "plano": {
+        "col": 1,
+        "fila": 1
+      },
       "nombre": "Sala",
       "emoji": "🛋️",
       "precio": 80,
@@ -17,7 +23,10 @@
       "piso": "madera"
     },
     "cocina": {
-      "plano": { "col": 0, "fila": 1 },
+      "plano": {
+        "col": 0,
+        "fila": 1
+      },
       "nombre": "Cocina",
       "emoji": "🍳",
       "precio": 120,
@@ -25,7 +34,10 @@
       "piso": "damero"
     },
     "juegos": {
-      "plano": { "col": 2, "fila": 1 },
+      "plano": {
+        "col": 2,
+        "fila": 1
+      },
       "nombre": "Sala de videojuegos",
       "emoji": "🎮",
       "precio": 200,
@@ -33,7 +45,10 @@
       "piso": "gris"
     },
     "jardin": {
-      "plano": { "col": 3, "fila": 1 },
+      "plano": {
+        "col": 3,
+        "fila": 1
+      },
       "nombre": "Jardín",
       "emoji": "🌿",
       "precio": 100,
@@ -43,7 +58,10 @@
       "frente": 7
     },
     "spa": {
-      "plano": { "col": 1, "fila": 0 },
+      "plano": {
+        "col": 1,
+        "fila": 0
+      },
       "nombre": "Spa",
       "emoji": "🛁",
       "precio": 180,
@@ -51,7 +69,10 @@
       "piso": "piedra"
     },
     "gestion": {
-      "plano": { "col": 2, "fila": 0 },
+      "plano": {
+        "col": 2,
+        "fila": 0
+      },
       "nombre": "Sala de gestión",
       "emoji": "🗂️",
       "precio": 0,
@@ -70,6 +91,19 @@
       "fijo": true,
       "puerta": { "lado": "fondo", "x": 0 },
       "zona": "tienda"
+    },
+    "cuartocompu": {
+      "plano": {
+        "col": 2,
+        "fila": 2
+      },
+      "nombre": "Cuarto de la compu",
+      "emoji": "🖥️",
+      "precio": 0,
+      "papel": "lila",
+      "piso": "gris",
+      "fijo": true,
+      "zona": "cuartocompu"
     }
   },
   "estilos": {
@@ -197,14 +231,89 @@
       "costo": 6,
       "premio": 44
     },
-    "ensalada": { "nombre": "Ensalada fresca", "emoji": "🥗", "minutos": 10, "costo": 0, "premio": 24, "ingredientes": { "zanahoria": 2, "fresa": 1 } },
-    "sopa": { "nombre": "Sopa de calabaza", "emoji": "🥣", "minutos": 20, "costo": 0, "premio": 42, "ingredientes": { "calabaza": 1, "zanahoria": 1 } },
-    "mermelada": { "nombre": "Mermelada de fresa", "emoji": "🍓", "minutos": 15, "costo": 0, "premio": 38, "ingredientes": { "fresa": 3 } },
-    "pay": { "nombre": "Pay de calabaza", "emoji": "🥧", "minutos": 30, "costo": 0, "premio": 84, "ingredientes": { "calabaza": 2 } },
-    "te": { "nombre": "Té de tulipán", "emoji": "🍵", "minutos": 10, "costo": 0, "premio": 40, "ingredientes": { "tulipan": 2 } },
-    "aguaSandia": { "nombre": "Agua de sandía", "emoji": "🥤", "minutos": 10, "costo": 0, "premio": 50, "ingredientes": { "sandia": 2 } },
-    "sopaHongos": { "nombre": "Sopa de hongos", "emoji": "🍲", "minutos": 20, "costo": 0, "premio": 48, "ingredientes": { "hongo": 2 } },
-    "ponche": { "nombre": "Ponche de mandarina", "emoji": "🍹", "minutos": 15, "costo": 0, "premio": 56, "ingredientes": { "mandarina": 2, "fresa": 1 } }
+    "ensalada": {
+      "nombre": "Ensalada fresca",
+      "emoji": "🥗",
+      "minutos": 10,
+      "costo": 0,
+      "premio": 24,
+      "ingredientes": {
+        "zanahoria": 2,
+        "fresa": 1
+      }
+    },
+    "sopa": {
+      "nombre": "Sopa de calabaza",
+      "emoji": "🥣",
+      "minutos": 20,
+      "costo": 0,
+      "premio": 42,
+      "ingredientes": {
+        "calabaza": 1,
+        "zanahoria": 1
+      }
+    },
+    "mermelada": {
+      "nombre": "Mermelada de fresa",
+      "emoji": "🍓",
+      "minutos": 15,
+      "costo": 0,
+      "premio": 38,
+      "ingredientes": {
+        "fresa": 3
+      }
+    },
+    "pay": {
+      "nombre": "Pay de calabaza",
+      "emoji": "🥧",
+      "minutos": 30,
+      "costo": 0,
+      "premio": 84,
+      "ingredientes": {
+        "calabaza": 2
+      }
+    },
+    "te": {
+      "nombre": "Té de tulipán",
+      "emoji": "🍵",
+      "minutos": 10,
+      "costo": 0,
+      "premio": 40,
+      "ingredientes": {
+        "tulipan": 2
+      }
+    },
+    "aguaSandia": {
+      "nombre": "Agua de sandía",
+      "emoji": "🥤",
+      "minutos": 10,
+      "costo": 0,
+      "premio": 50,
+      "ingredientes": {
+        "sandia": 2
+      }
+    },
+    "sopaHongos": {
+      "nombre": "Sopa de hongos",
+      "emoji": "🍲",
+      "minutos": 20,
+      "costo": 0,
+      "premio": 48,
+      "ingredientes": {
+        "hongo": 2
+      }
+    },
+    "ponche": {
+      "nombre": "Ponche de mandarina",
+      "emoji": "🍹",
+      "minutos": 15,
+      "costo": 0,
+      "premio": 56,
+      "ingredientes": {
+        "mandarina": 2,
+        "fresa": 1
+      }
+    }
   },
   "piezas": {
     "tapete": {
@@ -1317,6 +1426,33 @@
       "fondo": 0.5,
       "cat": "deco",
       "fijo": true
+    },
+    "termometro": {
+      "nombre": "Termómetro de repisa",
+      "emoji": "🌡️",
+      "precio": 0,
+      "ancho": 0.8,
+      "fondo": 0.6,
+      "cat": "deco",
+      "fijo": true
+    },
+    "compugrande": {
+      "nombre": "Compu grande",
+      "emoji": "🖥️",
+      "precio": 0,
+      "ancho": 2,
+      "fondo": 1,
+      "cat": "deco",
+      "fijo": true
+    },
+    "cargadorpila": {
+      "nombre": "Cargador con pila",
+      "emoji": "🔋",
+      "precio": 0,
+      "ancho": 1,
+      "fondo": 0.6,
+      "cat": "deco",
+      "fijo": true
     }
   },
   "cultivos": {
@@ -1341,16 +1477,64 @@
       "costo": 4,
       "premio": 26
     },
-    "tulipan": { "nombre": "Tulipán", "emoji": "🌷", "minutos": 45, "costo": 2, "premio": 18, "estacion": "primavera" },
-    "sandia": { "nombre": "Sandía", "emoji": "🍉", "minutos": 90, "costo": 3, "premio": 32, "estacion": "verano" },
-    "hongo": { "nombre": "Hongos", "emoji": "🍄", "minutos": 60, "costo": 3, "premio": 26, "estacion": "otono" },
-    "mandarina": { "nombre": "Mandarina", "emoji": "🍊", "minutos": 75, "costo": 3, "premio": 30, "estacion": "invierno" }
+    "tulipan": {
+      "nombre": "Tulipán",
+      "emoji": "🌷",
+      "minutos": 45,
+      "costo": 2,
+      "premio": 18,
+      "estacion": "primavera"
+    },
+    "sandia": {
+      "nombre": "Sandía",
+      "emoji": "🍉",
+      "minutos": 90,
+      "costo": 3,
+      "premio": 32,
+      "estacion": "verano"
+    },
+    "hongo": {
+      "nombre": "Hongos",
+      "emoji": "🍄",
+      "minutos": 60,
+      "costo": 3,
+      "premio": 26,
+      "estacion": "otono"
+    },
+    "mandarina": {
+      "nombre": "Mandarina",
+      "emoji": "🍊",
+      "minutos": 75,
+      "costo": 3,
+      "premio": 30,
+      "estacion": "invierno"
+    }
   },
   "estaciones": {
-    "primavera": { "nombre": "Primavera", "emoji": "🌷", "desde": "03-20", "hasta": "06-20" },
-    "verano": { "nombre": "Verano", "emoji": "🍉", "desde": "06-21", "hasta": "09-22" },
-    "otono": { "nombre": "Otoño", "emoji": "🍂", "desde": "09-23", "hasta": "12-20" },
-    "invierno": { "nombre": "Invierno", "emoji": "❄️", "desde": "12-21", "hasta": "03-19" }
+    "primavera": {
+      "nombre": "Primavera",
+      "emoji": "🌷",
+      "desde": "03-20",
+      "hasta": "06-20"
+    },
+    "verano": {
+      "nombre": "Verano",
+      "emoji": "🍉",
+      "desde": "06-21",
+      "hasta": "09-22"
+    },
+    "otono": {
+      "nombre": "Otoño",
+      "emoji": "🍂",
+      "desde": "09-23",
+      "hasta": "12-20"
+    },
+    "invierno": {
+      "nombre": "Invierno",
+      "emoji": "❄️",
+      "desde": "12-21",
+      "hasta": "03-19"
+    }
   },
   "temporadas": {
     "navidad": {
@@ -1397,23 +1581,73 @@
     }
   },
   "colores": {
-    "blanco": { "nombre": "Blanco", "color": "#fdf8f2" },
-    "celeste": { "nombre": "Celeste", "color": "#8fd3ff" },
-    "rosa": { "nombre": "Rosa", "color": "#ffa8c5" },
-    "lila": { "nombre": "Lila", "color": "#c3a6ff" },
-    "menta": { "nombre": "Menta", "color": "#9fe3c0" },
-    "sol": { "nombre": "Amarillo", "color": "#ffd97a" },
-    "coral": { "nombre": "Coral", "color": "#ff8a72" },
-    "noche": { "nombre": "Azul noche", "color": "#4a5a9c" }
+    "blanco": {
+      "nombre": "Blanco",
+      "color": "#fdf8f2"
+    },
+    "celeste": {
+      "nombre": "Celeste",
+      "color": "#8fd3ff"
+    },
+    "rosa": {
+      "nombre": "Rosa",
+      "color": "#ffa8c5"
+    },
+    "lila": {
+      "nombre": "Lila",
+      "color": "#c3a6ff"
+    },
+    "menta": {
+      "nombre": "Menta",
+      "color": "#9fe3c0"
+    },
+    "sol": {
+      "nombre": "Amarillo",
+      "color": "#ffd97a"
+    },
+    "coral": {
+      "nombre": "Coral",
+      "color": "#ff8a72"
+    },
+    "noche": {
+      "nombre": "Azul noche",
+      "color": "#4a5a9c"
+    }
   },
   "cortinas": {
-    "ninguna": { "nombre": "Sin cortinas" },
-    "rosa": { "nombre": "Rosas", "color": "#ffb4c8", "noche": "#6f63a8" },
-    "lila": { "nombre": "Lilas", "color": "#c3a6ff", "noche": "#5a4a99" },
-    "menta": { "nombre": "Menta", "color": "#a8e6c8", "noche": "#46706a" },
-    "cielo": { "nombre": "Cielo", "color": "#a6d4ff", "noche": "#43608f" },
-    "sol": { "nombre": "Amarillas", "color": "#ffd97a", "noche": "#8a7550" },
-    "roja": { "nombre": "Rojas", "color": "#e8577a", "noche": "#7a3558" }
+    "ninguna": {
+      "nombre": "Sin cortinas"
+    },
+    "rosa": {
+      "nombre": "Rosas",
+      "color": "#ffb4c8",
+      "noche": "#6f63a8"
+    },
+    "lila": {
+      "nombre": "Lilas",
+      "color": "#c3a6ff",
+      "noche": "#5a4a99"
+    },
+    "menta": {
+      "nombre": "Menta",
+      "color": "#a8e6c8",
+      "noche": "#46706a"
+    },
+    "cielo": {
+      "nombre": "Cielo",
+      "color": "#a6d4ff",
+      "noche": "#43608f"
+    },
+    "sol": {
+      "nombre": "Amarillas",
+      "color": "#ffd97a",
+      "noche": "#8a7550"
+    },
+    "roja": {
+      "nombre": "Rojas",
+      "color": "#e8577a",
+      "noche": "#7a3558"
+    }
   },
   "ventanas": {
     "clasica": {
