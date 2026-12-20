@@ -2,7 +2,10 @@
 //   - Íconos: de vez en cuando uno va hasta un ícono, lo rodea, se sienta junto a él o lo "empuja" de mentiras.
 //     NUNCA se mueve ni se toca un ícono real: solo es una actuación (se lee dónde están, nada más).
 //   - Capturas: al sacar una captura de pantalla, un par de compas va a la esquina y posa.
+//   - S14 (4.22+): modo concentración (escritorio.concentracion) y reaccionar a lo que ves (escritorio.pantalla). La lógica pura vive en
+//     src/escritorio-vivo.mjs y los datos (frases, reglas, minutos) en escritorio-vivo.json; aquí solo se actúa.
 // Cada cosa se apaga en Ajustes > Escritorio con vida (escritorio.iconos / escritorio.posar) y calla en "No molestar".
+import { crearConcentracion, reaccionPantalla, proximaVez } from '../src/escritorio-vivo.mjs';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
@@ -31,9 +34,77 @@ export function iconosVisitables(lista, W, ground) {
 
 export function crearEscritorioVivo(world) {
   const on = (k) => world.ajustes?.escritorio?.[k] !== false;
-  const calmado = () => !world.dnd && !world.protector && !world.pausado && !world.juego && !world.habitat?.silencioHasta;
+  const calmado = () => !world.dnd && !world.protector && !world.pausado && !world.juego && !world.habitat?.silencioHasta && !world.concentrando;
+  const sinMolestar = () => !world.dnd && !world.protector && !world.pausado && !world.juego && !world.pausaGaming;   // para avisos de agua/pausa (sí suenan en concentración)
   const libres = () => world.pets.filter((p) => !p.oculto && !p.visitante && !p.ocupada && !p.dragged && !p.air && p.state !== 'sleep');
   let espera = rand(60, 120), cache = { t: 0, lista: [] };
+
+  // ---------- S14: datos y modo concentración ----------
+  let D = null, conc = null;
+  if (typeof fetch === 'function' && typeof document !== 'undefined') {
+    fetch('../escritorio-vivo.json').then((r) => r.json()).then((d) => { D = d; conc = crearConcentracion(d.concentracion); }).catch(() => {});
+  }
+  const trabajadores = () => world.pets.filter((p) => p.carga === '💻');
+  function decir(lista, carga) {
+    const p = pick(libres());
+    if (!p || !lista?.length) return;
+    p.say(pick(lista), 6, true);
+    if (carga && p.free()) { p.carga = carga; setTimeout(() => { if (p.carga === carga) p.carga = null; }, 5000); }
+  }
+  function sentarATrabajar() {
+    let ws = trabajadores();
+    if (ws.length < 2) for (const p of libres().filter((q) => q.free() && q.carga !== '💻').sort(() => Math.random() - 0.5).slice(0, 2 - ws.length)) { p.carga = '💻'; ws.push(p); }
+    for (const p of ws) if (p.free() && !p.ocupada) { p.setState('espera', 20); p.expr = 'normal'; }
+  }
+  function soltarTrabajo() {
+    for (const p of trabajadores()) { p.carga = null; if (p.state === 'espera' && !p.dragged) p.setState('idle', 1); }
+  }
+  function evento(e) {
+    const F = D.concentracion.frases;
+    if (e === 'entrar') { world.concentrando = true; if (sinMolestar()) decir(F.entrar); }
+    else if (e === 'salir') { world.concentrando = false; soltarTrabajo(); if (sinMolestar()) decir(F.salir); }
+    else if (sinMolestar()) decir(F[e], e === 'agua' ? '💧' : '🙆');
+  }
+  // lo llama habitantes.js con la categoría del programa que está al frente (solo su nombre, nunca su contenido)
+  function programa(categoria, ahora = Date.now()) {
+    if (!conc || !on('concentracion')) return;
+    conc.app(D.concentracion.categorias.includes(categoria), ahora);
+  }
+
+  // ---------- S14: reaccionar a lo que ves ----------
+  let rx = null;
+  function actuarPantalla(r) {
+    const ps = libres();
+    if (!ps.length) return;
+    const dice = () => pick(r.frases);
+    if (r.accion === 'aplaudir') {
+      ps.forEach((p, i) => setTimeout(() => {
+        if (p.dragged || p.oculto) return;
+        p.carga = '👏'; p.setState('happy', 3); p.expr = 'happy'; p.exprT = 3; world.sonar?.('pop', p);
+        let n = 0; const id = setInterval(() => { p.kick(0.4); if (++n >= 6) { clearInterval(id); if (p.carga === '👏') p.carga = null; } }, 420);
+      }, i * 200));
+      ps[0].say(dice(), 3.5, true);
+    } else if (r.accion === 'bailar') {
+      if (world.media) world.media.bpm = Math.max(world.media.bpm || 0, r.bpm || 130);
+      ps.forEach((p) => { p.setState('dance', rand(10, 16)); p.expr = 'happy'; p.exprT = 2; p.kick(0.4); });
+      ps[0].say(dice(), 3.5, true); world.burst?.('heart', ps[0].x, ps[0].top, 3);
+    } else if (r.accion === 'susto') {
+      const p = pick(ps);
+      if (p.state === 'sleep') return;
+      p.endMode?.(); p.jump(rand(520, 650), false); p.expr = 'worried'; p.exprT = 2.5; p.say(dice(), 2.5, true); world.sonar?.('pop', p);
+    }
+  }
+  // lo llama reacciones.js cuando empieza algo nuevo en la pantalla (world.media ya tiene título y tipo)
+  function pantalla(media) {
+    if (!D || !on('pantalla')) { rx = null; return null; }
+    const r = reaccionPantalla(media, D.pantalla.reglas);
+    rx = r ? { regla: r, sig: proximaVez(r), n: 0 } : null;
+    if (!r || !sinMolestar()) return null;
+    if (r.accion === 'susto') setTimeout(() => { if (world.media?.activo && rx?.regla === r) actuarPantalla(r); }, rand(4000, 10000));   // el sustito llega de sorpresa
+    else actuarPantalla(r);
+    return r.id;
+  }
+  const pantallaFin = () => { rx = null; };
 
   async function iconos() {
     if (Date.now() - cache.t < 90000) return cache.lista;
@@ -90,13 +161,30 @@ export function crearEscritorioVivo(world) {
     return ps.length;
   }
 
+  let tPaso = 0;
   function actualizar(dt) {
-    if (!world.listo || !on('iconos')) return;
+    if (!world.listo) return;
+    tPaso += dt;
+    if (tPaso >= 5) {
+      tPaso = 0;
+      if (conc) {
+        if (!on('concentracion')) { if (world.concentrando) { world.concentrando = false; soltarTrabajo(); } }
+        else { for (const e of conc.paso(Date.now())) evento(e); if (world.concentrando && sinMolestar()) sentarATrabajar(); }
+      }
+    }
+    if (rx?.sig != null) {
+      rx.sig -= dt;
+      if (rx.sig <= 0) {
+        if (world.media?.activo && sinMolestar() && rx.n < (rx.regla.accion === 'aplaudir' ? 3 : 99)) { rx.n++; actuarPantalla(rx.regla); }
+        rx.sig = proximaVez(rx.regla);
+      }
+    }
+    if (!on('iconos')) return;
     espera -= dt;
     if (espera > 0) return;
     espera = rand(150, 300);
     visitar();
   }
 
-  return { actualizar, visitar, posar };
+  return { actualizar, visitar, posar, programa, pantalla, pantallaFin };
 }

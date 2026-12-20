@@ -1,0 +1,34 @@
+{
+  "semillas": [
+    { "a": "capi", "b": "tibu", "valor": 0.45, "nota": "mejores amigos desde el primer día" },
+    { "a": "bolita", "b": "cala", "valor": 0.2 }
+  ],
+  "piques": [
+    { "a": "serpi", "b": "zana", "motivo": "Serpi y Salchicha se pican" },
+    { "a": "flan", "b": "yemita", "motivo": "El Pomposo y Guevito discuten por el mejor lugar" }
+  ],
+  "peleita": {
+    "probabilidadPorRevision": 0.5,
+    "revisionSeg": [90, 180],
+    "duracionSeg": [40, 90],
+    "amistadMinima": 0.05,
+    "castigo": 0.02,
+    "premioReconciliar": 0.05,
+    "frasesPicarse": ["¡hmpf!", "tú empezaste 😤", "ni te hablo", "¡mía es esa esquina!"],
+    "frasesPerdon": ["perdón… 🥺", "¿amigos otra vez?", "fue sin querer, ¿sí?"],
+    "frasesContentos": ["¡amigos! 💞", "te quiero, ¿eh?", "¡abrazo!"]
+  },
+  "antojos": {
+    "esperaSeg": [240, 480],
+    "porClima": {
+      "lluvia": [{ "emoji": "🍫", "texto": "con lluvia se antoja un chocolatito caliente 🍫", "hambre": 0.25 }],
+      "nieve": [{ "emoji": "☕", "texto": "nieva… ¡un chocolate caliente! ☕", "hambre": 0.25 }],
+      "frio": [{ "emoji": "🍵", "texto": "hace frío, quiero algo calientito 🍵", "hambre": 0.2 }],
+      "calor": [{ "emoji": "🍦", "texto": "¡qué calor! ¿un heladito? 🍦", "hambre": 0.2 }],
+      "sol": [{ "emoji": "🍉", "texto": "día soleado, ¡sandía! 🍉", "hambre": 0.15 }],
+      "nublado": [{ "emoji": "🍪", "texto": "nublado… ¿una galletita? 🍪", "hambre": 0.15 }]
+    },
+    "sinClima": [{ "emoji": "🍪", "texto": "se me antoja una galletita 🍪", "hambre": 0.15 }],
+    "porHora": { "noche": { "emoji": "🥛", "texto": "un vasito de leche antes de dormir 🥛", "hambre": 0.1 } }
+  }
+}

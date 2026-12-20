@@ -12,6 +12,7 @@ import { crearRitmo } from './ritmo.js';
 import { crearIA } from './ia.js';
 import { crearVida } from './vida.js';
 import { crearAmistades } from './amistades.js';
+import { crearSocial } from './social.js';
 import { crearHabitantes } from './habitantes.js';
 import { crearEscritorioVivo } from './escritorio-vivo.js';
 
@@ -92,6 +93,7 @@ const ia = crearIA(world);
 world.ia = ia;
 const vidaMod = crearVida(world);
 const amistadesVivas = crearAmistades(world);
+const socialVivo = crearSocial(world);
 world.ganar = vidaMod.ganar; world.carino = vidaMod.carino; world.nivel = vidaMod.info;
 world.__vida = vidaMod;
 
@@ -690,7 +692,7 @@ function actualizarMundo(dt) {
   redVisual.actualizar(dt);
   if (world.listo) { extras.actualizar(dt); habitantes.actualizar(dt); escritorioVivo.actualizar(dt); }
   ritmo.actualizar(dt);
-  if (world.listo) { vidaMod.actualizar(dt); amistadesVivas.actualizar(dt); }
+  if (world.listo) { vidaMod.actualizar(dt); amistadesVivas.actualizar(dt); socialVivo.actualizar(dt); }
   updateParticles(dt);
 }
 // LoL: el resultado viene del cliente de LoL de esta compu, así que ya no hay que preguntar

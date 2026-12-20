@@ -58,7 +58,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await C(`__cuarto.ir('dormitorio')`); await espera(500);
 
   // cosas en la pared lateral
-  await C(`document.querySelector('#letrero').style.pointerEvents = 'none'; 0`);   // el letrero tapa parte de la pared en una ventana chica
+  await C(`document.querySelector('#letrero').style.pointerEvents = 'none'; document.querySelector('#cuartos').style.pointerEvents = 'none'; 0`);   // los botones de cuartos (cada zona suma uno) también tapan la pared en una ventana chica   // el letrero tapa parte de la pared en una ventana chica
   const cu = (await C(`app.cuarto.comprar('cuadro', 'dormitorio')`)).nuevo, re = (await C(`app.cuarto.comprar('repisa', 'dormitorio')`)).nuevo;
   await C(`app.cuarto.mover('${cu}', { x: -1, y: 2.9 })`); await C(`app.cuarto.mover('${re}', { x: 2.5, y: 2.4 })`); await espera(500);
   await arrastrar(await pos(-1, 2.9, -3.4), await pos(-5, 2.9, 1.7));
