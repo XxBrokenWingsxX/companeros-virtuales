@@ -151,6 +151,7 @@ function cambiosCompa(m, c, huecos) {
   const r = {};
   if (typeof c?.nombre === 'string' && c.nombre.trim()) r.nombre = c.nombre.trim().slice(0, 20);
   for (const [k, lista] of Object.entries(huecos)) if (lista.includes(c?.[k])) r[k] = c[k];
+  if (typeof c?.activo === 'boolean') { r.activo = c.activo; if (!c.activo) r.enCasa = true; }   // quedarse en casa = seguir viviendo en la casita   // 4.16.0: salir al escritorio / quedarse en casa por la puerta
   if (['ninguno', 'corona', 'capita', 'alitas', 'aureola'].includes(c?.premio)) r.premio = c.premio;
   // lo que se acaba de poner ya no cuenta como «quitado»
   const puesta = [r.accesorio, r.cuerpo, r.pies, r.premio];

@@ -1,4 +1,11 @@
 {
+  "4.16.0": {
+    "titulo": "los compas salen por la puerta",
+    "cambios": [
+      "En la casita, al tocar a un compa aparece \"🚪 Salir al escritorio\" (o \"🏠 Quedarme en casa\"): camina hasta la puerta y es él quien sale o se queda, en vez de prenderse con un interruptor.",
+      "Se puede apagar en Ajustes > Su día a día > Mi casita (\"Los compas salen y entran por la puerta de la casita\"); los interruptores de siempre en el panel siguen igual."
+    ]
+  },
   "4.15.0": {
     "titulo": "la cámara se desliza entre cuartos",
     "cambios": [
