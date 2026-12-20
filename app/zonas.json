@@ -146,10 +146,10 @@
         {
           "id": "buzon",
           "mueble": "casapajaros",
-          "z": -0.8,
-          "lado": "izq",
+          "lado": "fondo",
           "abre": "red",
-          "insignia": "sinLeer"
+          "insignia": "sinLeer",
+          "x": 1.9
         },
         {
           "id": "cajita",
