@@ -120,14 +120,16 @@
           "mueble": "puertaExterior",
           "lado": "fondo",
           "x": 0,
-          "accion": "salir"
+          "accion": "salir",
+          "rotulo": "🚪 Al escritorio"
         },
         {
           "id": "timbre",
           "mueble": "timbre",
           "lado": "fondo",
           "x": 1.1,
-          "accion": "llamar"
+          "accion": "llamar",
+          "rotulo": "🔔 Llamar a casa"
         },
         {
           "id": "closet",
@@ -135,7 +137,8 @@
           "x": -3.4,
           "z": -2.3,
           "rot": 0,
-          "abre": "mascotas"
+          "abre": "mascotas",
+          "rotulo": "👕 Clóset"
         },
         {
           "id": "espejo",
@@ -143,7 +146,8 @@
           "x": -2.2,
           "z": -2.6,
           "rot": 0,
-          "abre": "mascotas"
+          "abre": "mascotas",
+          "rotulo": "🪞 Espejo"
         },
         {
           "id": "caballete",
@@ -151,14 +155,16 @@
           "x": 3.4,
           "z": -2.2,
           "rot": 0,
-          "accion": "decorar"
+          "accion": "decorar",
+          "rotulo": "🎨 Decorar la casa"
         },
         {
           "id": "pizarron",
           "mueble": "cuadro",
           "lado": "izq",
           "z": 0.4,
-          "abre": "mascotas"
+          "abre": "mascotas",
+          "rotulo": "📋 Lista de compas"
         },
         {
           "id": "tapete",
@@ -212,6 +218,69 @@
           "mueble": "tocador",
           "x": -3.4,
           "z": -0.8,
+          "rot": 0
+        },
+        {
+          "id": "cojin0",
+          "mueble": "cojin",
+          "x": -2.4,
+          "z": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "cojin1",
+          "mueble": "cojin",
+          "x": -1.2,
+          "z": 1.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin2",
+          "mueble": "cojin",
+          "x": 0,
+          "z": 0.9,
+          "rot": 0
+        },
+        {
+          "id": "cojin3",
+          "mueble": "cojin",
+          "x": 1.2,
+          "z": 1.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin4",
+          "mueble": "cojin",
+          "x": 2.4,
+          "z": 0.6,
+          "rot": 0
+        },
+        {
+          "id": "cojin5",
+          "mueble": "cojin",
+          "x": -1.8,
+          "z": 2.3,
+          "rot": 0
+        },
+        {
+          "id": "cojin6",
+          "mueble": "cojin",
+          "x": -0.6,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin7",
+          "mueble": "cojin",
+          "x": 0.6,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "cojin8",
+          "mueble": "cojin",
+          "x": 1.8,
+          "z": 2.3,
           "rot": 0
         }
       ],

@@ -413,11 +413,9 @@ const salaMover = (destino) => (_obj, id) => {
   const filas = SALA.filas(A().mascotas), lugar = destino === 'escritorio' ? 'casa' : 'escritorio';
   if (id === undefined) return { elegir: filas.filter((f) => f.lugar === lugar).map(({ id: i, nombre }) => ({ id: i, nombre })) };
   const m = A().mascotas.find((x) => x.id === String(id)); if (!m) return { error: 'No encontré a ese compa.' };
-  const r = SALA.pasos(ZONAS_DATOS.zonas.salaCompas, m, destino, { encendida: salaDatos().encendida });
-  if (r.error) return { error: r.error };
-  for (const p of r.pasos) if (p.hacer === 'cambio') Object.assign(m, p.cambios, p.cambios.activo === false ? { enCasa: true } : {});
-  ajustes.guardar(); avisarAjustes();
-  return { ok: true, pasos: r.pasos, compa: m.id };
+  const despues = destino === 'casa' ? A().mascotas.map((x) => (x.id === m.id ? { ...x, activo: false, enCasa: true } : x)) : A().mascotas;
+  const r = SALA.pasos(ZONAS_DATOS.zonas.salaCompas, m, destino, { encendida: salaDatos().encendida, cojin: SALA.reparto(ZONAS_DATOS.zonas.salaCompas, despues)[m.id] });
+  return r.error ? { error: r.error } : { pasos: r.pasos, compa: m.id };   // el cambio de lugar lo aplica la casita cuando el compa cruza (cuarto:compa)
 };
 DATOS_ZONA.salaCompas = salaDatos;
 ACCIONES_ZONA.salaCompas = { salir: salaMover('escritorio'), llamar: salaMover('casa'), decorar: () => ({ ok: true, decorar: true }) };
