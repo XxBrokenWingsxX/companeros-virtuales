@@ -731,6 +731,15 @@ app.on.estadisticas(pintarSemana);
 
 // ---------- álbum ----------
 // 4.10: "tu año con los compas" (ajuste fechas.albumAnual); se arma con anual.json
+// 4.23: "un día como hoy" (la cajita de la Sala de recuerdos); sin recuerdos o con la sala apagada no se ve
+async function pintarHoy() {
+  const cont = $('#album-hoy'), r = await app.recuerdos.hoy();
+  if (!r?.length) { cont.hidden = true; return; }
+  cont.hidden = false;
+  cont.replaceChildren(h('h3', {}, '🎁 Un día como hoy'), ...r.map((x) => h('div', { class: 'fila' },
+    x.url ? h('img', { src: x.url, alt: '', style: 'height:48px;border-radius:8px' }) : null,
+    h('b', {}, x.hace), h('span', { class: 'relleno' }, x.texto || x.titulo))));
+}
 async function pintarAnual() {
   const cont = $('#album-anual'), r = await app.anual.album();
   if (!r || r.apagado) { cont.hidden = true; return; }
@@ -748,6 +757,7 @@ async function pintarAnual() {
 }
 async function pintarAlbum(lista) {
   pintarAnual().catch(() => {});
+  pintarHoy().catch(() => {});
   lista ||= await app.album.lista();
   const cont = $('#fotos');
   if (!lista.length) { cont.replaceChildren(h('div', { class: 'vacio' }, 'Todavía no hay fotos. ¡Tómales una! 📸')); return; }

@@ -1,4 +1,32 @@
 {
+  "4.23.0": {
+    "titulo": "Sala de compañeros",
+    "cambios": [
+      "Nuevo cuarto en tu casita: la Sala de compañeros. Ya viene decorada y no se compra: con su puerta de afuera, un timbre, el clóset, el espejo, un caballete para decorar la casa, un pizarrón con la lista de tus compas y un cojín para cada uno.",
+      "Tus compas salen y entran a mano: tocas la puerta, eliges a quién, y camina hasta ahí, la abre, se despide y cruza; recién ahí aparece en tu escritorio. Con el timbre vuelve, entra por la puerta y se sienta en su cojín.",
+      "El botón de \"Salir al escritorio\" del menú del compa ya no hace falta mientras la sala esté prendida.",
+      "Se apaga en Ajustes (Sala de compañeros). Apagada, todo vuelve a como estaba antes."
+    ]
+  },
+  "4.22.0": {
+    "titulo": "Sala de recuerdos",
+    "cambios": [
+      "Nuevo cuarto en tu casita: la Sala de recuerdos. Ya viene decorada y no se compra: un estante con el álbum, un escritorio con el diario, un tablero de recordatorios, el buzón y una cajita de \"Un día como hoy\".",
+      "Cada cosa del cuarto abre lo suyo. El buzón muestra en su rótulo cuántos mensajes llevas sin leer, así no se te pasa ninguna.",
+      "La cajita brilla cuando hay un recuerdo de hace una semana, un mes o un año (fotos, diario y tu día de ese entonces). Al tocarla se abre el Álbum con \"Un día como hoy\" arriba. Todo se queda en tu compu.",
+      "Se apaga en Ajustes (Sala de recuerdos). Apagada, la cajita no brilla ni muestra nada, pero el buzón sigue contando."
+    ]
+  },
+  "4.21.0": {
+    "titulo": "Cuarto de la compu",
+    "cambios": [
+      "Nuevo cuarto de la compu en tu casita: ya viene decorado, con una compu grande, el cargador con su pila y un termómetro. No se compra ni se mueve.",
+      "Si la compu anda mal (memoria llenita, pila baja, mucho calor, disco casi lleno), se prende una insignia y un brillo en los objetos, y un compa camina hasta la compu.",
+      "Si hay algo que arreglar, el compa te pregunta primero. Si le dices que sí, se mete a la pantalla, libera la memoria y sale. Nunca borra nada sin tu permiso.",
+      "Los objetos del cuarto abren \"Mi compu\", la lista de siempre, por si prefieres botones.",
+      "Se apaga en Ajustes: \"Cuarto de la compu\"."
+    ]
+  },
   "4.20.0": {
     "titulo": "la Tienda, un cuarto ya puesto",
     "cambios": [
