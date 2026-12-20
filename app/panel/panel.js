@@ -861,3 +861,12 @@ app.on.modelos((l) => ponerModelos(l));
 app.on.estado((e) => { estado = e; pintarRapidas(); });
 app.on.aviso((t) => aviso(t));
 app.on.irA((t) => irA(t));
+
+// 4.18 (mundo único): este panel es una vista en lista encima de la casita; se cierra para volver al cuarto
+if (new URLSearchParams(location.search).get('mundo') === '1') {
+  document.documentElement.dataset.mundo = '1';
+  const b = Object.assign(document.createElement('button'), { id: 'volver-casita', textContent: '🏠 Volver a la casita', title: 'Cerrar esta lista y volver al cuarto' });
+  b.addEventListener('click', () => window.close());
+  document.body.prepend(b);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) window.close(); });
+}

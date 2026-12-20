@@ -49,6 +49,16 @@
       "precio": 180,
       "papel": "agua",
       "piso": "piedra"
+    },
+    "gestion": {
+      "plano": { "col": 2, "fila": 0 },
+      "nombre": "Sala de gestión",
+      "emoji": "🗂️",
+      "precio": 0,
+      "papel": "crema",
+      "piso": "madera",
+      "fijo": true,
+      "zona": "gestion"
     }
   },
   "estilos": {

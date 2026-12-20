@@ -86,3 +86,8 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #visitas { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 #visitas:empty { display: none; }
 #visitas h2 { margin: 4px 0 0; }
+
+/* 4.18: atajos de la vista en lista, siempre a la mano en el mundo único */
+#atajos { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+#atajos button { width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--borde); background: var(--boton, #fff); font-size: 20px; cursor: pointer; }
+#atajos button:hover { transform: scale(1.08); }
