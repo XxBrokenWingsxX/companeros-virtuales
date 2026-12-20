@@ -192,9 +192,52 @@ module.exports = async (ctx) => {
   L.log(`\nProbar: cv pruebas --solo juego-${id}   ·   verlo: cv lab iniciar && cv lab js "__mascotas.puzles.${id}()" && cv lab foto ${id}`);
 };
 
+// cv nuevo zona <id> --nombre "Tienda" [--emoji 🛒] --col 3 --fila 0 [--papel crema] [--piso madera] [--vista compu]
+// Zona = cuarto fijo, gratis y ya decorado (regla de David 20/12). Deja: el cuarto en el catálogo, la zona en zonas.json
+// con un objeto de ejemplo que abre una vista, la lógica pura en src/zona-<id>.js y su prueba. Después: acomoda los objetos.
+const zona = async (id, o) => {
+  idValido(id);
+  const cat = JSON.parse(get('cuarto/catalogo.json')), zs = JSON.parse(get('zonas.json'));
+  if (cat.cuartos[id] || zs.zonas[id]) L.falla('Ya existe el cuarto o la zona ' + id);
+  const col = Number(o.col), fila = Number(o.fila);
+  if (!Number.isInteger(col) || !Number.isInteger(fila)) L.falla('Falta --col y --fila (lugar en el plano de la casa)');
+  const ocupado = Object.entries(cat.cuartos).find(([, c]) => c.plano?.col === col && c.plano?.fila === fila);
+  if (ocupado) L.falla(`El lugar ${col},${fila} del plano ya es de ${ocupado[0]}`);
+  const vista = o.vista || Object.keys(zs.vistas)[0];
+  if (!zs.vistas[vista]) L.falla('No existe la vista ' + vista + '. Hay: ' + Object.keys(zs.vistas).join(', '));
+  cat.cuartos[id] = { plano: { col, fila }, nombre: o.nombre || id, emoji: o.emoji || '🚪', precio: 0, papel: o.papel || 'crema', piso: o.piso || 'madera', fijo: true, zona: id };
+  // se inserta como texto después del último cuarto, para no reformatear el catálogo (otros hilos lo editan a la vez)
+  const ultimo = Object.keys(cat.cuartos).slice(-2)[0], tc = get('cuarto/catalogo.json'), ic = tc.indexOf(`    "${ultimo}": {`), jc = tc.indexOf('\n    }', ic) + 6;
+  if (ic < 0) L.falla('No encontré el último cuarto en el catálogo');
+  set('cuarto/catalogo.json', tc.slice(0, jc) + ',\n    ' + JSON.stringify(id) + ': ' + JSON.stringify(cat.cuartos[id], null, 2).replace(/\n/g, '\n    ') + tc.slice(jc));
+  zs.zonas[id] = { cuarto: id, nombre: o.nombre || id, objetos: [{ id: 'principal', mueble: 'mesita', x: 0, z: -1, rot: 0, abre: vista }] };
+  set('zonas.json', JSON.stringify(zs, null, 2) + '\n');
+  const src = `src/zona-${id}.js`, prueba = `pruebas/zona-${id}-test.js`;
+  if (fs.existsSync(ruta(src))) L.falla('Ya existe ' + src);
+  set(src, `// Zona ${o.nombre || id} (cv nuevo zona). Lógica PURA: sin Electron ni pantalla (Norma 3). Los datos vienen de zonas.json y de main por IPC.
+// Cuarto fijo "${id}" del catálogo; sus objetos están en zonas.json → zonas.${id}.objetos.
+function estado(datos = {}) {
+  return { lista: [], ...datos };   // TODO: lo que la zona muestra o lo que hacen los compas aquí
+}
+module.exports = { estado };
+`);
+  set(prueba, `const Z = require('../src/zonas'), zona = require('../src/zona-${id}');
+const datos = require('../zonas.json'), cat = require('../cuarto/catalogo.json');
+let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(c ? '✔' : '✘', n, x); };
+ok('${id}: cumple el contrato de zonas', !Z.validar(datos, cat).length, Z.validar(datos, cat).join(' | '));
+ok('${id}: es un cuarto fijo y gratis', cat.cuartos['${id}']?.fijo === true && cat.cuartos['${id}'].precio === 0);
+ok('${id}: trae objetos ya puestos', (Z.paraCasita(datos)['${id}'] || []).length > 0);
+ok('${id}: la lógica arranca', !!zona.estado());
+process.exitCode = mal ? 1 : 0;
+`);
+  guardar();
+  await require('./chequeo')({});
+  L.log(`\nSigue: acomoda los objetos en zonas.json → zonas.${id} (mueble del catálogo, x/z/rot o lado de pared, abre = vista), y prueba: cv pruebas --solo zona-${id}`);
+};
+
 module.exports = async (o) => {
   const [que, id, ...resto] = o._;
-  const f = { accesorio, ajuste, mueble, juego }[que];
-  if (!f) L.falla('Uso: cv nuevo accesorio|ajuste|mueble|juego <id> [opciones]  (ver el encabezado de herramientas/comandos/nuevo.js)');
+  const f = { accesorio, ajuste, mueble, juego, zona }[que];
+  if (!f) L.falla('Uso: cv nuevo accesorio|ajuste|mueble|juego|zona <id> [opciones]  (ver el encabezado de herramientas/comandos/nuevo.js)');
   await f(id, o);
 };

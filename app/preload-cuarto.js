@@ -32,4 +32,5 @@ contextBridge.exposeInMainWorld('app', {
   },
   loadModel: (cual) => ipcRenderer.invoke('load-model', cual),
   accion: (tipo, valor) => ipcRenderer.send('accion', { tipo, valor }),
+  zona: (zona, accion, ...args) => ipcRenderer.invoke('zona:accion', zona, accion, ...args),   // 4.18: acciones de cada zona (main: ACCIONES_ZONA)
 });

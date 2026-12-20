@@ -19,6 +19,7 @@ const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
 const { crearBuzon } = require('./src/buzon');
+const ZONAS = require('./src/zonas'), ZONAS_DATOS = require('./zonas.json'), ZONAS_CASITA = ZONAS.paraCasita(ZONAS_DATOS);   // 4.18: un solo mundo
 const TEMAS = require('./src/temas'), TEMAS_DATOS = require('./temas.json'), ESTACIONES_CAT = require('./cuarto/catalogo.json').estaciones;
 const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos, formaDeTitulo } = require('./src/avisos');
@@ -59,6 +60,7 @@ A().gaming = { activo: true, energia: true, prioridad: true, onedrive: true, sin
 // 3.4.0: lo que había elegido antes (batería, CPU, estirarse) pasa a las opciones nuevas, una sola vez
 if (habitat.migrar(A())) ajustes.guardar();
 // mascotas nuevas que salieron después de instalar (como Serpi): aparecen apagaditas en la lista
+A().interfaz ||= {}; if (!ZONAS.MODOS.includes(A().interfaz.mundo)) { A().interfaz.mundo = ZONAS.modo(A().interfaz, A().primeraVez); ajustes.guardar(); }   // 4.18: quien ya la usaba sigue en clásico
 for (const k of ['serpi', 'mailo']) if (!A().mascotas.some((m) => m.kind === k)) { A().mascotas.push(nuevaMascota(k, { activo: false })); ajustes.guardar(); }
 
 // Estrategia para esconder/mostrar la ventana de los compas (archivo opcional estrategia-ventana.txt en la carpeta de datos):
@@ -385,7 +387,8 @@ function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
     ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida'].map((k) => [k, (A().casa || {})[k] !== false])), volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
-    tema: temaActual(), buzonNuevos: buzon.noLeidos().length,
+    tema: temaActual(), buzonNuevos: buzon.noLeidos().length, mundo: mundoUnico() ? 'unico' : 'clasico',
+    zonas: { objetos: ZONAS_CASITA, atajos: ZONAS.atajos(ZONAS_DATOS), datos: datosDeZonas() },
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
@@ -396,8 +399,16 @@ let ultimoTema = null;
 function avisarTema(forzar) { const t = temaActual(); if (!forzar && t.id === ultimoTema) return; ultimoTema = t.id; aPanel('tema', t); avisarCuarto(); }
 function avisarCuarto() { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto()); }
 function cambioCuarto(extra) { vida.guardar(); send('vida', vida.datos); setTimeout(avisarCuarto, 0); return datosCuarto(extra); }
-function abrirCuarto() {
-  if (cuartoWin && !cuartoWin.isDestroyed()) { if (cuartoWin.isMinimized()) cuartoWin.restore(); cuartoWin.show(); cuartoWin.focus(); return; }
+// ---------- un solo mundo (4.18, ajuste interfaz.mundo: unico | clasico; ver src/zonas.js y zonas.json) ----------
+const mundoUnico = () => ZONAS.modo(A().interfaz, A().primeraVez) === 'unico';
+// cada zona puede mandarle datos a la casita (llegan por el canal 'cuarto' en datos.zonas.datos[zona]) y recibir acciones
+// por el canal 'zona:accion'. Los hilos de cada zona registran aquí sus funciones (la lógica vive en src/zona-*.js).
+const DATOS_ZONA = {};      // zona → () => datos
+const ACCIONES_ZONA = {};   // zona → { accion: (...args) => resultado }
+function datosDeZonas() { const r = {}; for (const [z, f] of Object.entries(DATOS_ZONA)) { try { r[z] = f(); } catch (e) { log('zona ' + z + ': ' + e.message); } } return r; }
+{ const e = ZONAS.validar(ZONAS_DATOS, require('./cuarto/catalogo.json')); if (e.length) log('zonas.json: ' + e.join(' | ')); }
+function abrirCuarto(irA) {
+  if (cuartoWin && !cuartoWin.isDestroyed()) { if (cuartoWin.isMinimized()) cuartoWin.restore(); cuartoWin.show(); cuartoWin.focus(); if (irA) cuartoWin.webContents.send('cuarto', datosCuarto({ irA })); return; }
   cuartoWin = new BrowserWindow({
     width: 1100, height: 700, minWidth: 760, minHeight: 480,
     title: 'Mi casita', icon: path.join(__dirname, 'icon.png'),
@@ -405,30 +416,38 @@ function abrirCuarto() {
     webPreferences: { preload: path.join(__dirname, 'preload-cuarto.js'), contextIsolation: true, nodeIntegration: false },
   });
   cuartoWin.removeMenu();
-  cuartoWin.loadFile(path.join(__dirname, 'cuarto', 'cuarto.html'), { query: { t: tostadoraQuery() } });
+  cuartoWin.loadFile(path.join(__dirname, 'cuarto', 'cuarto.html'), { query: { t: tostadoraQuery(), ...(irA ? { ir: irA } : {}) } });
   cuartoWin.once('ready-to-show', () => cuartoWin.show());
   // al minimizar o cerrar la casita se vuelve a abrir "Mis compañeros" solo
-  cuartoWin.on('minimize', () => panelAlSalir());
-  cuartoWin.on('closed', () => { cuartoWin = null; panelAlSalir(); });
+  cuartoWin.on('minimize', () => { if (!mundoUnico()) panelAlSalir(); });
+  cuartoWin.on('closed', () => { cuartoWin = null; if (!mundoUnico()) panelAlSalir(); });   // en el mundo único la casita ES la app: cerrarla no abre otra ventana
+  for (const ev of ['move', 'resize', 'maximize', 'unmaximize', 'restore']) cuartoWin.on(ev, acomodarVista);
   if (DEBUG) cuartoWin.webContents.openDevTools({ mode: 'detach' });
 }
 
 // ---------- ventana "Mis compañeros" ----------
+// en el mundo único, "Mis compañeros" es la Sala de gestión, y cada pantalla del panel se abre como vista en lista encima de la casita
+function acomodarVista() { if (panel && !panel.isDestroyed() && panel.getParentWindow() && cuartoWin && !cuartoWin.isDestroyed()) panel.setBounds(ZONAS.marcoVista(cuartoWin.getContentBounds())); }
 function abrirPanel(pestana) {
+  if (mundoUnico() && !pestana) { abrirCuarto('gestion'); return; }
+  if (panel && !panel.isDestroyed() && !!panel.getParentWindow() !== mundoUnico()) panel.close();   // cambió el modo: se rehace
+  if (mundoUnico() && !(cuartoWin && !cuartoWin.isDestroyed())) { abrirCuarto('gestion'); cuartoWin.once('ready-to-show', () => abrirPanel(pestana)); return; }
   if (panel && !panel.isDestroyed()) {
     if (panel.isMinimized()) panel.restore();
     panel.show(); panel.focus();
     if (pestana) aPanel('ir-a', pestana);
     return;
   }
+  const enMundo = mundoUnico();
   panel = new BrowserWindow({
     width: 1040, height: 780, minWidth: 760, minHeight: 560,
     title: 'Mis compañeros', icon: path.join(__dirname, 'icon.png'),
     backgroundColor: '#FFF8F1', autoHideMenuBar: true, show: false,
+    ...(enMundo ? { parent: cuartoWin, frame: false, movable: false, minimizable: false, skipTaskbar: true, ...ZONAS.marcoVista(cuartoWin.getContentBounds()), minWidth: 0, minHeight: 0 } : {}),
     webPreferences: { preload: path.join(__dirname, 'preload-panel.js'), contextIsolation: true, nodeIntegration: false },
   });
   panel.removeMenu();
-  panel.loadFile(path.join(__dirname, 'panel', 'panel.html'), pestana ? { hash: pestana } : undefined);
+  panel.loadFile(path.join(__dirname, 'panel', 'panel.html'), { ...(pestana ? { hash: pestana } : {}), ...(enMundo ? { query: { mundo: '1' } } : {}) });
   panel.once('ready-to-show', () => panel.show());
   // las mascotas no deben robarle los clics a esta ventana: le decimos al escritorio dónde está
   for (const ev of ['show', 'hide', 'move', 'resize', 'minimize', 'restore', 'maximize', 'unmaximize']) panel.on(ev, avisarRectPanel);
@@ -441,6 +460,7 @@ function abrirPanel(pestana) {
 let panelPendiente = null;
 function panelAlSalir(pestana) {
   if (cerrandoApp) return;
+  if (mundoUnico() && !pestana && !panelPendiente) return;   // en el mundo único no se abre solo: la casita es la app
   const quien = panelPendiente; panelPendiente = null;
   if (enJuego || pantallaCompleta) return;   // no le tapamos la partida a nadie
   if (panel && !panel.isDestroyed() && panel.isVisible() && !panel.isMinimized()) return;
@@ -1047,6 +1067,7 @@ function registrarIPC() {
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
     if (ruta.startsWith('red.nombreEquipo') && red) { /* se anuncia con el nombre nuevo al reiniciar */ }
     if (ruta === 'interfaz.tema' || ruta === 'sistema.tostadora') avisarTema(true);
+    if (ruta === 'interfaz.mundo') { if (panel && !panel.isDestroyed()) setTimeout(() => panel && !panel.isDestroyed() && panel.close(), 300); avisarCuarto(); }
     avisarAjustes();
     return A();
   });
@@ -1146,6 +1167,7 @@ function registrarIPC() {
   // cuartito
   const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
   ipcMain.handle('cuarto:inicio', () => datosCuarto());
+  ipcMain.handle('zona:accion', (_e, zona, accion, ...args) => { const f = ACCIONES_ZONA[String(zona)]?.[String(accion)]; if (!f) return { error: 'Esa zona no sabe hacer eso.' }; try { return f(...args); } catch (e) { return { error: e.message }; } });
   const conCasa = (fn) => (_e, ...a) => { const r = fn(...a); return cambioCuarto(r?.error ? { error: r.error } : r && typeof r === 'object' ? { ...r } : {}); };
   ipcMain.handle('cuarto:comprar', conCasa((tipo, cuarto) => casa.comprar(String(tipo), String(cuarto))));
   ipcMain.handle('cuarto:mover', conCasa((id, cambios) => { const r = casa.mover(String(id), cambios && typeof cambios === 'object' ? cambios : {}); if (cambios && cambios.contar) casa.evento('decorar'); return r; }));
