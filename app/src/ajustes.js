@@ -47,7 +47,7 @@ function ajustesIniciales() {
     diario: { firma: '' },
     rutinas: { activo: true, desayuno: '08:00', siesta: '15:00', piyama: '22:00', porHora: true },
     juguetes: { pelota: true, camita: true, comedero: true, pos: {} },
-    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true, galletasAuto: true, herramientas: true, estaciones: true, recetas: true, logros: true, sinEncimar: true, camaraDeslizante: true, salidaPorPuerta: true, tiendaAtendida: true },
+    casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true, galletasAuto: true, herramientas: true, estaciones: true, recetas: true, logros: true, sinEncimar: true, camaraDeslizante: true, salidaPorPuerta: true, tiendaAtendida: true, salaRecuerdos: true },
     escritorio: { guardian: true, iconos: true, posar: true, posarTecla: true },
     sprites: { parpadeo: true, brazos: true },
     interfaz: { tema: 'auto', mundo: '' },   // mundo (4.18): unico | clasico; '' = sin elegir, main decide una vez (src/zonas.js modo)   // 4.14: colores por temporada (auto | otono | invierno | ahora); ver src/temas.js

@@ -40,6 +40,11 @@
       "nombre": "Ajustes",
       "emoji": "⚙️",
       "pestana": "ajustes"
+    },
+    "recuerdos": {
+      "nombre": "Un día como hoy",
+      "emoji": "🎁",
+      "pestana": "album"
     }
   },
   "zonas": {
@@ -108,6 +113,52 @@
           "z": 0.6,
           "rot": -0.6,
           "abre": "ajustes"
+        }
+      ]
+    },
+    "recuerdos": {
+      "cuarto": "recuerdos",
+      "nombre": "Sala de recuerdos",
+      "objetos": [
+        {
+          "id": "album",
+          "mueble": "librero",
+          "x": -2.4,
+          "z": -3.05,
+          "rot": 0,
+          "abre": "album"
+        },
+        {
+          "id": "diario",
+          "mueble": "escritorio",
+          "x": 2.6,
+          "z": -2.6,
+          "rot": 0,
+          "abre": "diario"
+        },
+        {
+          "id": "recordatorios",
+          "mueble": "cuadro",
+          "x": 0.4,
+          "lado": "fondo",
+          "abre": "recordatorios"
+        },
+        {
+          "id": "buzon",
+          "mueble": "casapajaros",
+          "z": -0.8,
+          "lado": "izq",
+          "abre": "red",
+          "insignia": "sinLeer"
+        },
+        {
+          "id": "cajita",
+          "mueble": "mesita",
+          "x": 0.4,
+          "z": 0.8,
+          "rot": 0,
+          "abre": "recuerdos",
+          "brillo": "hayRecuerdo"
         }
       ]
     }
