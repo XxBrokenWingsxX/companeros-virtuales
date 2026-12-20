@@ -1,0 +1,15 @@
+{
+  "_": "Compa mensajero (S11, 4.24): lleva a pie las cartas que llegaron de otra compu hasta el buzón de la casita. Lógica en src/mensajero.js; el 3D solo camina los pasos (cuarto/mensajero.js).",
+  "tipos": ["mensaje", "cartita", "archivo"],
+  "maxPorViaje": 3,
+  "destinos": [
+    { "zona": "recuerdos", "objeto": "buzon" },
+    { "zona": "gestion", "objeto": "buzon" }
+  ],
+  "textos": {
+    "sale": "¡Tengo carta para el buzón! ✉️",
+    "saleVarias": "¡Traigo {n} cartas para el buzón! ✉️",
+    "deja": "📮 ¡Entregado!",
+    "aviso": "📮 {nombre} dejó {n} {cartas} en el buzón"
+  }
+}

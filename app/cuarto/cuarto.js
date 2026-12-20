@@ -15,6 +15,7 @@ import { direccion } from '../src/plano.mjs';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
+import { crearMensajero } from './mensajero.js';
 import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
 
 const app = window.app;
@@ -123,7 +124,7 @@ window.__cuarto = {
   get tienda() { return tienda; },
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
-  get estado() { return estado; }, correrSala: (r) => sala().correr(r), get actual() { return actual; }, get asomado() { return asomado; }, get fotosVecinos() { return [...fotos.keys()]; }, refrescarAsomo: () => refrescarAsomo(), rutaA: (de, a) => rutaA(de, a)?.map((p) => ({ cambia: p.cambia, x: p.pos.x, z: p.pos.z })), ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
+  get estado() { return estado; }, correrSala: (r) => sala().correr(r), mensajero: () => mensajero(), get actual() { return actual; }, get asomado() { return asomado; }, get fotosVecinos() { return [...fotos.keys()]; }, refrescarAsomo: () => refrescarAsomo(), rutaA: (de, a) => rutaA(de, a)?.map((p) => ({ cambia: p.cambia, x: p.pos.x, z: p.pos.z })), ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; }, get zonaG() { return zonaG; }, abrirVista: (id) => { const o = ((estado.zonas?.objetos || {})[actual] || []).find((x) => x.id === id); if (o) abrirVista(o); return !!o; },
@@ -1431,6 +1432,8 @@ function aplicarTema(t) {
   for (const k of temaPuesto) r.style.setProperty(k, t.cuarto[k]);
   r.dataset.tema = t.id;
 }
+let _mensajero = null;   // S11 compa mensajero (cuarto/mensajero.js)
+const mensajero = () => (_mensajero ||= crearMensajero({ app, mascotas, zonaG: () => zonaG, dejar, rutaA, avisar }));
 function actualizar(d) {
   if (!d || !d.piezas) return;
   if (visita) { propio = d; $('#galletas').textContent = d.galletas; return; }      // de visita no se repinta nada de la casa propia
@@ -1441,7 +1444,7 @@ function actualizar(d) {
   if (!estado.cuartos[actual]?.abierto) actual = 'dormitorio';
   pintarAtajos();
   $('#galletas').textContent = estado.galletas;
-  pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); }); pedirCuadro();
+  pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); if (d.mundo === 'unico') mensajero().revisar(); }); pedirCuadro();
 }
 ZonaCompu.vincular({ app, mascotas, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, boton, pedirCuadro, zonaGrupo: () => zonaG, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 app.cuarto.alCambiar(actualizar);
