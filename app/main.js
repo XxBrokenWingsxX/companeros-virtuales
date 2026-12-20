@@ -23,6 +23,7 @@ const { crearBuzon } = require('./src/buzon');
 const MENSAJERO = require('./src/mensajero'), MENSAJERO_DATOS = require('./mensajero.json');   // S11: compa mensajero
 const FECHAS = require('./src/fechas'), FECHAS_PUBLICAS = require('./fechas-especiales.json');   // S11: fechas especiales
 const ZONAS = require('./src/zonas'), ZONAS_DATOS = require('./zonas.json'), ZONAS_CASITA = ZONAS.paraCasita(ZONAS_DATOS);   // 4.18: un solo mundo
+const ADORNOS_DATOS = require('./adornos.json'), { enTemporada: enTemporadaCasa } = require('./src/casa');
 const TEMAS = require('./src/temas'), TEMAS_DATOS = require('./temas.json'), ESTACIONES_CAT = require('./cuarto/catalogo.json').estaciones;
 const { vigia, pedirNativo } = require('./src/powershell');
 const { crearAvisos, formaDeTitulo } = require('./src/avisos');
@@ -396,7 +397,7 @@ function datosCuarto(extra = {}) {
   };
 }
 // 4.14: tema de color vigente (por fecha o el elegido); cada ventana toma su grupo de variables
-const temaActual = () => ({ ...TEMAS.vista(TEMAS_DATOS, TEMAS.resolver((A().interfaz || {}).tema, new Date(), ESTACIONES_CAT, TEMAS_DATOS)), quieto: !!(A().sistema || {}).tostadora });
+const temaActual = () => ({ ...TEMAS.vista(TEMAS_DATOS, TEMAS.resolver((A().interfaz || {}).tema, new Date(), ESTACIONES_CAT, TEMAS_DATOS)), quieto: !!(A().sistema || {}).tostadora, adornos: (A().interfaz || {}).adornos !== false, adornosDatos: ADORNOS_DATOS, festivos: Object.keys(ADORNOS_DATOS.festivos).filter((f) => enTemporadaCasa(f, new Date())) });
 let ultimoTema = null;
 function avisarTema(forzar) { const t = temaActual(); if (!forzar && t.id === ultimoTema) return; ultimoTema = t.id; aPanel('tema', t); avisarCuarto(); }
 function avisarCuarto() { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto()); }
@@ -1118,7 +1119,7 @@ function registrarIPC() {
     if (ruta === 'mascotas' || ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
     if (ruta.startsWith('red.nombreEquipo') && red) { /* se anuncia con el nombre nuevo al reiniciar */ }
-    if (ruta === 'interfaz.tema' || ruta === 'sistema.tostadora') avisarTema(true);
+    if (ruta === 'interfaz.tema' || ruta === 'interfaz.adornos' || ruta === 'sistema.tostadora') avisarTema(true);
     if (ruta === 'interfaz.mundo') { if (panel && !panel.isDestroyed()) setTimeout(() => panel && !panel.isDestroyed() && panel.close(), 300); avisarCuarto(); }
     avisarAjustes();
     return A();
