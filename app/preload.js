@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('desk', {
   onCommand: (cb) => ipcRenderer.on('command', (_e, cmd, arg) => cb(cmd, arg)),
   inicio: () => ipcRenderer.invoke('inicio'),
   escondites: () => ipcRenderer.invoke('juego:escondites'),
+  fechaHoy: () => ipcRenderer.invoke('fechas:hoy'),   // S11: qué fecha especial toca hoy (src/fechas.js)
   eco: (tipo, dato) => ipcRenderer.invoke('eco:evento', tipo, dato),
   guardarVida: (v) => ipcRenderer.send('vida', v),
   migrar: (lista) => ipcRenderer.send('migrar', lista),

@@ -1,0 +1,17 @@
+const Z = require('../src/zonas'), zona = require('../src/zona-recuerdos');
+const datos = require('../zonas.json'), cat = require('../cuarto/catalogo.json');
+let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(c ? '✔' : '✘', n, x); };
+ok('recuerdos: cumple el contrato de zonas', !Z.validar(datos, cat).length, Z.validar(datos, cat).join(' | '));
+ok('recuerdos: es un cuarto fijo y gratis', cat.cuartos['recuerdos']?.fijo === true && cat.cuartos['recuerdos'].precio === 0);
+const objs = Z.paraCasita(datos)['recuerdos'] || [];
+ok('recuerdos: trae sus 5 objetos ya puestos', objs.length === 5 && ['album', 'diario', 'recordatorios', 'red', 'recuerdos'].every((v) => objs.some((o) => o.vista === v)));
+const dato = (campo) => datos.zonas.recuerdos.objetos.find((o) => o[campo]);
+ok('recuerdos: el buzón muestra sin leer y la cajita brilla', dato('insignia').insignia === 'sinLeer' && dato('brillo').brillo === 'hayRecuerdo');
+const hoy = new Date(2026, 11, 20, 10);
+const f = { fotos: [{ nombre: 'foto-2025-12-20T18-00-00-000Z.png', url: 'x' }], buzon: [{ leido: false }, { leido: true }, { leido: false }] };
+const e = zona.estado(f, hoy);
+ok('recuerdos: cuenta lo sin leer y avisa si hay recuerdo', e.sinLeer === 2 && e.hayRecuerdo && e.recuerdos.length === 1);
+ok('recuerdos: sin nada no brilla', !zona.estado({}, hoy).hayRecuerdo && zona.estado().sinLeer === 0);
+const a = zona.estado(f, hoy, false);
+ok('recuerdos: apagada no brilla ni lista, pero el buzón sigue contando', a.sinLeer === 2 && !a.hayRecuerdo && a.recuerdos.length === 0);
+process.exitCode = mal ? 1 : 0;
