@@ -43,7 +43,7 @@ const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro', 'aplique
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
 let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
 let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
-try { actual = sessionStorage.getItem('casa-cuarto') || actual; } catch {}
+try { actual = new URLSearchParams(location.search).get('ir') || sessionStorage.getItem('casa-cuarto') || actual; } catch {}
 const muebles = new Map();      // id -> Group (solo los del cuarto que se ve)
 const mascotas = new Map();     // id -> { g, base, fase, cuarto, ruta, espera, ... }
 let seleccion = null, arrastre = null, closetAbierto = null;
@@ -120,7 +120,7 @@ window.__cuarto = {
   get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
-  get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
+  get seleccion() { return seleccion; }, get cuarto() { return cuarto; }, get zonaG() { return zonaG; }, abrirVista: (id) => { const o = ((estado.zonas?.objetos || {})[actual] || []).find((x) => x.id === id); if (o) abrirVista(o); return !!o; },
   menuCompa: (id) => abrirMenuCompa(id), abrirCloset: (pet, mueble) => abrirCloset(pet, mueble), get closetAbierto() { return closetAbierto; },
   get luces() { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; },
   get lucesEncendidas() { let n = 0; scene.traverse((o) => { if (o.isPointLight && o.visible) n++; }); return n; },
@@ -504,7 +504,7 @@ function lugaresDe(id, tipos = null) {
 const pisoLibre = (i) => new THREE.Vector3(-3.5 + (i % 6) * 1.4, 0, 1.6 + Math.floor(i / 6) * 1.2);
 const FUNCIONES = { dormitorio: ['cama', 'camagrande', 'nido', 'closet', 'buro', 'cajonera', 'perchero'], sala: ['sillon', 'tele', 'mesacentro', 'librero'], cocina: ['refri', 'horno', 'mesa', 'estufa'], juegos: ['arcade', 'pantalla', 'consola', 'puf', 'escritorio'], jardin: ['parcela', 'estanque', 'columpio', 'banca', 'fuente', 'flores', 'mesaterraza', 'asador'], spa: ['tina', 'sauna', 'ducha', 'banquito'] };
 function destinoEn(id) {   // devuelve un paso: { pos, uso? }
-  const fs = estado.piezas.filter((m) => m.cuarto === id && (FUNCIONES[id].includes(m.tipo) || (usanMuebles() && USOS[m.tipo])) && !PIEZAS[m.tipo].pared);
+  const fs = estado.piezas.filter((m) => m.cuarto === id && ((FUNCIONES[id] || []).includes(m.tipo) || (usanMuebles() && USOS[m.tipo])) && !PIEZAS[m.tipo].pared);
   if (fs.length) {
     const m = fs[Math.floor(Math.random() * fs.length)], d = PIEZAS[m.tipo], uso = usanMuebles() && pasoDeUso(m);
     if (uso) return uso;
@@ -1086,6 +1086,7 @@ function superficieBajo(m, x, z) {
 lienzo.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 && camaraLibre()) return;                     // derecho y medio son de la cámara
   const o = objetoEn(e);
+  const z = zonaEn(); if (z && !visita) { abrirVista(z); return; }   // 4.18: los objetos de la zona abren su vista
   if (o?.puerta) {                                                  // clic = menú "Desplazarte a…"; arrastrar = acomodarla
     elegir(null);
     if (visita) { abrirMenuPuerta(); return; }
@@ -1305,7 +1306,48 @@ function salirVisita() {
 
 // ---------- estado ----------
 iniciarBuscador();
-function pintarTodo() { ponerCuarto(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
+// ---------- zonas (4.18): cuartos fijos ya decorados cuyos objetos abren una vista (datos en zonas.json; lógica en src/zonas.js) ----------
+let zonaG = null, llaveZona = '';
+function ponerZona() {
+  const lista = (estado.zonas?.objetos || {})[actual] || [], dz = (o) => (estado.zonas?.datos || {})[o.zona] || {};
+  const llave = actual + '|' + lista.map((o) => o.id + ':' + (o.insignia ? dz(o)[o.insignia] || 0 : '') + ':' + (o.brillo ? !!dz(o)[o.brillo] : '')).join();
+  if (llave === llaveZona) return;
+  llaveZona = llave;
+  if (zonaG) { scene.remove(zonaG); liberar(zonaG); }
+  zonaG = new THREE.Group();
+  for (const o of lista) {
+    if (!PIEZAS[o.tipo]) continue;
+    const g = crearMueble(o.tipo); colocar(g, o);
+    const brilla = o.brillo && dz(o)[o.brillo], n = o.insignia ? Number(dz(o)[o.insignia]) || 0 : 0;
+    g.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.userData.zona = o; if (brilla && x.material?.emissive) { x.material = x.material.clone(); x.material.emissive.set(0xffe08a); x.material.emissiveIntensity = .45; } } });
+    zonaG.add(g); if (o.rotulo) zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g));
+  }
+  scene.add(zonaG); pedirCuadro();
+}
+// letrero flotante con el nombre de lo que abre: así se entiende sin leer un manual
+function rotulo(o, g) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 72;
+  const x = c.getContext('2d'); x.fillStyle = '#fffaf3'; x.strokeStyle = '#c98aa0'; x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
+  x.fillStyle = '#4a2c3a'; x.font = 'bold 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
+  const alto = new THREE.Box3().setFromObject(g).max.y;
+  s.scale.set(2.3, .52, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  return s;
+}
+function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
+async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
+  if (o.accion) { const r = await app.zona(o.zona, o.accion, o.id); if (r?.error) avisar(r.error); else if (r?.piezas) actualizar(r); return; }
+  app.accion('panel', o.pestana);
+}
+// lista clásica de atajos: siempre a la mano en el mundo único (por si no encuentras el objeto)
+function pintarAtajos() {
+  const n = $('#atajos'); if (!n) return;
+  const si = estado.mundo === 'unico' && !visita;
+  n.classList.toggle('oculto', !si); if (!si) return;
+  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => app.accion('panel', a.pestana); return b; }));
+}
+function pintarTodo() { ponerCuarto(); ponerZona(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
 // 4.14: tema de color por temporada (variables que manda el proceso principal; ver src/temas.js)
 let temaPuesto = [];
 function aplicarTema(t) {
@@ -1324,7 +1366,9 @@ function actualizar(d) {
   estado = d;
   aplicarTema(d.tema);
   $('#buzon-casa').classList.toggle('oculto', !d.buzonNuevos); $('#buzon-casa b').textContent = d.buzonNuevos || '';
+  if (d.irA && CUARTOS[d.irA] && d.irA !== actual) { ir(d.irA); return; }
   if (!estado.cuartos[actual]?.abierto) actual = 'dormitorio';
+  pintarAtajos();
   $('#galletas').textContent = estado.galletas;
   pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); }); pedirCuadro();
 }

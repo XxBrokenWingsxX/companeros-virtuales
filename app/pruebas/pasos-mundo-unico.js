@@ -1,0 +1,34 @@
+// 4.18.0: un solo mundo. En modo "unico" la app abre la casita en la Sala de gestión; sus objetos abren las pantallas como vista
+// en lista ENCIMA de la casita (ventana hija sin marco); "Volver a la casita" la cierra. En modo "clasico" todo como siempre.
+const { BrowserWindow } = require('electron');
+module.exports = async (ctx) => {
+  const { js, espera } = ctx, t = require('./lib')(ctx);
+  await t.listo();
+  const ventana = (f) => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes(f));
+  await t.ajuste('interfaz.mundo', 'unico');   // el panel de siempre se cierra solo: cambió el modo
+  t.ok('al pasar al mundo único se cierra el panel aparte', await t.hasta(() => !ventana('panel.html'), 8000));
+  t.ok('en el mundo único "Mis compañeros" abre la casita', await t.hasta(async () => { require('electron').ipcMain.emit('accion', {}, { tipo: 'panel' }); await espera(500); return !!ventana('cuarto.html'); }, 15000, 1500));
+  const cw = ventana('cuarto.html'); const C = (c) => js(cw, c);
+  t.ok('…en la Sala de gestión', await t.hasta(() => C(`__cuarto.actual === 'gestion'`), 10000));
+  await espera(1500);
+  t.ok('la sala trae sus objetos ya puestos', (await C(`__cuarto.zonaG?.children.length || 0`)) >= 12);
+  t.ok('hay atajos de la vista en lista', (await C(`document.querySelectorAll('#atajos button').length`)) >= 6);
+  await C(`__cuarto.abrirVista('zona-compu')`);
+  t.ok('el escritorio abre "Mi compu" encima de la casita', await t.hasta(() => { const p = ventana('panel.html'); return !!p && p.getParentWindow() === cw && p.webContents.getURL().includes('mundo=1') && p.webContents.getURL().includes('#compu'); }, 15000));
+  const p = ventana('panel.html'); await espera(1500);
+  const b = cw.getContentBounds(), q = p.getBounds();
+  t.ok('la vista cae dentro de la casita', q.x >= b.x && q.y >= b.y && q.x + q.width <= b.x + b.width && q.y + q.height <= b.y + b.height, JSON.stringify([b, q]));
+  t.ok('trae el botón "Volver a la casita"', await js(p, `!!document.getElementById('volver-casita')`));
+  await js(p, `app.poner('interfaz.mundo', 'clasico').then(() => 0)`);   // desde la vista misma (Ajustes también vive aquí)
+  t.ok('al volver a clásico se cierra la vista', await t.hasta(() => !ventana('panel.html'), 8000));
+  require('electron').ipcMain.emit('accion', {}, { tipo: 'panel' });
+  t.ok('en modo clásico el panel vuelve a ser su ventana de siempre', await t.hasta(() => { const w = ventana('panel.html'); return !!w && !w.getParentWindow(); }, 15000));
+  // el botón de volver (en otra vista, ya en mundo único)
+  await js(ventana('panel.html'), `app.poner('interfaz.mundo', 'unico').then(() => 0)`).catch(() => 0);
+  await t.hasta(() => !ventana('panel.html'), 8000);
+  await js(ventana('cuarto.html'), `__cuarto.abrirVista('zona-diario')`);
+  t.ok('el diario se abre como vista', await t.hasta(() => !!ventana('panel.html')?.getParentWindow(), 15000)); await espera(1500);
+  await js(ventana('panel.html'), `document.getElementById('volver-casita').click(); 0`).catch(() => 0);
+  t.ok('"Volver a la casita" la cierra y queda la casita', await t.hasta(() => !ventana('panel.html') && !!ventana('cuarto.html'), 8000));
+  t.resumen();
+};

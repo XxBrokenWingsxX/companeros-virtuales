@@ -814,7 +814,9 @@ async function verNovedades(todas) {
   if (!l.length) return;
   abrirModal(h('div', { class: 'novedades' },
     h('h2', {}, '✨ ¿Qué hay de nuevo?'),
-    l.flatMap((n) => [h('h3', {}, `${n.titulo} `, h('small', { class: 'pista' }, 'versión ' + n.version)), h('ul', {}, n.cambios.map((c) => h('li', {}, c)))]),
+    l.flatMap((n) => [h('h3', {}, `${n.titulo} `, h('small', { class: 'pista' }, 'versión ' + n.version)), h('ul', {}, n.cambios.map((c) => h('li', {}, c))),
+      // 4.18: una novedad puede ofrecer probarse con un toque (novedades.json → probar: { texto, ruta, valor } = un ajuste)
+      ...(n.probar ? [h('p', {}, h('button', { class: 'probar', 'data-probar': n.probar.ruta, onclick: async () => { cerrarModal(); await app.poner(n.probar.ruta, n.probar.valor); } }, n.probar.texto))] : [])]),
     h('div', { class: 'pie' }, h('button', { class: 'primario', onclick: cerrarModal }, '¡Listo!'))));
   $('#modal-contenido').scrollTop = 0;
 }
@@ -861,3 +863,12 @@ app.on.modelos((l) => ponerModelos(l));
 app.on.estado((e) => { estado = e; pintarRapidas(); });
 app.on.aviso((t) => aviso(t));
 app.on.irA((t) => irA(t));
+
+// 4.18 (mundo único): este panel es una vista en lista encima de la casita; se cierra para volver al cuarto
+if (new URLSearchParams(location.search).get('mundo') === '1') {
+  document.documentElement.dataset.mundo = '1';
+  const b = Object.assign(document.createElement('button'), { id: 'volver-casita', textContent: '🏠 Volver a la casita', title: 'Cerrar esta lista y volver al cuarto' });
+  b.addEventListener('click', () => window.close());
+  document.body.prepend(b);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) window.close(); });
+}

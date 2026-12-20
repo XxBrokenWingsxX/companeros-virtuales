@@ -14,7 +14,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await C(`app.cuarto.desbloquear('jardin')`); await C(`app.cuarto.desbloquear('spa')`);
   const e0 = await C(`app.cuarto.inicio()`);
   ok('jardín y spa se desbloquean', e0.cuartos.jardin.abierto && e0.cuartos.spa.abierto);
-  ok('hay 6 botones de cuarto', (await C(`document.querySelectorAll('#plano button').length`)) === 6);
+  ok('un botón por cuarto del catálogo', (await C(`document.querySelectorAll('#plano button').length`)) === Object.keys(require('../cuarto/catalogo.json').cuartos).length);
   // jardín
   await C(`__cuarto.ir('jardin')`); await espera(600);
   const J = {};
