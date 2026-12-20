@@ -321,8 +321,10 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   const tres = cambiosCompa({}, { accesorio: 'sombreroJardinero', cuerpo: 'bata', pies: 'pantuflas' }, { accesorio: require('../src/ajustes').ACCESORIOS, cuerpo: require('../src/ajustes').CUERPO, pies: require('../src/ajustes').PIES });
   ok('4.6: cabeza, cuerpo y pies se combinan', tres.accesorio === 'sombreroJardinero' && tres.cuerpo === 'bata' && tres.pies === 'pantuflas', JSON.stringify(tres));
   ok('4.6: cada prenda solo entra en su hueco', !Object.keys(cambiosCompa({}, { cuerpo: 'pantuflas', pies: 'bata' }, { cuerpo: ['ninguno', 'bata'], pies: ['ninguno', 'pantuflas'] })).length);
-  const c = cambiosCompa({ quitar: ['bata', 'paraguas'] }, { nombre: '  ' + 'x'.repeat(40), accesorio: 'bata', premio: 'dragon', activo: false }, { accesorio: ['ninguno', 'bata'] });
+  const c = cambiosCompa({ quitar: ['bata', 'paraguas'] }, { nombre: '  ' + 'x'.repeat(40), accesorio: 'bata', premio: 'dragon', activo: 'no', enCasa: false }, { accesorio: ['ninguno', 'bata'] });
   ok('4.6: del compa solo cambian nombre, ropa y premio válidos', JSON.stringify(Object.keys(c)) === '["nombre","accesorio","quitar"]' && c.nombre.length === 20 && c.quitar.join() === 'paraguas', JSON.stringify(c));
+  const sal = cambiosCompa({}, { activo: false }, {}), ent = cambiosCompa({}, { activo: true }, {});
+  ok('4.16: activo solo entra como true/false; quedarse en casa fija enCasa', sal.activo === false && sal.enCasa === true && ent.activo === true && !('enCasa' in ent), JSON.stringify([sal, ent]));
 }
 // 4.7: climatización y terracita
 {
