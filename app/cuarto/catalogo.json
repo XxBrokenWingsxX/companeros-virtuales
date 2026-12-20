@@ -1,6 +1,7 @@
 {
   "cuartos": {
     "dormitorio": {
+      "plano": { "col": 0, "fila": 0 },
       "nombre": "Dormitorio",
       "emoji": "🛏️",
       "precio": 0,
@@ -8,6 +9,7 @@
       "piso": "madera"
     },
     "sala": {
+      "plano": { "col": 1, "fila": 1 },
       "nombre": "Sala",
       "emoji": "🛋️",
       "precio": 80,
@@ -15,6 +17,7 @@
       "piso": "madera"
     },
     "cocina": {
+      "plano": { "col": 0, "fila": 1 },
       "nombre": "Cocina",
       "emoji": "🍳",
       "precio": 120,
@@ -22,6 +25,7 @@
       "piso": "damero"
     },
     "juegos": {
+      "plano": { "col": 2, "fila": 1 },
       "nombre": "Sala de videojuegos",
       "emoji": "🎮",
       "precio": 200,
@@ -29,6 +33,7 @@
       "piso": "gris"
     },
     "jardin": {
+      "plano": { "col": 3, "fila": 1 },
       "nombre": "Jardín",
       "emoji": "🌿",
       "precio": 100,
@@ -38,6 +43,7 @@
       "frente": 7
     },
     "spa": {
+      "plano": { "col": 1, "fila": 0 },
       "nombre": "Spa",
       "emoji": "🛁",
       "precio": 180,
