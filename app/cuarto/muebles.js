@@ -338,6 +338,16 @@ const FABRICAS = {
       g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(.1, 0), mat(c)), x, y, z));
     }
   },
+  // Estante de la tienda (4.21, fijo: viene puesto en el cuarto Tienda). op.color = color de su categoría (cuarto/tienda.json)
+  estanteTienda(g, op) {
+    const madera = mat(0xd9b48a), fondo = mat(0xf3e2cc), banda = mat(op.color ?? 0xff9ec4);
+    g.add(en(caja(1.4, 1.7, .08, fondo), 0, .85, -.2));
+    for (const x of [-.66, .66]) g.add(en(caja(.08, 1.7, .5, madera), x, .85, 0));
+    for (const y of [.05, .6, 1.15, 1.7]) g.add(en(caja(1.4, .06, .5, madera), 0, y, 0));
+    g.add(en(caja(1.4, .16, .1, banda), 0, 1.78, .22));
+    const cols = [0xff9ec4, 0xfff0a8, 0xc9a8ff, 0x8fd3c0, 0xffd36b, 0xbfeaff];
+    for (const [y, n] of [[.1, 3], [.65, 3], [1.2, 2]]) for (let i = 0; i < n; i++) g.add(en(caja(.28 + (i % 2) * .08, .3 + (i % 3) * .06, .26, mat(cols[(i * 2 + Math.round(y * 5)) % cols.length])), -.4 + i * .4 + (n === 2 ? .2 : 0), y + .2, .05));
+  },
   // Mostrador de tienda  (plantilla de cv nuevo mueble: afina forma y color)
   mostrador(g) {
     const m = mat(0xc98a5a);
@@ -347,6 +357,30 @@ const FABRICAS = {
     g.add(en(caja(.3, .12, .02, mat(0xfff0a8)), .6, .9, .27));
     for (const x of [-1, 1]) g.add(en(caja(.05, .8, .05, mat(0xb8875a)), x, .9, .4));
     for (let i = 0; i < 6; i++) g.add(en(caja(.36, .05, .06, mat(i % 2 ? 0xfdf8f2 : 0xe8577a)), -.9 + i * .36, 1.28, .38));   // toldo de rayas
+  },
+  // Termómetro de repisa  (plantilla de cv nuevo mueble: afina forma y color)
+  termometro(g) {   // repisita con un termómetro grande
+    const madera = mat(0xb07a5a), crema = mat(0xfdf8f2, { roughness: 1 });
+    g.add(en(caja(1.1, .1, .5, madera), 0, 1.0, 0)); g.add(en(caja(.1, .8, .4, madera), -.45, .55, 0)); g.add(en(caja(.1, .8, .4, madera), .45, .55, 0));
+    g.add(en(caja(.34, .9, .12, crema), 0, 1.5, 0)); g.add(en(caja(.1, .6, .06, mat(0xf6e1e6)), 0, 1.55, .08));
+    const t = en(caja(.1, .3, .07, mat(0x6dd5ff)), 0, 1.4, .1); t.name = 'mercurio'; g.add(t);
+    g.add(en(caja(.3, .3, .3, mat(0x9fcf9a)), .3, 1.2, .0));
+  },
+  // Computadora grande  (plantilla de cv nuevo mueble: afina forma y color)
+  compugrande(g) {   // escritorio con la compu grande; la pantalla enseña barritas (memoria, disco, pila)
+    const madera = mat(0x9a6748), crema = mat(0xfdf8f2, { roughness: 1 }), oscuro = mat(0x2f3b52);
+    g.add(en(caja(2.4, .1, 1, madera), 0, .8, 0)); g.add(en(caja(.1, .8, .9, madera), -1.1, .4, 0)); g.add(en(caja(.1, .8, .9, madera), 1.1, .4, 0));
+    g.add(en(caja(1.5, 1.05, .12, crema), 0, 1.45, -.2)); g.add(en(caja(.2, .25, .12, crema), 0, .95, -.2));
+    const pant = en(conJueguito(planita(1.32, .88, .02, pantallaMat(0x8fd6ff))), 0, 1.45, -.13); pant.name = 'pantallaCompu'; g.add(pant);
+    for (const [i, c] of [0x9fcf9a, 0x9fcf9a, 0xf2c14e].entries()) g.add(en(planita(.9 - i * .2, .09, .02, mat(c)), -.15 - i * .1, 1.68 - i * .26, -.11));
+    g.add(en(caja(.9, .04, .3, crema), 0, .87, .22)); g.add(en(caja(.14, .05, .2, mat(0xffd23f)), .75, .87, .22));
+  },
+  // Cargador con pila  (plantilla de cv nuevo mueble: afina forma y color)
+  cargadorpila(g) {   // pila gigante conectada a un enchufe de pared
+    const crema = mat(0xfdf8f2, { roughness: 1 }), verde = mat(0x3ecf8e, { emissive: 0x3ecf8e, emissiveIntensity: .25 });
+    g.add(en(caja(.9, 1.3, .35, crema), 0, .65, 0)); g.add(en(caja(.3, .12, .2, mat(0x4a2b33)), 0, 1.36, 0));
+    for (let i = 0; i < 3; i++) g.add(en(caja(.66, .28, .05, verde), 0, .3 + i * .36, .2));
+    g.add(en(caja(.25, .35, .12, crema), .7, .5, -.1)); g.add(en(cil(.02, .02, .3, mat(0x4a2b33), 6), .7, .2, -.1));
   },
 };
 
@@ -675,9 +709,15 @@ function matPiso(e, tipo) {
 // Origen en el piso, centrada, mira a +z (en la pared del fondo); en la pared izquierda la gira cuarto.js.
 export function crearPuerta() {
   const g = new THREE.Group(), m = mat(0xb9825a), marco = mat(0xf7f0ea), dorado = mat(0xffd23f), oscuro = mat(0x6a4a3a);
-  g.add(en(caja(1.5, 2.65, .1, marco), 0, 1.33, 0)); g.add(en(caja(1.3, 2.5, .12, m), 0, 1.25, .03));
-  for (const y of [.55, 1.95]) g.add(en(caja(.9, .75, .03, mat(0xa87049)), 0, y, .1));       // tableros
-  g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), mat(0xe8d9a0)), .45, 1.2, .12));
+  g.add(en(caja(1.5, 2.65, .1, marco), 0, 1.33, 0));
+  // 4.20: la hoja gira en su bisagra (x=-.65) y detrás queda el hueco donde se ve la foto viva del cuarto vecino (cuarto.js le pone la imagen)
+  const hueco = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.5), new THREE.MeshBasicMaterial({ color: 0x2a2030 }));
+  hueco.position.set(0, 1.25, .06); hueco.visible = false; hueco.userData.sinSombra = true; g.add(hueco);
+  const hoja = new THREE.Group(); hoja.position.set(-.65, 0, .03); g.add(hoja);
+  hoja.add(en(caja(1.3, 2.5, .12, m), .65, 1.25, 0));
+  for (const y of [.55, 1.95]) hoja.add(en(caja(.9, .75, .03, mat(0xa87049)), .65, y, .07));       // tableros
+  hoja.add(en(new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), mat(0xe8d9a0)), 1.1, 1.2, .09));
+  g.userData.hoja = hoja; g.userData.hueco = hueco;
   // letrerito arriba con flechas ◀ ▶ para que se note que lleva a otros lados
   g.add(en(caja(.78, .2, .06, dorado), 0, 2.85, .02));
   for (const dx of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(.07, .12, 3), oscuro); f.rotation.z = -dx * Math.PI / 2; g.add(en(f, dx * .26, 2.85, .07)); }

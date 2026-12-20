@@ -81,7 +81,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
 const diaTexto = (d) => d.toDateString();
 function semilla(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
 
-function cuartoNuevo(id) { const c = CUARTOS[id]; return { abierto: c.precio === 0, papel: c.papel, piso: c.piso, puerta: { lado: 'fondo', x: PUERTA_X0 } }; }
+function cuartoNuevo(id) { const c = CUARTOS[id]; return { abierto: c.precio === 0, papel: c.papel, piso: c.piso, puerta: c.puerta ? { ...c.puerta } : { lado: 'fondo', x: PUERTA_X0 } }; }   // un cuarto fijo puede traer su puerta (catalogo.json → puerta)
 // la puerta (3.10): una sola por cuarto, se acomoda en la pared del fondo (x) o en la lateral (z)
 const PUERTA_X0 = 3.3, PUERTA_MITAD = 0.75;
 const limPuerta = (lado) => (lado === 'izq' ? 3.5 : 5) - PUERTA_MITAD - 0.1;
@@ -208,6 +208,12 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
       const suelo = c.piezas.filter((p) => p.cuarto === 'jardin' && !PIEZAS[p.tipo]?.pared);
       if (!suelo.some((p) => p.z > 3.5)) suelo.filter((p) => p.tipo === 'parcela').slice(0, HUERTO.length).forEach((p, i) => Object.assign(p, HUERTO[i], { y: 0, rot: 0, sobre: null }));
     }
+    // 4.21: el Mostrador dejó de ser mueble (la Tienda ya lo trae puesto): los que se compraron en 4.17 se quitan y se devuelve su precio, una vez
+    if (!c.tiendaFija) {
+      c.tiendaFija = true;
+      const viejos = c.piezas.filter((p) => p.tipo === 'mostrador');
+      if (viejos.length) { const hijos = new Set(viejos.map((p) => p.id)); for (const p of c.piezas) if (hijos.has(p.sobre)) p.sobre = null; c.piezas = c.piezas.filter((p) => p.tipo !== 'mostrador'); const n = viejos.length * (PIEZAS.mostrador?.precio || 60); v.galletas = (v.galletas || 0) + n; ganado(c, 'mostrador devuelto', n, true); }
+    }
     if (!c.eco.mudanza) { c.eco.mudanza = true; v.galletas = (v.galletas || 0) + 60; ganado(c, 'regalo de la 3.0', 60, true); }
     // 3.15: regalo de 450 galletas, UNA sola vez por instalación (la marca vive en vida.casa.eco, no se repite al actualizar)
     if (!c.eco.regalo315) { c.eco.regalo315 = true; v.galletas = (v.galletas || 0) + REGALO_315; ganado(c, 'regalo de la 3.15', REGALO_315, true); }
@@ -238,6 +244,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function estilo(cuarto, tipo, clave) {
     const c = casa(), e = CAT.estilos[tipo]?.[clave];
     if (!e || !c.cuartos[cuarto]?.abierto) return { error: 'Eso no existe.' };
+    if (CUARTOS[cuarto]?.fijo) return { error: 'Ese cuarto ya viene decorado 🛍️' };
     const llave = tipo + ':' + clave;
     if (e.precio && !c.estilos.includes(llave)) { if (!pagar(e.precio)) return faltan(e.precio); c.estilos.push(llave); }
     c.cuartos[cuarto][tipo] = clave; guardar(); return { ok: true };
@@ -257,12 +264,15 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
   function comprar(tipo, cuarto) {
     const c = casa(), d = PIEZAS[tipo];
     if (!d) return { error: 'Ese mueble no existe.' };
+    if (d.fijo) return { error: 'Eso ya viene puesto en la tienda 🛍️' };
     if (d.temporada && !enTemporada(d.temporada, ahora())) return { error: `Esto solo se vende en ${TEMPORADAS[d.temporada].nombre} ${TEMPORADAS[d.temporada].emoji}` };
     if (d.maxCasa && c.piezas.filter((p) => p.tipo === tipo).length >= d.maxCasa) return { error: `Ya tienes todas las que caben (${d.maxCasa}) 🌱` };
-    if (!c.cuartos[cuarto]?.abierto) cuarto = 'dormitorio';
-    if (total(c, cuarto) >= MAX_POR_CUARTO || c.piezas.length >= MAX_TOTAL) return { error: 'Este cuarto ya está llenito 😅' };
+    // 4.21: comprar hablando con el vendedor: la caja va al baúl y un compa la lleva (cuarto 'baul'); lo cobrado nunca se pierde si se cierra la casita
+    const alBaul = cuarto === 'baul';
+    if (!alBaul && (!c.cuartos[cuarto]?.abierto || CUARTOS[cuarto]?.fijo)) cuarto = 'dormitorio';
+    if ((!alBaul && total(c, cuarto) >= MAX_POR_CUARTO) || c.piezas.length >= MAX_TOTAL) return { error: 'Este cuarto ya está llenito 😅' };
     if (!pagar(d.precio)) return faltan(d.precio);
-    const p = { id: id(), tipo, cuarto, ...colocarLibre(c, cuarto, tipo), rot: 0, esc: 1, sobre: null };
+    const p = alBaul ? { id: id(), tipo, cuarto: null, x: 0, y: 0, z: 0, rot: 0, esc: 1, sobre: null } : { id: id(), tipo, cuarto, ...colocarLibre(c, cuarto, tipo), rot: 0, esc: 1, sobre: null };
     c.piezas.push(p); guardar(); return { nuevo: p.id };
   }
   function limites(p) {
@@ -278,6 +288,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const d = PIEZAS[p.tipo], viejo = { x: p.x, z: p.z, rot: p.rot || 0 }, copia = { ...p };
     if (cambios.cuarto && cambios.cuarto !== p.cuarto) {
       if (!c.cuartos[cuarto_(cambios.cuarto)]?.abierto) return { error: 'Ese cuarto está cerrado.' };
+      if (CUARTOS[cambios.cuarto]?.fijo) return { error: 'Ese cuarto ya viene decorado 🛍️' };
       if (total(c, cambios.cuarto) >= MAX_POR_CUARTO) return { error: 'Ese cuarto ya está llenito 😅' };
       p.cuarto = cambios.cuarto; p.sobre = null;
       if (!d.pared) p.z = Math.min(p.z, limites(p).mf);   // venía del fondo del jardín
@@ -387,6 +398,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const c = casa(), p = pieza(c, i);
     if (!p || p.cuarto) return { error: 'Ese mueble no está en el baúl.' };
     if (!c.cuartos[cuarto]?.abierto) return { error: 'Ese cuarto está cerrado.' };
+    if (CUARTOS[cuarto]?.fijo) return { error: 'Ese cuarto ya viene decorado 🛍️' };
     if (total(c, cuarto) >= MAX_POR_CUARTO) return { error: 'Este cuarto ya está llenito 😅' };
     Object.assign(p, { cuarto, ...colocarLibre(c, cuarto, p.tipo), sobre: null }); guardar(); return { ok: true, nuevo: p.id };
   }
