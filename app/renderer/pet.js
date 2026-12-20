@@ -121,6 +121,7 @@ class Pet {
       else if (t <= 18) bufanda = 'bufandaFina';
       if (llueve && !gorro && t <= 14 && cl.viento >= 20) gorro = 'gorroLluvia';   // lluvia fría y con viento
       else if (llueve && !gorro && t <= 12) gorro = 'gorroLluvia';
+      if (llueve && !gorro && w.general?.vidaSocial !== false) gorro = 'gorroLluvia';   // 4.21: con lluvia siempre el impermeable
       if (bufanda && !out.includes('bufanda')) out.push(bufanda);
       if (gorro && !sombrero && despierto) out.push(gorro);
       if (llueve && despierto && !this.air) out.push('paraguas');
