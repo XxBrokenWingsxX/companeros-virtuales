@@ -1,4 +1,4 @@
-// Cuarto fijo Tienda (4.21.0). Lógica pura, sin Electron ni pantalla: lo usa cuarto/cuarto.js para dibujar y las pruebas.
+// Cuarto fijo Tienda (4.20.0). Lógica pura, sin Electron ni pantalla: lo usa cuarto/cuarto.js para dibujar y las pruebas.
 // Datos: cuarto/tienda.json (objetos fijos, estantes rotulados, lo que dicen los vendedores) y catalogo.json (piezas).
 
 // Qué hay en cada estante: las piezas a la venta de esa categoría (el mueble fijo de la tienda no se vende).

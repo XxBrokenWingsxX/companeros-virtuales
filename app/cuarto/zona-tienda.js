@@ -1,4 +1,4 @@
-// Zona Tienda de la casita (4.21.0): vendedores, plática de compra y encargos que los compas cargan.
+// Zona Tienda de la casita (4.20.0): vendedores, plática de compra y encargos que los compas cargan.
 // Solo dibuja y mueve; las reglas viven en ../src/tienda.mjs y los datos en tienda.json (Norma 3: migrable a nativo).
 import * as THREE from 'three';
 import { vendedores, cargador, charla, llenar } from '../src/tienda.mjs';
