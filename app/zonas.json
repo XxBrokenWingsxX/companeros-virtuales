@@ -1,0 +1,115 @@
+{
+  "_": "Zonas del mundo (4.18.0): cuartos fijos que ya vienen decorados, gratis, con objetos que abren una vista. Lógica en src/zonas.js. Cada objeto usa un mueble del catálogo (cuarto/catalogo.json → piezas) solo para dibujarse; no se compra, no se vende, no se mueve.",
+  "vistas": {
+    "mascotas": {
+      "nombre": "Mis compañeros",
+      "emoji": "🐾",
+      "pestana": "mascotas"
+    },
+    "recordatorios": {
+      "nombre": "Recordatorios",
+      "emoji": "⏰",
+      "pestana": "recordatorios"
+    },
+    "red": {
+      "nombre": "Buzón y otras compus",
+      "emoji": "📬",
+      "pestana": "red"
+    },
+    "juegos": {
+      "nombre": "Juegos",
+      "emoji": "🎮",
+      "pestana": "juegos"
+    },
+    "compu": {
+      "nombre": "Mi compu",
+      "emoji": "💻",
+      "pestana": "compu"
+    },
+    "album": {
+      "nombre": "Álbum",
+      "emoji": "📷",
+      "pestana": "album"
+    },
+    "diario": {
+      "nombre": "Diario",
+      "emoji": "📔",
+      "pestana": "diario"
+    },
+    "ajustes": {
+      "nombre": "Ajustes",
+      "emoji": "⚙️",
+      "pestana": "ajustes"
+    }
+  },
+  "zonas": {
+    "gestion": {
+      "cuarto": "gestion",
+      "nombre": "Sala de gestión",
+      "objetos": [
+        {
+          "id": "compas",
+          "mueble": "sillon",
+          "x": 0.6,
+          "z": 0.4,
+          "rot": 0,
+          "abre": "mascotas"
+        },
+        {
+          "id": "compu",
+          "mueble": "escritorio",
+          "x": -2.6,
+          "z": -2.6,
+          "rot": 0,
+          "abre": "compu"
+        },
+        {
+          "id": "album",
+          "mueble": "librero",
+          "x": 0.4,
+          "z": -3.05,
+          "rot": 0,
+          "abre": "album"
+        },
+        {
+          "id": "diario",
+          "mueble": "mesita",
+          "x": 2.2,
+          "z": 1.6,
+          "rot": 0,
+          "abre": "diario"
+        },
+        {
+          "id": "reloj",
+          "mueble": "reloj",
+          "x": -0.9,
+          "lado": "fondo",
+          "abre": "recordatorios"
+        },
+        {
+          "id": "buzon",
+          "mueble": "casapajaros",
+          "z": -0.8,
+          "lado": "izq",
+          "abre": "red"
+        },
+        {
+          "id": "juegos",
+          "mueble": "arcade",
+          "x": -4.1,
+          "z": 1.6,
+          "rot": 1.5708,
+          "abre": "juegos"
+        },
+        {
+          "id": "ajustes",
+          "mueble": "caballete",
+          "x": 4.1,
+          "z": 0.6,
+          "rot": -0.6,
+          "abre": "ajustes"
+        }
+      ]
+    }
+  }
+}

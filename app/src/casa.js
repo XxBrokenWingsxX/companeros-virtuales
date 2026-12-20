@@ -183,6 +183,7 @@ function crearCasa({ vida, guardar, ahora = () => new Date(), avisar = () => {},
     const c = v.casa;
     for (const id of Object.keys(CUARTOS)) {
       c.cuartos[id] ||= cuartoNuevo(id);
+      if (CUARTOS[id].fijo) c.cuartos[id].abierto = true;   // 4.18: las zonas (cuartos fijos) siempre están abiertas y no se compran
       c.cuartos[id].puerta = c.cuartos[id].puerta ? puertaValida(c.cuartos[id].puerta) : puertaLibre(c, id);
       ventanasAlDia(c.cuartos[id]);
     }
