@@ -1,0 +1,8 @@
+version: 4.18.0
+files:
+  - url: CompanerosVirtuales-Setup-4.18.0.exe
+    sha512: Ritn0s7HklmHentM9byKCYl10K37CoQoHrWxRbgSe83XR4dErW2Qt9vf//KjxtAC38X026CqZdL631Y5lMV/Xg==
+    size: 117393696
+path: CompanerosVirtuales-Setup-4.18.0.exe
+sha512: Ritn0s7HklmHentM9byKCYl10K37CoQoHrWxRbgSe83XR4dErW2Qt9vf//KjxtAC38X026CqZdL631Y5lMV/Xg==
+releaseDate: '2026-12-20T15:26:40.094Z'
