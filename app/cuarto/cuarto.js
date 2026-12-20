@@ -1309,7 +1309,8 @@ iniciarBuscador();
 // ---------- zonas (4.18): cuartos fijos ya decorados cuyos objetos abren una vista (datos en zonas.json; lógica en src/zonas.js) ----------
 let zonaG = null, llaveZona = '';
 function ponerZona() {
-  const lista = (estado.zonas?.objetos || {})[actual] || [], llave = actual + '|' + lista.map((o) => o.id).join();
+  const lista = (estado.zonas?.objetos || {})[actual] || [], dz = (o) => (estado.zonas?.datos || {})[o.zona] || {};
+  const llave = actual + '|' + lista.map((o) => o.id + ':' + (o.insignia ? dz(o)[o.insignia] || 0 : '') + ':' + (o.brillo ? !!dz(o)[o.brillo] : '')).join();
   if (llave === llaveZona) return;
   llaveZona = llave;
   if (zonaG) { scene.remove(zonaG); liberar(zonaG); }
@@ -1317,8 +1318,9 @@ function ponerZona() {
   for (const o of lista) {
     if (!PIEZAS[o.tipo]) continue;
     const g = crearMueble(o.tipo); colocar(g, o);
-    g.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.userData.zona = o; } });
-    zonaG.add(g); zonaG.add(rotulo(o, g));
+    const brilla = o.brillo && dz(o)[o.brillo], n = o.insignia ? Number(dz(o)[o.insignia]) || 0 : 0;
+    g.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.userData.zona = o; if (brilla && x.material?.emissive) { x.material = x.material.clone(); x.material.emissive.set(0xffe08a); x.material.emissiveIntensity = .45; } } });
+    zonaG.add(g); zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g));
   }
   scene.add(zonaG); pedirCuadro();
 }

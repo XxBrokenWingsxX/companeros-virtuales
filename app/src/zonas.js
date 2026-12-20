@@ -20,13 +20,15 @@ function validar(datos, catalogo) {
   return e;
 }
 
-// lo que la casita necesita para dibujar y tocar: { cuarto: [{ id, tipo, x, z, rot, lado, rotulo, vista, pestana }] }
+// lo que la casita necesita para dibujar y tocar: { cuarto: [{ id, tipo, x, z, rot, lado, rotulo, vista, pestana, zona, insignia?, brillo? }] }
+// insignia / brillo = nombre de un campo de los datos de la zona (main → DATOS_ZONA[zona]()): número de "sin leer" y algo que brilla
+// cuando es verdadero
 function paraCasita(datos) {
   const r = {};
-  for (const z of Object.values(datos?.zonas || {})) {
+  for (const [zid, z] of Object.entries(datos?.zonas || {})) {
     r[z.cuarto] = (z.objetos || []).map((o) => {
       const v = datos.vistas[o.abre] || {};
-      return { id: 'zona-' + o.id, tipo: o.mueble, x: o.x ?? 0, z: o.z ?? 0, rot: o.rot || 0, lado: o.lado, y: o.y, rotulo: `${v.emoji || ''} ${v.nombre || o.abre}`.trim(), vista: o.abre, pestana: v.pestana || o.abre };
+      return { id: 'zona-' + o.id, tipo: o.mueble, x: o.x ?? 0, z: o.z ?? 0, rot: o.rot || 0, lado: o.lado, y: o.y, rotulo: `${v.emoji || ''} ${v.nombre || o.abre}`.trim(), vista: o.abre, pestana: v.pestana || o.abre, zona: zid, insignia: o.insignia, brillo: o.brillo };
     });
   }
   return r;
