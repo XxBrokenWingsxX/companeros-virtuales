@@ -59,6 +59,17 @@
       "piso": "madera",
       "fijo": true,
       "zona": "gestion"
+    },
+    "tienda": {
+      "plano": { "col": 3, "fila": 0 },
+      "nombre": "Tienda",
+      "emoji": "🛍️",
+      "precio": 0,
+      "papel": "limon",
+      "piso": "madera",
+      "fijo": true,
+      "puerta": { "lado": "fondo", "x": 0 },
+      "zona": "tienda"
     }
   },
   "estilos": {
@@ -1295,7 +1306,17 @@
       "precio": 60,
       "ancho": 2.2,
       "fondo": 0.9,
-      "cat": "deco"
+      "cat": "deco",
+      "fijo": true
+    },
+    "estanteTienda": {
+      "nombre": "Estante de la tienda",
+      "emoji": "🗄️",
+      "precio": 0,
+      "ancho": 1.4,
+      "fondo": 0.5,
+      "cat": "deco",
+      "fijo": true
     }
   },
   "cultivos": {

@@ -13,6 +13,7 @@ import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 import { direccion } from '../src/plano.mjs';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
+import { crearZonaTienda } from './zona-tienda.js';
 
 const app = window.app;
 const $ = (s) => document.querySelector(s);
@@ -116,6 +117,7 @@ function zumbar() {
 setInterval(zumbar, 500);
 document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
+  get tienda() { return tienda; },
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
   get estado() { return estado; }, get actual() { return actual; }, get asomado() { return asomado; }, get fotosVecinos() { return [...fotos.keys()]; }, refrescarAsomo: () => refrescarAsomo(), rutaA: (de, a) => rutaA(de, a)?.map((p) => ({ cambia: p.cambia, x: p.pos.x, z: p.pos.z })), ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
@@ -582,16 +584,8 @@ function rutaA(de, a) {   // todos los cuartos abiertos se conectan por la puert
   // 4.20 (casa.vecinosVivos): cruzan a la vista; entran por la puerta, cambian de cuarto detrás de la pared y salen por la de allá
   return rutaCruce(de, a, puertaDe, cruzanALaVista()).map((p) => ({ ...(p.cambia ? { cambia: p.cambia } : {}), pos: new THREE.Vector3(p.x, 0, p.z) }));
 }
-// 4.17.0 (ajuste casa.tiendaAtendida): quien tenga "vendedor/a" en su nombre atiende el mostrador de la casita y no anda paseando
-const esVendedor = (id) => /vendedor/i.test(estado.mascotas.find((m) => m.id === id)?.nombre || '');
-function irAlMostrador(o, id) {
-  if (((propio || estado)?.ajustesCasa || {}).tiendaAtendida === false || !usanMuebles() || !esVendedor(id)) return false;
-  for (const m of estado.piezas.filter((q) => q.tipo === 'mostrador')) {
-    const paso = pasoDeUso(m), ruta = paso && rutaA(o.cuarto, m.cuarto);
-    if (paso && ruta) { o.ruta = [...ruta, paso]; o.espera = 0; return true; }
-  }
-  return false;
-}
+// 4.21.0 (ajuste casa.tiendaAtendida): quien tenga "vendedor/a" en su nombre atiende el mostrador del cuarto Tienda (cuarto/zona-tienda.js)
+const irAlMostrador = (o, id) => tienda.irAlMostrador(o, id);
 function elegirViaje(o, quien = [...mascotas].find(([, x]) => x === o)?.[0]) {
   if (quien && irAlMostrador(o, quien)) return;
   const abiertos = Object.keys(CUARTOS).filter((c) => estado.cuartos[c].abierto);
@@ -762,7 +756,7 @@ function pintarTienda() {
   $('#buscador').classList.toggle('oculto', !nuevo);
   if (!nuevo) { consulta = ''; soloPagable = false; orden = ''; }
   const visible = (c) => { const t = c.temporada && temp[c.temporada]; return !(t && !t.activa); };   // fuera de temporada solo se ve en su categoría
-  const cuenta = (cat) => Object.values(PIEZAS).filter((c) => (cat === 'todo' ? visible(c) : cat === 'temporada' ? !!c.temporada : c.cat === cat && visible(c))).length;
+  const cuenta = (cat) => Object.values(PIEZAS).filter((c) => !c.fijo && (cat === 'todo' ? visible(c) : cat === 'temporada' ? !!c.temporada : c.cat === cat && visible(c))).length;
   $('#chips').replaceChildren(...cats.map((c) => { const b = document.createElement('button'); b.textContent = nuevo ? `${ICONO_CAT[c]} ${nombres[c]} ${cuenta(c)}` : (c === 'temporada' ? '🎄 ' : '') + nombres[c]; b.className = c === categoria ? 'activa' : ''; b.onclick = () => { categoria = c; pintarTienda(); }; return b; }));
   const ul = $('#tienda'); ul.replaceChildren();
   if (categoria === 'temporada') {
@@ -786,6 +780,7 @@ function pintarTienda() {
   let n = 0;
   for (const tipo of tipos) {
     const c = PIEZAS[tipo];
+    if (c.fijo) continue;   // lo que ya viene puesto en la Tienda no se vende
     if (!buscando && categoria !== 'todo' && c.cat !== categoria) continue;
     const t = c.temporada && temp[c.temporada], fuera = t && !t.activa;
     if (fuera && categoria !== 'temporada' && !buscando) continue;
@@ -1372,6 +1367,7 @@ function salirVisita() {
 iniciarBuscador();
 // ---------- zonas (4.18): cuartos fijos ya decorados cuyos objetos abren una vista (datos en zonas.json; lógica en src/zonas.js) ----------
 let zonaG = null, llaveZona = '';
+const tienda = crearZonaTienda({ app, $, PIEZAS, CUARTOS, mascotas, estado: () => estado, actual: () => actual, rutaA, avisar, actualizar: (d) => actualizar(d), pedirCuadro: () => pedirCuadro(), verLista: () => { pestana = 'tienda'; categoria = 'todo'; pintarPestanas(); }, ajuste: (k) => ((propio || estado)?.ajustesCasa || {})[k] });
 function ponerZona() {
   const lista = (estado.zonas?.objetos || {})[actual] || [], dz = (o) => (estado.zonas?.datos || {})[o.zona] || {};
   const llave = actual + '|' + lista.map((o) => o.id + ':' + (o.insignia ? dz(o)[o.insignia] || 0 : '') + ':' + (o.brillo ? !!dz(o)[o.brillo] : '')).join();
@@ -1381,7 +1377,7 @@ function ponerZona() {
   zonaG = new THREE.Group();
   for (const o of lista) {
     if (!PIEZAS[o.tipo]) continue;
-    const g = crearMueble(o.tipo); colocar(g, o);
+    const g = crearMueble(o.tipo, o.estante ? { color: tienda.tintaDe(o.estante) } : {}); colocar(g, o);
     const brilla = o.brillo && dz(o)[o.brillo], n = o.insignia ? Number(dz(o)[o.insignia]) || 0 : 0;
     g.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.userData.zona = o; if (brilla && x.material?.emissive) { x.material = x.material.clone(); x.material.emissive.set(0xffe08a); x.material.emissiveIntensity = .45; } } });
     zonaG.add(g); if (o.rotulo) zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g));
@@ -1401,6 +1397,7 @@ function rotulo(o, g) {
 }
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
 async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
+  if (o.zona === 'tienda') { tienda.alTocar(o); return; }   // la Tienda se atiende dentro de la casita (cuarto/zona-tienda.js)
   if (o.accion) { const r = await app.zona(o.zona, o.accion, o.id); if (r?.error) avisar(r.error); else if (r?.piezas) actualizar(r); return; }
   app.accion('panel', o.pestana);
 }
