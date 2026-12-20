@@ -1,0 +1,25 @@
+// S6: zona Sala de compañeros (lógica pura, sin Electron).
+const Z = require('../src/zonas'), S = require('../src/zona-salaCompas');
+const datos = require('../zonas.json'), cat = require('../cuarto/catalogo.json');
+const sala = datos.zonas.salaCompas;
+let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(c ? '✔' : '✘', n, x); };
+ok('cumple el contrato de zonas', !Z.validar(datos, cat).length, Z.validar(datos, cat).join(' | '));
+ok('cuarto fijo y gratis', cat.cuartos.salaCompas?.fijo === true && cat.cuartos.salaCompas.precio === 0);
+ok('sus propios datos son válidos', !S.validar(sala).length, S.validar(sala).join(' | '));
+ok('trae objetos ya puestos', (Z.paraCasita(datos).salaCompas || []).length > 5);
+const capi = { id: 'capi', nombre: 'Capi', activo: true }, tibu = { id: 'tibu', nombre: 'Tibu', activo: false, enCasa: true }, serpi = { id: 'serpi', activo: false, enCasa: false };
+ok('lugarDe', S.lugarDe(capi) === 'escritorio' && S.lugarDe(tibu) === 'casa' && S.lugarDe(serpi) === 'guardado' && S.lugarDe({ activo: false }) === 'guardado');
+const sale = S.pasos(sala, tibu, 'escritorio');
+const i = (h) => sale.pasos.findIndex((p) => p.hacer === h);
+ok('salir: camina, cruza y solo después se activa', i('caminar') === 0 && i('cruzar') > 0 && i('cambio') > i('cruzar') && sale.pasos[i('cambio')].cambios.activo === true);
+const entra = S.pasos(sala, capi, 'casa', { cojin: { pos: [0, 0.9] } });
+ok('entrar: aparece, se desactiva y se sienta en su cojín', entra.pasos[1].hacer === 'aparecer' && entra.pasos.find((p) => p.hacer === 'cambio').cambios.activo === false && entra.pasos.at(-1).hacer === 'sentarse' && entra.pasos.find((p) => p.hacer === 'caminar').a[1] === 0.9);
+ok('no sale si ya está afuera', !!S.pasos(sala, capi, 'escritorio').error);
+ok('apagada: solo el cambio, sin paseo', S.pasos(sala, tibu, 'escritorio', { encendida: false }).pasos.length === 1);
+ok('alTocar: puerta=salir, timbre=llamar, clóset abre mascotas; apagada = nada', S.alTocar(sala, 'puerta').accion === 'salir' && S.alTocar(sala, 'timbre').accion === 'llamar' && S.alTocar(sala, 'closet').abre === 'mascotas' && S.alTocar(sala, 'puerta', { encendida: false }) === null);
+const muchos = Array.from({ length: 11 }, (_, k) => ({ id: 'c' + String(k).padStart(2, '0'), activo: false, enCasa: true }));
+const rep = S.reparto(sala, [...muchos, capi]);
+ok('reparto: un cojín por compa, estable; sobran esperan; escritorio no ocupa', Object.keys(rep).length === 11 && rep.c00.cojin === 0 && rep.c10.cojin === null && !rep.capi);
+const f = S.filas([capi, tibu]);
+ok('lista: botón contrario a donde está', f[0].boton.destino === 'casa' && f[1].boton.destino === 'escritorio');
+process.exitCode = mal ? 1 : 0;

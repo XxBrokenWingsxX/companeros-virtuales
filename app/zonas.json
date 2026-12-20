@@ -110,6 +110,153 @@
           "abre": "ajustes"
         }
       ]
+    },
+    "salaCompas": {
+      "cuarto": "salaCompas",
+      "nombre": "Sala de compañeros",
+      "objetos": [
+        {
+          "id": "puerta",
+          "mueble": "puerta-exterior",
+          "lado": "fondo",
+          "x": 0,
+          "accion": "salir"
+        },
+        {
+          "id": "timbre",
+          "mueble": "timbre",
+          "lado": "fondo",
+          "x": 1.1,
+          "accion": "llamar"
+        },
+        {
+          "id": "closet",
+          "mueble": "closet",
+          "x": -3.4,
+          "z": -2.3,
+          "rot": 0,
+          "abre": "mascotas"
+        },
+        {
+          "id": "espejo",
+          "mueble": "espejo",
+          "x": -2.2,
+          "z": -2.6,
+          "rot": 0,
+          "abre": "mascotas"
+        },
+        {
+          "id": "caballete",
+          "mueble": "caballete",
+          "x": 3.4,
+          "z": -2.2,
+          "rot": 0,
+          "accion": "decorar"
+        },
+        {
+          "id": "pizarron",
+          "mueble": "cuadro",
+          "lado": "izq",
+          "z": 0.4,
+          "abre": "mascotas"
+        },
+        {
+          "id": "tapete",
+          "mueble": "tapete",
+          "x": 0,
+          "z": 1.4,
+          "rot": 0
+        },
+        {
+          "id": "perchero",
+          "mueble": "perchero",
+          "x": -1,
+          "z": -2.6,
+          "rot": 0
+        },
+        {
+          "id": "planta1",
+          "mueble": "planta",
+          "x": 3.9,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "planta2",
+          "mueble": "planta",
+          "x": -3.9,
+          "z": 2.4,
+          "rot": 0
+        },
+        {
+          "id": "guirnalda",
+          "mueble": "guirnalda",
+          "lado": "fondo",
+          "x": 0
+        },
+        {
+          "id": "cuadro",
+          "mueble": "cuadro",
+          "lado": "fondo",
+          "x": 2.4
+        },
+        {
+          "id": "puf",
+          "mueble": "puf",
+          "x": 3.4,
+          "z": 1.2,
+          "rot": 0
+        },
+        {
+          "id": "tocador",
+          "mueble": "tocador",
+          "x": -3.4,
+          "z": -0.8,
+          "rot": 0
+        }
+      ],
+      "cojines": [
+        [
+          -2.4,
+          0.6
+        ],
+        [
+          -1.2,
+          1.4
+        ],
+        [
+          0,
+          0.9
+        ],
+        [
+          1.2,
+          1.4
+        ],
+        [
+          2.4,
+          0.6
+        ],
+        [
+          -1.8,
+          2.3
+        ],
+        [
+          -0.6,
+          2.4
+        ],
+        [
+          0.6,
+          2.4
+        ],
+        [
+          1.8,
+          2.3
+        ]
+      ],
+      "espera": [
+        0.4,
+        -1.9
+      ]
     }
   }
 }

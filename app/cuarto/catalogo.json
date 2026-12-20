@@ -59,6 +59,19 @@
       "piso": "madera",
       "fijo": true,
       "zona": "gestion"
+    },
+    "salaCompas": {
+      "plano": {
+        "col": 1,
+        "fila": 2
+      },
+      "nombre": "Sala de compañeros",
+      "emoji": "🏡",
+      "precio": 0,
+      "papel": "crema",
+      "piso": "madera",
+      "fijo": true,
+      "zona": "salaCompas"
     }
   },
   "estilos": {
