@@ -236,6 +236,7 @@ function armarVecino(id) {
     const color = (k) => (coloresCama() ? CAT.colores[m[k]]?.color : null); mg.userData.colorear?.(color('sabana'), color('almohada'));
     g.add(mg);
   }
+  for (const o of (estado.zonas?.objetos || {})[id] || []) { if (!PIEZAS[o.tipo]) continue; const zg = crearMueble(o.tipo, { luz: false, baja: true }); colocar(zg, o); g.add(zg); }   // objetos de las zonas fijas (4.18)
   return g;
 }
 function fotografiar(id, r, version) {
@@ -265,7 +266,7 @@ function refrescarAsomo() {
   const r = ritmo(CAT.vecinos, casaCompleta()), ahora = performance.now();
   if (!BAJA) {   // modo tostadora: puerta abierta pero sin foto
     const quienes = [...mascotas.entries()].filter(([, o]) => o.cuarto === id), vivo = quienes.some(([, o]) => !o.dormida);
-    const version = versionCuarto(estado, id, quienes.map(([k]) => k), nocheLuz());
+    const version = versionCuarto(estado, id, quienes.map(([k]) => k), nocheLuz()) + '|z' + ((estado.zonas?.objetos || {})[id] || []).map((o) => o.id).join();
     let f = fotos.get(id);
     if (debeRefrescar(f, ahora, r, version, vivo)) { f = fotografiar(id, r, version); pedirCuadro(); }
     f.usada = ahora;
