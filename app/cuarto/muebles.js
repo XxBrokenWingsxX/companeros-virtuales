@@ -675,9 +675,15 @@ function matPiso(e, tipo) {
 // Origen en el piso, centrada, mira a +z (en la pared del fondo); en la pared izquierda la gira cuarto.js.
 export function crearPuerta() {
   const g = new THREE.Group(), m = mat(0xb9825a), marco = mat(0xf7f0ea), dorado = mat(0xffd23f), oscuro = mat(0x6a4a3a);
-  g.add(en(caja(1.5, 2.65, .1, marco), 0, 1.33, 0)); g.add(en(caja(1.3, 2.5, .12, m), 0, 1.25, .03));
-  for (const y of [.55, 1.95]) g.add(en(caja(.9, .75, .03, mat(0xa87049)), 0, y, .1));       // tableros
-  g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), mat(0xe8d9a0)), .45, 1.2, .12));
+  g.add(en(caja(1.5, 2.65, .1, marco), 0, 1.33, 0));
+  // 4.20: la hoja gira en su bisagra (x=-.65) y detrás queda el hueco donde se ve la foto viva del cuarto vecino (cuarto.js le pone la imagen)
+  const hueco = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.5), new THREE.MeshBasicMaterial({ color: 0x2a2030 }));
+  hueco.position.set(0, 1.25, .06); hueco.visible = false; hueco.userData.sinSombra = true; g.add(hueco);
+  const hoja = new THREE.Group(); hoja.position.set(-.65, 0, .03); g.add(hoja);
+  hoja.add(en(caja(1.3, 2.5, .12, m), .65, 1.25, 0));
+  for (const y of [.55, 1.95]) hoja.add(en(caja(.9, .75, .03, mat(0xa87049)), .65, y, .07));       // tableros
+  hoja.add(en(new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), mat(0xe8d9a0)), 1.1, 1.2, .09));
+  g.userData.hoja = hoja; g.userData.hueco = hueco;
   // letrerito arriba con flechas ◀ ▶ para que se note que lleva a otros lados
   g.add(en(caja(.78, .2, .06, dorado), 0, 2.85, .02));
   for (const dx of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(.07, .12, 3), oscuro); f.rotation.z = -dx * Math.PI / 2; g.add(en(f, dx * .26, 2.85, .07)); }
