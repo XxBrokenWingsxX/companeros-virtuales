@@ -1327,11 +1327,12 @@ function ponerZona() {
 // letrero flotante con el nombre de lo que abre: así se entiende sin leer un manual
 function rotulo(o, g) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;
-  const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill();
-  x.fillStyle = '#5a3d4a'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  const x = c.getContext('2d'); x.fillStyle = '#fffaf3'; x.strokeStyle = '#c98aa0'; x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
+  x.fillStyle = '#4a2c3a'; x.font = 'bold 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
   const alto = new THREE.Box3().setFromObject(g).max.y;
-  s.scale.set(1.6, .36, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  s.scale.set(2.3, .52, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
   return s;
 }
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
