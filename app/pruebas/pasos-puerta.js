@@ -31,7 +31,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await raton('mouseMove', p); await raton('mouseDown', p); await raton('mouseUp', p); await espera(500);
   ok('un clic en la puerta abre "Desplazarte a…"', await C(`!document.querySelector('#menu-puerta').classList.contains('oculto') && document.querySelector('#menu-puerta h2').textContent.includes('Desplazarte')`));
   const lugares = await C(`[...document.querySelectorAll('#menu-puerta .lugar')].map((b) => b.dataset.cuarto)`);
-  ok('lista todos los otros cuartos (5)', lugares.length === 5 && !lugares.includes('dormitorio'), lugares.join());
+  ok('lista todos los otros cuartos', lugares.length === Object.keys(require('../cuarto/catalogo.json').cuartos).length - 1 && !lugares.includes('dormitorio'), lugares.join());
   await foto(cw, 'puerta-menu');
   await C(`document.querySelector('#menu-puerta .lugar[data-cuarto=cocina]').click()`); await espera(700);
   ok('elegir un lugar te lleva ahí y cierra el menú', (await C(`__cuarto.actual`)) === 'cocina' && await C(`document.querySelector('#menu-puerta').classList.contains('oculto')`));

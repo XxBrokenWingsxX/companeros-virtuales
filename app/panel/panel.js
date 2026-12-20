@@ -814,7 +814,9 @@ async function verNovedades(todas) {
   if (!l.length) return;
   abrirModal(h('div', { class: 'novedades' },
     h('h2', {}, '✨ ¿Qué hay de nuevo?'),
-    l.flatMap((n) => [h('h3', {}, `${n.titulo} `, h('small', { class: 'pista' }, 'versión ' + n.version)), h('ul', {}, n.cambios.map((c) => h('li', {}, c)))]),
+    l.flatMap((n) => [h('h3', {}, `${n.titulo} `, h('small', { class: 'pista' }, 'versión ' + n.version)), h('ul', {}, n.cambios.map((c) => h('li', {}, c))),
+      // 4.18: una novedad puede ofrecer probarse con un toque (novedades.json → probar: { texto, ruta, valor } = un ajuste)
+      ...(n.probar ? [h('p', {}, h('button', { class: 'probar', 'data-probar': n.probar.ruta, onclick: async () => { cerrarModal(); await app.poner(n.probar.ruta, n.probar.valor); } }, n.probar.texto))] : [])]),
     h('div', { class: 'pie' }, h('button', { class: 'primario', onclick: cerrarModal }, '¡Listo!'))));
   $('#modal-contenido').scrollTop = 0;
 }

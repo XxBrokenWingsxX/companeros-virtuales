@@ -120,7 +120,7 @@ window.__cuarto = {
   get estado() { return estado; }, get actual() { return actual; }, ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
-  get seleccion() { return seleccion; }, get cuarto() { return cuarto; },
+  get seleccion() { return seleccion; }, get cuarto() { return cuarto; }, get zonaG() { return zonaG; }, abrirVista: (id) => { const o = ((estado.zonas?.objetos || {})[actual] || []).find((x) => x.id === id); if (o) abrirVista(o); return !!o; },
   menuCompa: (id) => abrirMenuCompa(id), abrirCloset: (pet, mueble) => abrirCloset(pet, mueble), get closetAbierto() { return closetAbierto; },
   get luces() { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; },
   get lucesEncendidas() { let n = 0; scene.traverse((o) => { if (o.isPointLight && o.visible) n++; }); return n; },
@@ -1320,22 +1320,26 @@ function ponerZona() {
     const g = crearMueble(o.tipo); colocar(g, o);
     const brilla = o.brillo && dz(o)[o.brillo], n = o.insignia ? Number(dz(o)[o.insignia]) || 0 : 0;
     g.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.userData.zona = o; if (brilla && x.material?.emissive) { x.material = x.material.clone(); x.material.emissive.set(0xffe08a); x.material.emissiveIntensity = .45; } } });
-    zonaG.add(g); zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g));
+    zonaG.add(g); if (o.rotulo) zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g));
   }
   scene.add(zonaG); pedirCuadro();
 }
 // letrero flotante con el nombre de lo que abre: así se entiende sin leer un manual
 function rotulo(o, g) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;
-  const x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill();
-  x.fillStyle = '#5a3d4a'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  const x = c.getContext('2d'); x.fillStyle = '#fffaf3'; x.strokeStyle = '#c98aa0'; x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
+  x.fillStyle = '#4a2c3a'; x.font = 'bold 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
   const alto = new THREE.Box3().setFromObject(g).max.y;
-  s.scale.set(1.6, .36, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  s.scale.set(2.3, .52, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
   return s;
 }
-function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0]; return h?.object.userData.zona || null; }
-function abrirVista(o) { app.accion('panel', o.pestana); }
+function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
+async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
+  if (o.accion) { const r = await app.zona(o.zona, o.accion, o.id); if (r?.error) avisar(r.error); else if (r?.piezas) actualizar(r); return; }
+  app.accion('panel', o.pestana);
+}
 // lista clásica de atajos: siempre a la mano en el mundo único (por si no encuentras el objeto)
 function pintarAtajos() {
   const n = $('#atajos'); if (!n) return;
