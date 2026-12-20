@@ -54,6 +54,7 @@ export function crearReacciones(world) {
       if (antes.activo) {
         const fue = antes.tipo;
         world.media = { ...antes, activo: false };
+        world.escritorioVivo?.pantallaFin();
         for (const p of world.pets) if (p.state === 'dance' || p.state === 'watch') { p.setState('idle', 1.5); p.expr = 'normal'; }
         anunciar(fue === 'video' ? '¡oye, lo estaba viendo!' : pick(['¿y la música?', 'ay, se acabó la fiesta', '*se quita los audífonos*']), 2.5);
       }
@@ -76,6 +77,7 @@ export function crearReacciones(world) {
         const dormida = world.pets.find((p) => p.state === 'sleep');
         if (dormida) dormida.wake('¡¿qué es ese ruidazo?!');
       }
+      world.escritorioVivo?.pantalla(world.media);   // S14: cocina → aplausos, reggaetón → bailecito, terror → sustito
     }
   };
 }
