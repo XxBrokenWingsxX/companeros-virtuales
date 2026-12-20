@@ -12,6 +12,7 @@ import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 import { direccion } from '../src/plano.mjs';
+import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
 import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
@@ -122,7 +123,7 @@ window.__cuarto = {
   get tienda() { return tienda; },
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
-  get estado() { return estado; }, get actual() { return actual; }, get asomado() { return asomado; }, get fotosVecinos() { return [...fotos.keys()]; }, refrescarAsomo: () => refrescarAsomo(), rutaA: (de, a) => rutaA(de, a)?.map((p) => ({ cambia: p.cambia, x: p.pos.x, z: p.pos.z })), ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
+  get estado() { return estado; }, correrSala: (r) => sala().correr(r), get actual() { return actual; }, get asomado() { return asomado; }, get fotosVecinos() { return [...fotos.keys()]; }, refrescarAsomo: () => refrescarAsomo(), rutaA: (de, a) => rutaA(de, a)?.map((p) => ({ cambia: p.cambia, x: p.pos.x, z: p.pos.z })), ir: (id) => ir(id), abrirPuerta: () => abrirMenuPuerta(), menuVentana: (i) => abrirMenuVentana(i), pantallaDe: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camara), r = lienzo.getBoundingClientRect(); return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) }; }, get puertaG() { return puertaG; }, get ventanasG() { return ventanasG; }, puertaDe: (id) => puertaDe(id), elegir: (id) => elegir(muebles.get(id) || null),
   usar: (pet, id) => { const o = mascotas.get(pet), m = estado.piezas.find((q) => q.id === id), paso = m && pasoDeUso(m); if (!o || !paso) return false; dejar(o); o.cuarto = m.cuarto; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta = [paso]; o.espera = 0; return true; },
   mostrarVisita: (v, c) => mostrarVisita(v, c), salirVisita: () => salirVisita(), get visita() { return visita; },
   get seleccion() { return seleccion; }, get cuarto() { return cuarto; }, get zonaG() { return zonaG; }, abrirVista: (id) => { const o = ((estado.zonas?.objetos || {})[actual] || []).find((x) => x.id === id); if (o) abrirVista(o); return !!o; },
@@ -770,7 +771,7 @@ function pintarTienda() {
     const hay = (estado.cuartos[actual]?.ventanas || []).length;
     const f = fila('🪟', `Ventana (${hay})`, '🍪 0 · gratis', boton('Poner', async () => { const r = await app.cuarto.ventana(actual, { agregar: 'clasica' }); if (r.error) avisar(r.error); else actualizar(r); })); f.classList.add('ventana-gratis'); ul.append(f);
   }
-  let tipos = Object.keys(PIEZAS);
+  let tipos = Object.keys(PIEZAS).filter((k) => !PIEZAS[k].fijo);   // lo fijo de las zonas no se vende
   if (nuevo && consulta.trim()) {
     indiceBusqueda ||= Busqueda.indexar(PIEZAS, CAT.temporadas);
     // buscando, se mira toda la tienda aunque sea de otra temporada (sale con su candadito)
@@ -989,7 +990,7 @@ function abrirMenuCompa(id, dicho = '') {
       accion('galleta', '🍪 Darle una galleta', con(() => app.cuarto.galleta(id), '🍪 ¡ñam!')),
       accion('mimar', '💗 Acariciar', con(() => app.cuarto.mimar(id), '💗 ¡qué rico!')),
       accion('vestir', '👕 Vestir', () => abrirCloset(id)),
-      ...(((propio || estado)?.ajustesCasa || {}).salidaPorPuerta !== false ? [accion('puerta', c.fija ? '🚪 Salir al escritorio' : '🏠 Quedarme en casa', () => salirPorPuerta(id, !!c.fija))] : []),
+      ...(((propio || estado)?.ajustesCasa || {}).salidaPorPuerta !== false && ((propio || estado)?.ajustesCasa || {}).salaCompas === false ? [accion('puerta', c.fija ? '🚪 Salir al escritorio' : '🏠 Quedarme en casa', () => salirPorPuerta(id, !!c.fija))] : []),
       ...(estado.sinPanel ? [] : [accion('panel', '⚙️ Más opciones', () => { cerrarMenuPuerta(); app.accion('panel'); })])),
     crear('p', { className: 'pista', id: 'compa-dicho', textContent: dicho, role: 'status' }));
 }
@@ -1399,9 +1400,15 @@ function rotulo(o, g) {
   return s;
 }
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
+let _sala = null;   // 4.20 Sala de compañeros (cuarto/zona-salaCompas.js)
+const sala = () => (_sala ||= crearSala({ app, mascotas, estado: () => estado, zonaG: () => zonaG, dejar, rutaA, avisar, actualizar, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear }));
 async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
   if (o.zona === 'tienda') { tienda.alTocar(o); return; }   // la Tienda se atiende dentro de la casita (cuarto/zona-tienda.js)
-  if (o.accion) { const r = await app.zona(o.zona, o.accion, o.id); if (r?.error) avisar(r.error); else if (r?.piezas) actualizar(r); return; }
+  if (o.accion) {
+    const r = await app.zona(o.zona, o.accion, o.id);
+    if (r?.error) avisar(r.error); else if (r?.elegir) sala().menu(o, r.elegir, o.accion === 'salir' ? '🚪 ¿Quién sale?' : '🔔 ¿A quién llamas?'); else if (r?.pasos) sala().correr(r); else if (r?.piezas) actualizar(r);
+    return;
+  }
   app.accion('panel', o.pestana);
 }
 // lista clásica de atajos: siempre a la mano en el mundo único (por si no encuentras el objeto)

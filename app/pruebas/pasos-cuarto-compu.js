@@ -4,6 +4,7 @@ const { BrowserWindow } = require('electron');
 module.exports = async (ctx) => {
   const { ventanas, foto, js, espera } = ctx, t = require('./lib')(ctx);
   await t.listo();
+  await t.ajuste('rutinas.activo', false);   // de las 22:00 a las 8:00 los compas duermen y nadie va a la compu: la prueba no debe depender de la hora del reloj
   await t.P(`document.querySelector('#btn-cuarto').click(); 0`);
   let cw = null; for (let i = 0; i < 40 && !cw; i++) { await espera(250); cw = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('cuarto.html')); }
   t.ok('se abre la casita', !!cw); await espera(2500);

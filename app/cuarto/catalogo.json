@@ -81,6 +81,19 @@
       "fijo": true,
       "zona": "gestion"
     },
+    "salaCompas": {
+      "plano": {
+        "col": 1,
+        "fila": 2
+      },
+      "nombre": "Sala de compañeros",
+      "emoji": "🏡",
+      "precio": 0,
+      "papel": "crema",
+      "piso": "madera",
+      "fijo": true,
+      "zona": "salaCompas"
+    },
     "tienda": {
       "plano": { "col": 3, "fila": 0 },
       "nombre": "Tienda",
@@ -1416,6 +1429,24 @@
       "precio": 60,
       "ancho": 2.2,
       "fondo": 0.9,
+      "cat": "deco",
+      "fijo": true
+    },
+    "timbre": {
+      "nombre": "Timbre de la puerta",
+      "emoji": "🔔",
+      "precio": 0,
+      "ancho": 0.4,
+      "fondo": 0.1,
+      "cat": "deco",
+      "fijo": true
+    },
+    "puertaExterior": {
+      "nombre": "Puerta de afuera",
+      "emoji": "🚪",
+      "precio": 0,
+      "ancho": 1.2,
+      "fondo": 0.2,
       "cat": "deco",
       "fijo": true
     },

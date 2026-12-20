@@ -386,7 +386,7 @@ const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'cuartoCompu', 'salaRecuerdos'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'cuartoCompu', 'salaRecuerdos', 'salaCompas'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     tema: temaActual(), buzonNuevos: buzon.noLeidos().length, mundo: mundoUnico() ? 'unico' : 'clasico',
     zonas: { objetos: ZONAS_CASITA, atajos: ZONAS.atajos(ZONAS_DATOS), datos: datosDeZonas() },
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
@@ -418,6 +418,19 @@ function estadoRecuerdos() {
 }
 DATOS_ZONA.recuerdos = estadoRecuerdos;
 { const e = ZONAS.validar(ZONAS_DATOS, require('./cuarto/catalogo.json')); if (e.length) log('zonas.json: ' + e.join(' | ')); }
+// 4.19 Sala de compañeros (src/zona-salaCompas.js, puro). La puerta/timbre sin compa devuelven quién puede ir; con compa aplican el cambio de lugar.
+const SALA = require('./src/zona-salaCompas');
+const salaDatos = () => ({ encendida: (A().casa || {}).salaCompas !== false, filas: SALA.filas(A().mascotas), cojines: SALA.reparto(ZONAS_DATOS.zonas.salaCompas, A().mascotas) });
+const salaMover = (destino) => (_obj, id) => {
+  const filas = SALA.filas(A().mascotas), lugar = destino === 'escritorio' ? 'casa' : 'escritorio';
+  if (id === undefined) return { elegir: filas.filter((f) => f.lugar === lugar).map(({ id: i, nombre }) => ({ id: i, nombre })) };
+  const m = A().mascotas.find((x) => x.id === String(id)); if (!m) return { error: 'No encontré a ese compa.' };
+  const despues = destino === 'casa' ? A().mascotas.map((x) => (x.id === m.id ? { ...x, activo: false, enCasa: true } : x)) : A().mascotas;
+  const r = SALA.pasos(ZONAS_DATOS.zonas.salaCompas, m, destino, { encendida: salaDatos().encendida, cojin: SALA.reparto(ZONAS_DATOS.zonas.salaCompas, despues)[m.id] });
+  return r.error ? { error: r.error } : { pasos: r.pasos, compa: m.id };   // el cambio de lugar lo aplica la casita cuando el compa cruza (cuarto:compa)
+};
+DATOS_ZONA.salaCompas = salaDatos;
+ACCIONES_ZONA.salaCompas = { salir: salaMover('escritorio'), llamar: salaMover('casa'), decorar: () => ({ ok: true, decorar: true }) };
 function abrirCuarto(irA) {
   if (cuartoWin && !cuartoWin.isDestroyed()) { if (cuartoWin.isMinimized()) cuartoWin.restore(); cuartoWin.show(); cuartoWin.focus(); if (irA) cuartoWin.webContents.send('cuarto', datosCuarto({ irA })); return; }
   cuartoWin = new BrowserWindow({
