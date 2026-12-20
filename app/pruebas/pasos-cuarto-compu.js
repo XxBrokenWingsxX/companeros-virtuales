@@ -3,7 +3,8 @@
 const { BrowserWindow } = require('electron');
 module.exports = async (ctx) => {
   const { ventanas, foto, js, espera } = ctx, t = require('./lib')(ctx);
-  await espera(2500);
+  await t.listo();
+  await t.P(`document.querySelector('#btn-cuarto').click(); 0`);
   let cw = null; for (let i = 0; i < 40 && !cw; i++) { await espera(250); cw = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('cuarto.html')); }
   t.ok('se abre la casita', !!cw); await espera(2500);
   const C = (c) => js(cw, c);
