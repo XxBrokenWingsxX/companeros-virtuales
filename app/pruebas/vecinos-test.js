@@ -8,9 +8,9 @@ const ok = (c, m) => igual(!!c, true, m);
 const todos = () => true;
 
 // plano: arriba Dormitorio-Spa, abajo Cocina-Sala-Videojuegos-Jardín
-igual(V.vecinosDe(C, 'sala').map((v) => v.id), ['juegos', 'cocina', 'spa'], 'vecinos de la sala: juegos, cocina, spa');
+igual(V.vecinosDe(C, 'sala').map((v) => v.id), ['juegos', 'cocina', 'salaCompas', 'spa'], 'vecinos de la sala: juegos, cocina, spa y, abajo, la Sala de compañeros');
 igual(V.vecinosDe(C, 'jardin').map((v) => v.id), ['juegos', 'tienda'], 'el jardín pega con videojuegos y, arriba, con la Tienda');
-igual(V.vecinosDe(C, 'sala', (id) => id !== 'juegos').map((v) => v.id), ['cocina', 'spa'], 'los cerrados no cuentan');
+igual(V.vecinosDe(C, 'sala', (id) => id !== 'juegos').map((v) => v.id), ['cocina', 'salaCompas', 'spa'], 'los cerrados no cuentan');
 igual(V.vecinosDe({}, 'x'), [], 'sin plano: sin vecinos');
 
 igual(V.asomo(C, 'sala', { abierto: todos, anterior: 'cocina' }), 'cocina', 'se asoma el cuarto que acabas de dejar');

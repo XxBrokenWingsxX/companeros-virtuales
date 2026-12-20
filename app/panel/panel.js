@@ -1,5 +1,6 @@
 // Ventana "Mis compañeros": todo lo que la dueña puede elegir, sin nada técnico.
 import { miniatura, olvidarExterno } from './miniaturas.js';
+import { pintarAdornos } from '../adornos-dibujo.js';
 import { nombreRopa, ropaDe } from '../renderer/ropa-nombres.js';
 import { NIVELES, NIVEL_MAX, PREMIOS, nivelDe } from '../renderer/vida.js';
 
@@ -731,6 +732,15 @@ app.on.estadisticas(pintarSemana);
 
 // ---------- álbum ----------
 // 4.10: "tu año con los compas" (ajuste fechas.albumAnual); se arma con anual.json
+// 4.23: "un día como hoy" (la cajita de la Sala de recuerdos); sin recuerdos o con la sala apagada no se ve
+async function pintarHoy() {
+  const cont = $('#album-hoy'), r = await app.recuerdos.hoy();
+  if (!r?.length) { cont.hidden = true; return; }
+  cont.hidden = false;
+  cont.replaceChildren(h('h3', {}, '🎁 Un día como hoy'), ...r.map((x) => h('div', { class: 'fila' },
+    x.url ? h('img', { src: x.url, alt: '', style: 'height:48px;border-radius:8px' }) : null,
+    h('b', {}, x.hace), h('span', { class: 'relleno' }, x.texto || x.titulo))));
+}
 async function pintarAnual() {
   const cont = $('#album-anual'), r = await app.anual.album();
   if (!r || r.apagado) { cont.hidden = true; return; }
@@ -748,6 +758,7 @@ async function pintarAnual() {
 }
 async function pintarAlbum(lista) {
   pintarAnual().catch(() => {});
+  pintarHoy().catch(() => {});
   lista ||= await app.album.lista();
   const cont = $('#fotos');
   if (!lista.length) { cont.replaceChildren(h('div', { class: 'vacio' }, 'Todavía no hay fotos. ¡Tómales una! 📸')); return; }
@@ -856,6 +867,7 @@ function aplicarTema(t) {
   temaPuesto = Object.keys(t.panel || {});
   for (const k of temaPuesto) r.style.setProperty(k, t.panel[k]);
   r.dataset.tema = t.id; r.dataset.quieto = t.quieto ? '1' : '';
+  pintarAdornos(document.getElementById('adorno'), t, 'panel');   // 4.25
 }
 app.tema().then(aplicarTema); app.on.tema(aplicarTema);
 app.on.ajustes((a) => { A = a; pintarTodo(); });

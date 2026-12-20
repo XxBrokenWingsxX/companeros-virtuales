@@ -99,6 +99,7 @@
           <label class="interruptor"><input type="checkbox" data-ruta="fechas.disfraces"><i></i> Disfraces de temporada (Navidad, Día de Muertos, Halloween, 14 de febrero, 15 de septiembre…)</label>
           <label class="interruptor"><input type="checkbox" data-ruta="fechas.cumpleCompas"><i></i> Cumpleaños de los compas <small class="pista">(El día que cada compa cumple años contigo hay fiesta, pastel y regalo de galletas.)</small></label>
           <label class="interruptor"><input type="checkbox" data-ruta="fechas.albumAnual"><i></i> Álbum del año <small class="pista">(Resumen de tu año con los compas en el panel (y un avisito a fin de año).)</small></label>
+          <label class="interruptor"><input type="checkbox" data-ruta="fechas.fiestas"><i></i> 🎊 Fiesta en las fechas especiales <small class="pista">(El día de tu aniversario, tu cumple o una fecha tuya: fiesta con serpentinas y un compa te trae una tarjetita al buzón.)</small></label>
           <div class="fila">Mi cumpleaños:
             <select id="cumple-dia"></select> <select id="cumple-mes"></select>
             <input type="text" id="cumple-nombre" placeholder="Mi nombre (para felicitarme)" maxlength="30">
@@ -316,6 +317,7 @@
     <section id="tab-album" class="tab">
       <h1>Álbum de fotos</h1>
       <div class="caja ancha" id="album-anual" hidden></div>
+      <div class="caja ancha" id="album-hoy" hidden></div>
       <div class="fila">
         <button id="btn-foto2" class="primario">📸 Tomar foto ahora</button>
         <button id="btn-album" class="suave">📂 Abrir carpeta</button>
@@ -379,6 +381,7 @@
             <label>Tamaño de todos <input type="range" min="0.7" max="1.5" step="0.05" data-ruta="general.tamGeneral" data-num></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.fluida"><i></i> Caminar súper fluido <small class="pista">(se ve más suave, gasta un poquito más)</small></label>
             <label>🍂 Interfaz de temporada <select data-ruta="interfaz.tema"><option value="auto">Automática (según la fecha)</option><option value="otono">Otoño</option><option value="invierno">Invierno</option><option value="ahora">Colores de siempre</option></select> <small class="pista">(cambia colores y adornos del panel y de la casita)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="interfaz.adornos"><i></i> 🍂 Adornos animados de temporada <small class="pista">(honguitos, hojas, nieve y lucecitas; se quedan quietos en modo tostadora)</small></label>
             <label>🏡 Cómo se ve la app <select data-ruta="interfaz.mundo"><option value="unico">Un solo mundo (la casita es la app)</option><option value="clasico">Modo clásico (esta ventana de siempre)</option></select> <small class="pista">(en el mundo único, cada sección se abre desde un objeto de la Sala de gestión)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sistema.tostadora"><i></i> 🍞 Modo tostadora <small class="pista">(para compus lentitas: menos cuadros por segundo, 3D más ligero, menos efectos y menos cosas vigilando. Se ven igual de lindos)</small></label>
           </div>
@@ -519,9 +522,13 @@
             <label class="interruptor"><input type="checkbox" data-ruta="casa.camaraDeslizante"><i></i> La cámara se desliza al cambiar de cuarto <small class="pista">(Al ir a otro cuarto la imagen se desliza hacia donde queda la puerta)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.salidaPorPuerta"><i></i> Los compas salen y entran por la puerta de la casita <small class="pista">(Desde el menú de un compa en la casita: camina a la puerta y sale al escritorio, o regresa a quedarse en casa)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.tiendaAtendida"><i></i> Los vendedores atienden detrás del mostrador <small class="pista">(Los compas con "vendedor" o "vendedora" en su nombre se quedan atendiendo el mostrador de la casita)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.salaRecuerdos"><i></i> Sala de recuerdos <small class="pista">(Un cuarto con el álbum, el diario, los recordatorios, el buzón y la cajita de un día como hoy)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.vecinosVivos"><i></i> Se asoman los cuartos vecinos por la puerta</label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.casaCompleta"><i></i> Casa completa <small class="pista">(Los cuartos vecinos se ven siempre al día; pesa más en la compu)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="casa.comprarHablando"><i></i> Comprar hablando con los vendedores de la Tienda (apagado: la lista de siempre)</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.cuartoCompu"><i></i> 🖥️ Cuarto de la compu: los compas entran a arreglar la compu <small class="pista">(Si algo anda mal (memoria llena, pila baja, calor), se prende un foquito y un compa entra a la pantalla. Nunca borra nada sin preguntarte.)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.salaCompas"><i></i> Sala de compañeros: los compas salen y entran por su puerta</label>
+            <label class="interruptor"><input type="checkbox" data-ruta="casa.mensajero"><i></i> 📮 Un compa lleva las cartas al buzón de la casita <small class="pista">(Cuando llega una carta de la otra compu, un compa la lleva caminando al buzón (solo en el mundo único). Apagado: solo suena el aviso.)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sprites.parpadeo"><i></i> David y Lizbeth (imagen) parpadean <small class="pista">(apagado: ojos siempre abiertos)</small></label>
             <label class="interruptor"><input type="checkbox" data-ruta="sprites.brazos"><i></i> Brazos con balanceo al caminar (David y Lizbeth)</label>
           </div>
@@ -559,6 +566,7 @@
             <p class="pista" id="firma"></p>
             <label class="interruptor"><input type="checkbox" data-ruta="general.novedades"><i></i> ✨ Contarme las novedades al actualizar</label>
             <label class="interruptor"><input type="checkbox" data-ruta="general.amistades"><i></i> 💞 Los mejores amigos se juntan <small class="pista">(Los compas muy amigos juegan, comen y duermen juntos.)</small></label>
+            <label class="interruptor"><input type="checkbox" data-ruta="general.vidaSocial"><i></i> Amistades, peleítas y antojos <small class="pista">(Los compas se hacen amigos, se pican y se contentan, y piden antojos según el clima (sin crecer: no suben de nivel por esto).)</small></label>
             <div class="fila">
               <button id="btn-actualizar" class="suave">Buscar actualizaciones</button>
               <button id="btn-novedades" class="suave">✨ Ver novedades</button>
