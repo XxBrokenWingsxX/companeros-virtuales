@@ -430,6 +430,7 @@ function registrarExternos() {   // la lista de modelos propios solo la manda la
   for (const [id, o] of mascotas) if (o.kind.startsWith('ext_')) quitarMascota(id);
 }
 const LUGARES = {
+  mostrador: [[0, 0, -.92]],   // detrás del mostrador, de cara a la cámara
   cama: [[-.75, .97, -.2], [.2, .97, .05], [1.1, .97, .3]],
   camagrande: [[-.8, .97, -.65], [-.8, .97, .65], [.85, .97, -.65], [.85, .97, .65]],   // separados: caben los gorditos
   sillon: [[-.6, .73, .1], [.6, .73, .1]],
@@ -443,7 +444,7 @@ const ORDEN_DORMIR = ['camagrande', 'cama', 'nido', 'sillon', 'cojin', 'puf', 't
 // un punto del mueble (en sus coordenadas) llevado al cuarto
 const puntoDe = (m, [x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(m.esc || 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.rot || 0).add(new THREE.Vector3(m.x, m.y || 0, m.z));
 // 4.5 (ajuste casa.usanMuebles): muebles que los compas usan de verdad: [globito, hacia dónde miran respecto al mueble]
-const USOS = { sauna: ['♨️', 0], inodoro: ['🙈', 0], lavabo: ['🫧', Math.PI], garrafon: ['💧', Math.PI], mesaterraza: ['🍖', 0] };
+const USOS = { sauna: ['♨️', 0], inodoro: ['🙈', 0], lavabo: ['🫧', Math.PI], garrafon: ['💧', Math.PI], mesaterraza: ['🍖', 0], mostrador: ['🛒', 0] };
 const usanMuebles = () => ((propio || estado)?.ajustesCasa || {}).usanMuebles !== false;
 function pasoDeUso(m) {   // null si no se usa o ya está ocupado
   if (!USOS[m.tipo]) return null;
@@ -517,7 +518,18 @@ function rutaA(de, a) {   // todos los cuartos abiertos se conectan por la puert
   if (!estado.cuartos[a]?.abierto) return null;
   return de === a ? [] : [{ pos: puertaPos(de) }, { cambia: a, pos: puertaPos(a) }];
 }
-function elegirViaje(o) {
+// 4.17.0 (ajuste casa.tiendaAtendida): quien tenga "vendedor/a" en su nombre atiende el mostrador de la casita y no anda paseando
+const esVendedor = (id) => /vendedor/i.test(estado.mascotas.find((m) => m.id === id)?.nombre || '');
+function irAlMostrador(o, id) {
+  if (((propio || estado)?.ajustesCasa || {}).tiendaAtendida === false || !usanMuebles() || !esVendedor(id)) return false;
+  for (const m of estado.piezas.filter((q) => q.tipo === 'mostrador')) {
+    const paso = pasoDeUso(m), ruta = paso && rutaA(o.cuarto, m.cuarto);
+    if (paso && ruta) { o.ruta = [...ruta, paso]; o.espera = 0; return true; }
+  }
+  return false;
+}
+function elegirViaje(o, quien = [...mascotas].find(([, x]) => x === o)?.[0]) {
+  if (quien && irAlMostrador(o, quien)) return;
   const abiertos = Object.keys(CUARTOS).filter((c) => estado.cuartos[c].abierto);
   const id = Math.random() < .3 ? o.cuarto : abiertos[Math.floor(Math.random() * abiertos.length)];
   const ruta = id === o.cuarto ? [] : rutaA(o.cuarto, id);
@@ -568,7 +580,7 @@ function simular(dt) {
     if (paso.cambia) { o.cuarto = paso.cambia; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta.shift(); continue; }
     const falta = paso.pos.clone().sub(o.pos); falta.y = 0;
     const d = falta.length(), avance = 1.7 * dt;
-    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); paso.alLlegar?.(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = (paso.uso.tipo === 'mesaterraza' ? 25 : 8) + Math.random() * 8; o.moviendo = false; continue; } }
+    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); paso.alLlegar?.(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = (paso.uso.tipo === 'mostrador' ? 600 : paso.uso.tipo === 'mesaterraza' ? 25 : 8) + Math.random() * 8; o.moviendo = false; continue; } }
     else {
       falta.multiplyScalar(avance / d); o.pos.add(falta); o.moviendo = true; o.giro = Math.atan2(falta.x, falta.z);
       if (o.sprite) o.dir = falta.dot(new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0)) < 0 ? -1 : 1;

@@ -1,4 +1,12 @@
 {
+  "4.17.0": {
+    "titulo": "mostrador de tienda con vendedores",
+    "cambios": [
+      "Nuevo mueble en la tienda de la casita: el Mostrador, con caja registradora y toldo de rayas.",
+      "Si un compa tiene \"vendedor\" o \"vendedora\" en su nombre, se queda atendiendo detrás del mostrador en vez de andar paseando.",
+      "Se puede apagar en Ajustes > Su día a día > Mi casita (\"Los vendedores atienden detrás del mostrador\")."
+    ]
+  },
   "4.16.0": {
     "titulo": "los compas salen por la puerta",
     "cambios": [
