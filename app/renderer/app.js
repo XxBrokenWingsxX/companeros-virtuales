@@ -263,6 +263,7 @@ desk.onCommand((cmd, arg) => {
     case 'escondidas': juegos.escondidas(); break;
     case 'carreras': juegos.carreras(); break;
     case 'parejas': case 'simon': case 'vasitos': case 'estrellitas': puzles[cmd](); break;
+    case 'pesca': if (world.ajustes?.casa?.pesca !== false) puzles.pesca(); break;
     case 'galleta': juguetes.ponerGalleta(); break;
     case 'aviso': world.decir(arg); break;
     case 'panel-rect': world.panelRect = arg; if (arg && lastMouse && enPanel(lastMouse.x, lastMouse.y) && !drag) { hovered = null; setIgnore(true); } break;
