@@ -568,7 +568,7 @@ function simular(dt) {
     if (paso.cambia) { o.cuarto = paso.cambia; o.pos.copy(paso.pos); o.g.position.copy(o.pos); o.ruta.shift(); continue; }
     const falta = paso.pos.clone().sub(o.pos); falta.y = 0;
     const d = falta.length(), avance = 1.7 * dt;
-    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = (paso.uso.tipo === 'mesaterraza' ? 25 : 8) + Math.random() * 8; o.moviendo = false; continue; } }
+    if (d <= avance) { o.pos.copy(paso.pos); o.ruta.shift(); paso.alLlegar?.(); if (!o.ruta.length) { o.espera = 3 + Math.random() * 8; o.moviendo = false; } if (paso.uso) { o.g.position.copy(o.pos); empezarUso(o, paso.uso); o.espera = (paso.uso.tipo === 'mesaterraza' ? 25 : 8) + Math.random() * 8; o.moviendo = false; continue; } }
     else {
       falta.multiplyScalar(avance / d); o.pos.add(falta); o.moviendo = true; o.giro = Math.atan2(falta.x, falta.z);
       if (o.sprite) o.dir = falta.dot(new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0)) < 0 ? -1 : 1;
@@ -893,6 +893,15 @@ function abrirCaja(clase, ...hijos) {
   pedirCuadro();
 }
 async function pedirCompa(promesa) { const r = await promesa; if (r.error) avisar(r.error); actualizar(r); return r; }
+// 4.16.0 (ajuste casa.salidaPorPuerta): el compa camina a la puerta y es él quien sale (activo) o se queda (casa); nada de botón mágico
+function salirPorPuerta(id, activo) {
+  const o = mascotas.get(id); cerrarMenuPuerta();
+  const hecho = () => pedirCompa(app.cuarto.compa(id, { activo }));
+  if (!o || o.dormida) return hecho();
+  dejar(o); o.espera = 0;
+  o.ruta = [{ pos: puertaPos(o.cuarto), alLlegar: () => { if (activo) o.g.visible = false; hecho(); } }];
+  avisar(activo ? `🚪 ${estado.mascotas.find((x) => x.id === id)?.nombre || 'Tu compa'} sale al escritorio…` : '🏠 Se queda en casa');
+}
 function abrirMenuCompa(id, dicho = '') {
   const c = estado.mascotas.find((x) => x.id === id); if (!c || visita) return;
   const nombre = crear('input', { id: 'compa-nombre', value: c.nombre, maxLength: 20, ariaLabel: 'Nombre' });
@@ -907,6 +916,7 @@ function abrirMenuCompa(id, dicho = '') {
       accion('galleta', '🍪 Darle una galleta', con(() => app.cuarto.galleta(id), '🍪 ¡ñam!')),
       accion('mimar', '💗 Acariciar', con(() => app.cuarto.mimar(id), '💗 ¡qué rico!')),
       accion('vestir', '👕 Vestir', () => abrirCloset(id)),
+      ...(((propio || estado)?.ajustesCasa || {}).salidaPorPuerta !== false ? [accion('puerta', c.fija ? '🚪 Salir al escritorio' : '🏠 Quedarme en casa', () => salirPorPuerta(id, !!c.fija))] : []),
       ...(estado.sinPanel ? [] : [accion('panel', '⚙️ Más opciones', () => { cerrarMenuPuerta(); app.accion('panel'); })])),
     crear('p', { className: 'pista', id: 'compa-dicho', textContent: dicho, role: 'status' }));
 }
