@@ -348,6 +348,19 @@ const FABRICAS = {
     for (const x of [-1, 1]) g.add(en(caja(.05, .8, .05, mat(0xb8875a)), x, .9, .4));
     for (let i = 0; i < 6; i++) g.add(en(caja(.36, .05, .06, mat(i % 2 ? 0xfdf8f2 : 0xe8577a)), -.9 + i * .36, 1.28, .38));   // toldo de rayas
   },
+  // Timbre de la puerta de afuera (solo de la zona Sala de compañeros)
+  timbre(g) {
+    g.add(en(caja(.3, .42, .06, mat(0xfdf8f2)), 0, 1.35, 0));
+    g.add(en(new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .05, 10), mat(0xffc46b)), 0, 1.35, .05));
+    g.children.at(-1).rotation.x = Math.PI / 2;
+  },
+  // Puerta de afuera: marco de madera, hoja de color y perilla; los compas cruzan por aquí
+  puertaExterior(g) {
+    g.add(en(caja(1.2, 2.3, .12, mat(0x8a5a3c)), 0, 1.15, 0));
+    g.add(en(caja(1.0, 2.15, .1, mat(0xb9561f)), 0, 1.08, .05));
+    g.add(en(caja(.7, .6, .06, mat(0xd9a877)), 0, 1.55, .1));
+    g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), mat(0xffc46b)), .38, 1.05, .12));
+  },
 };
 
 // 4.7: cabeza de ventilador mirando a +z; devuelve las aspas para girarlas

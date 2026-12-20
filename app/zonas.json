@@ -117,7 +117,7 @@
       "objetos": [
         {
           "id": "puerta",
-          "mueble": "puerta-exterior",
+          "mueble": "puertaExterior",
           "lado": "fondo",
           "x": 0,
           "accion": "salir"
