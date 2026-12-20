@@ -60,7 +60,6 @@ A().gaming = { activo: true, energia: true, prioridad: true, onedrive: true, sin
 // 3.4.0: lo que había elegido antes (batería, CPU, estirarse) pasa a las opciones nuevas, una sola vez
 if (habitat.migrar(A())) ajustes.guardar();
 // mascotas nuevas que salieron después de instalar (como Serpi): aparecen apagaditas en la lista
-A().interfaz ||= {}; if (!ZONAS.MODOS.includes(A().interfaz.mundo)) { A().interfaz.mundo = ZONAS.modo(A().interfaz, A().primeraVez); ajustes.guardar(); }   // 4.18: quien ya la usaba sigue en clásico
 for (const k of ['serpi', 'mailo']) if (!A().mascotas.some((m) => m.kind === k)) { A().mascotas.push(nuevaMascota(k, { activo: false })); ajustes.guardar(); }
 
 // Estrategia para esconder/mostrar la ventana de los compas (archivo opcional estrategia-ventana.txt en la carpeta de datos):
@@ -400,7 +399,7 @@ function avisarTema(forzar) { const t = temaActual(); if (!forzar && t.id === ul
 function avisarCuarto() { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto()); }
 function cambioCuarto(extra) { vida.guardar(); send('vida', vida.datos); setTimeout(avisarCuarto, 0); return datosCuarto(extra); }
 // ---------- un solo mundo (4.18, ajuste interfaz.mundo: unico | clasico; ver src/zonas.js y zonas.json) ----------
-const mundoUnico = () => ZONAS.modo(A().interfaz, A().primeraVez) === 'unico';
+const mundoUnico = () => ZONAS.modo(A().interfaz) === 'unico';
 // cada zona puede mandarle datos a la casita (llegan por el canal 'cuarto' en datos.zonas.datos[zona]) y recibir acciones
 // por el canal 'zona:accion'. Los hilos de cada zona registran aquí sus funciones (la lógica vive en src/zona-*.js).
 const DATOS_ZONA = {};      // zona → () => datos
