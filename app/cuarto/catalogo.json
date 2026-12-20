@@ -72,6 +72,17 @@
       "piso": "madera",
       "fijo": true,
       "zona": "salaCompas"
+    },
+    "tienda": {
+      "plano": { "col": 3, "fila": 0 },
+      "nombre": "Tienda",
+      "emoji": "🛍️",
+      "precio": 0,
+      "papel": "limon",
+      "piso": "madera",
+      "fijo": true,
+      "puerta": { "lado": "fondo", "x": 0 },
+      "zona": "tienda"
     }
   },
   "estilos": {
@@ -1317,7 +1328,7 @@
       "ancho": 0.4,
       "fondo": 0.1,
       "cat": "deco",
-      "soloZona": true
+      "fijo": true
     },
     "puertaExterior": {
       "nombre": "Puerta de afuera",
@@ -1326,7 +1337,16 @@
       "ancho": 1.2,
       "fondo": 0.2,
       "cat": "deco",
-      "soloZona": true
+      "fijo": true
+    },
+    "estanteTienda": {
+      "nombre": "Estante de la tienda",
+      "emoji": "🗄️",
+      "precio": 0,
+      "ancho": 1.4,
+      "fondo": 0.5,
+      "cat": "deco",
+      "fijo": true
     }
   },
   "cultivos": {

@@ -29,7 +29,7 @@ function paraCasita(datos) {
   for (const [zid, z] of Object.entries(datos?.zonas || {})) {
     r[z.cuarto] = (z.objetos || []).map((o) => {
       const v = (o.abre && datos.vistas[o.abre]) || {};
-      return { id: 'zona-' + o.id, tipo: o.mueble, x: o.x ?? 0, z: o.z ?? 0, rot: o.rot || 0, lado: o.lado, y: o.y, rotulo: o.rotulo || (o.abre ? `${v.emoji || ''} ${v.nombre || o.abre}`.trim() : ''), vista: o.abre, pestana: o.abre ? v.pestana || o.abre : null, accion: o.accion, zona: zid, insignia: o.insignia, brillo: o.brillo };
+      return { id: 'zona-' + o.id, tipo: o.mueble, x: o.x ?? 0, z: o.z ?? 0, rot: o.rot || 0, lado: o.lado, y: o.y, rotulo: o.rotulo || (o.abre ? `${v.emoji || ''} ${v.nombre || o.abre}`.trim() : ''), vista: o.abre, pestana: o.abre ? v.pestana || o.abre : null, accion: o.accion, estante: o.estante, zona: zid, insignia: o.insignia, brillo: o.brillo };
     });
   }
   return r;
