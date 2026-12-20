@@ -1456,5 +1456,11 @@
       "emoji": "🪜",
       "ancho": 2
     }
+  },
+  "vecinos": {
+    "_nota": "4.20.0: foto viva de los cuartos vecinos (src/vecinos.mjs). ms y pixeles; casaCompleta es el ajuste apagado que pesa mas.",
+    "normal": { "cadaMs": 20000, "minMs": 1500, "maxFotos": 2, "ancho": 192, "alto": 352 },
+    "casaCompleta": { "cadaMs": 1000, "minMs": 250, "maxFotos": 6, "ancho": 256, "alto": 480 },
+    "aperturaPuerta": -1.15
   }
 }

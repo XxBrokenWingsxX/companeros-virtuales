@@ -1,4 +1,12 @@
 {
+  "4.19.0": {
+    "titulo": "Cuartos vecinos",
+    "cambios": [
+      "Al ir de un cuarto a otro, por la puerta entreabierta se asoma el cuarto vecino, como si lo vieras de verdad.",
+      "Los compas ahora cruzan la puerta a la vista: entran por ella y salen por la del otro cuarto.",
+      "Se puede apagar en Ajustes. También hay \"Casa completa\" (apagada): los vecinos se ven siempre al día, pero pesa más en la compu."
+    ]
+  },
   "4.18.0": {
     "titulo": "un solo mundo: la Sala de gestión",
     "cambios": [
@@ -6,7 +14,11 @@
       "Modo \"un solo mundo\" (Ajustes > Lo básico > \"Cómo se ve la app\"): la casita es la app, \"Mis compañeros\" te lleva a la Sala de gestión y cada sección se abre encima del cuarto con un botón para volver. A la derecha hay atajos por si no encuentras el objeto.",
       "El modo clásico (la ventana de siempre) sigue igual y es el que viene puesto."
     ],
-    "probar": { "texto": "🏡 Probar el mundo único", "ruta": "interfaz.mundo", "valor": "unico" }
+    "probar": {
+      "texto": "🏡 Probar el mundo único",
+      "ruta": "interfaz.mundo",
+      "valor": "unico"
+    }
   },
   "4.17.0": {
     "titulo": "mostrador de tienda con vendedores",
