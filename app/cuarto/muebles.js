@@ -338,6 +338,16 @@ const FABRICAS = {
       g.add(en(new THREE.Mesh(new THREE.IcosahedronGeometry(.1, 0), mat(c)), x, y, z));
     }
   },
+  // Mostrador de tienda  (plantilla de cv nuevo mueble: afina forma y color)
+  mostrador(g) {
+    const m = mat(0xc98a5a);
+    g.add(en(caja(2.2, .5, 0.9, m), 0, .25, 0));
+    g.add(en(caja(1.98, .12, 0.81, mat(0xfdf8f2, { roughness: 1 })), 0, .56, 0));
+    g.add(en(caja(.42, .26, .3, mat(0x8fd3c0)), .6, .75, .1));      // caja registradora
+    g.add(en(caja(.3, .12, .02, mat(0xfff0a8)), .6, .9, .27));
+    for (const x of [-1, 1]) g.add(en(caja(.05, .8, .05, mat(0xb8875a)), x, .9, .4));
+    for (let i = 0; i < 6; i++) g.add(en(caja(.36, .05, .06, mat(i % 2 ? 0xfdf8f2 : 0xe8577a)), -.9 + i * .36, 1.28, .38));   // toldo de rayas
+  },
 };
 
 // 4.7: cabeza de ventilador mirando a +z; devuelve las aspas para girarlas

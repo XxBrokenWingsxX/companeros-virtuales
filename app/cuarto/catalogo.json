@@ -1278,6 +1278,14 @@
       "ancho": 0.6,
       "fondo": 0.6,
       "cat": "deco"
+    },
+    "mostrador": {
+      "nombre": "Mostrador de tienda",
+      "emoji": "🛒",
+      "precio": 60,
+      "ancho": 2.2,
+      "fondo": 0.9,
+      "cat": "deco"
     }
   },
   "cultivos": {
