@@ -1319,7 +1319,8 @@
       "precio": 60,
       "ancho": 2.2,
       "fondo": 0.9,
-      "cat": "deco"
+      "cat": "deco",
+      "fijo": true
     },
     "timbre": {
       "nombre": "Timbre de la puerta",

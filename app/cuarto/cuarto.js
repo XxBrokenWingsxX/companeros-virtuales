@@ -769,7 +769,7 @@ function pintarTienda() {
     const hay = (estado.cuartos[actual]?.ventanas || []).length;
     const f = fila('🪟', `Ventana (${hay})`, '🍪 0 · gratis', boton('Poner', async () => { const r = await app.cuarto.ventana(actual, { agregar: 'clasica' }); if (r.error) avisar(r.error); else actualizar(r); })); f.classList.add('ventana-gratis'); ul.append(f);
   }
-  let tipos = Object.keys(PIEZAS).filter((k) => !PIEZAS[k].soloZona);   // 4.19: lo de las zonas no se vende
+  let tipos = Object.keys(PIEZAS).filter((k) => !PIEZAS[k].fijo);   // lo fijo de las zonas no se vende
   if (nuevo && consulta.trim()) {
     indiceBusqueda ||= Busqueda.indexar(PIEZAS, CAT.temporadas);
     // buscando, se mira toda la tienda aunque sea de otra temporada (sale con su candadito)
