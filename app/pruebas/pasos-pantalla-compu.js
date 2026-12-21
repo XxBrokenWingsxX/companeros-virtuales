@@ -28,6 +28,12 @@ module.exports = async (ctx) => {
   t.ok('solo se puede limpiar lo de la lista', (await C(`app.zona('pantalla', 'limpiar', 'todo')`)).ok === false);
   const r = await C(`app.zona('pantalla', 'limpiar', 'temporales')`);
   t.ok('limpiar temporales regresa lo que dice el compa', r.ok === true && typeof r.frase === 'string' && r.frase.length > 3, r.frase);
+  // buzón: las cartas llegan a una tabla con sobres dentro de la casita
+  global.__mensajero?.buzon?.guardar('mensaje', 'Lizbeth', 'Hola, ¿ya comiste? 💕', 'prueba-pantalla-1');
+  await C(`__cuarto.abrirVista('zona-buzon'); 0`);
+  t.ok('el buzón abre SOLO las cartas, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .carta').length >= 1 && !document.querySelector('#pantalla .pant-icono')`), 8000));
+  await C(`document.querySelector('#pantalla .carta.nueva')?.click(); 0`); await espera(900);
+  t.ok('tocar un sobre lo abre y lo marca como leído', global.__mensajero.buzon.noLeidos().length === 0);
   await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);
   await C(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`); await espera(300);
   t.ok('Escape apaga la pantalla', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));

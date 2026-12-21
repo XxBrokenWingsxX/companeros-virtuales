@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let cartas = [], ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -15,6 +15,7 @@ export async function abrir(a = 'escritorio') {
   p.onpointerdown = (e) => { if (e.target === p) cerrar(); };
   p.replaceChildren(marco('💻 ' + (datos?.titulo || 'Mi compu'), el('p', { className: 'pant-carga', textContent: '🖥️ Encendiendo la compu…' })));
   ctx.pedirCuadro();
+  if (a === 'buzon') { const r = await ctx.app.zona('buzon', 'lista'); cartas = r?.cartas || []; pintar(); return; }
   const r = await ctx.app.zona(ZONA, 'abrir');
   if (r?.error || !r?.iconos) { cerrar(); ctx.avisar(r?.error || 'No pude prender la compu.'); return; }
   datos = r; pintar();
@@ -29,6 +30,7 @@ function marco(titulo, contenido, atras) {
 
 function pintar() {
   const p = $('#pantalla');
+  if (vista === 'buzon') { p.replaceChildren(buzon()); ctx.pedirCuadro(); return; }
   const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : escritorio();
   p.replaceChildren(marco(r.titulo, r.nodo, vista !== raiz)); ctx.pedirCuadro();
 }
@@ -91,4 +93,27 @@ function control(c) {
     : c.tipo === 'hora' ? el('input', { type: 'time', value: c.valor || '', onchange: (e) => e.target.value && poner(c, e.target.value) })
     : el('select', { onchange: (e) => poner(c, e.target.value) }, ...c.opciones.map((o) => el('option', { value: o.v, textContent: o.t, selected: String(o.v) === String(c.valor) })));
   return el('label', { className: 'pant-fila-ctl' }, c.texto + ' ', ent);
+}
+
+// ---------- Buzón: las cartas que llegaron, como sobres sobre una tabla (solo lo recibido; lo demás de "otras compus" sigue en la lista) ----------
+const ICONO = { mensaje: '💌', archivo: '📦', cartita: '💖' };
+const hora = (t) => new Date(t).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function buzon() {
+  const sin = cartas.filter((c) => !c.leido).length;
+  const tarjeta = (c) => {
+    const e = el('article', { className: 'carta' + (c.leido ? '' : ' nueva'), tabIndex: 0, title: c.leido ? '' : 'Tócala para abrirla', onclick: () => abrirCarta(c, e) },
+      el('span', { className: 'sobre', textContent: c.leido ? '📭' : '📬' }), el('div', { className: 'cuerpo' }, el('b', { textContent: `${ICONO[c.tipo] || '✉️'} ${c.de || 'Tus compas'}` }), el('p', { textContent: c.texto }), el('small', { textContent: hora(c.t) })));
+    return e;
+  };
+  const lista = cartas.length ? cartas.map(tarjeta) : [el('p', { className: 'pant-sub', textContent: 'No ha llegado nada todavía. Cuando alguien te mande algo, un compa lo deja aquí.' })];
+  const todo = el('button', { textContent: '📭 Marcar todo como leído', disabled: !sin, onclick: async () => { cartas = (await ctx.app.zona('buzon', 'leer'))?.cartas || cartas; pintar(); } });
+  const mas = el('button', { textContent: '📞 Mandar cartas y visitas (lista clásica)', onclick: () => { cerrar(); ctx.app.accion('panel', 'red'); } });
+  const barra = el('div', { className: 'pant-barra' }, el('b', { textContent: `📬 Buzón${sin ? ` · ${sin} sin leer` : ''}` }), el('button', { className: 'pant-x', textContent: '✕', title: 'Cerrar', onclick: cerrar }));
+  return el('div', { className: 'pant-monitor buzon-tabla', role: 'dialog', ariaLabel: 'Buzón' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, ...lista, el('div', { className: 'pant-fila-botones' }, todo, mas))));
+}
+async function abrirCarta(c, nodo) {
+  if (c.leido) return;
+  c.leido = true; nodo.classList.remove('nueva'); nodo.classList.add('abriendo'); nodo.querySelector('.sobre').textContent = '📭';
+  await ctx.app.zona('buzon', 'leer', [c.id]);
+  setTimeout(() => pintar(), 500);
 }

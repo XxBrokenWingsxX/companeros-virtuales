@@ -124,3 +124,12 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 @keyframes pant-late { to { opacity: .45; } }
 #efectos { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
 .efecto { position: absolute; transform: translate(-50%, -50%); line-height: 1; filter: drop-shadow(0 3px 3px rgba(60, 30, 40, .25)); will-change: transform, opacity; }
+/* buzón: sobres sobre una tabla de madera */
+.buzon-tabla .pant-pantalla { background: linear-gradient(160deg, #E9C9A0, #D9AE7E); border-color: #7a4e33; }
+.buzon-tabla .pant-pie { display: none; }
+.carta { display: flex; gap: 10px; align-items: flex-start; background: #FFFBF2; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; box-shadow: 0 2px 0 #b98d5f, 0 4px 8px rgba(60, 30, 20, .2); cursor: default; }
+.carta .sobre { font-size: 30px; } .carta p { margin: 2px 0; white-space: pre-wrap; } .carta small { color: var(--suave); }
+.carta.nueva { cursor: pointer; border-left: 5px solid var(--rosa); animation: pant-late 1.2s infinite alternate; }
+.carta.abriendo { animation: carta-abre .5s ease-out forwards; }
+.pant-fila-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+@keyframes carta-abre { 50% { transform: scale(1.04) rotate(-1.5deg); } to { transform: scale(1); } }

@@ -1133,6 +1133,11 @@ function registrarIPC() {
     [pantallaCompu.ACCIONES.guion](tipo) { return pantallaCompu.LIMPIEZAS.includes(tipo) ? { guion: pantallaCompu.guion(pantallaCompu.PANT.iconos.find((x) => x.limpia === tipo)?.anim) } : { guion: [] }; },
     async [pantallaCompu.ACCIONES.limpiar](tipo) { if (!pantallaCompu.LIMPIEZAS.includes(tipo)) return { ok: false, error: 'Eso no se puede limpiar.' }; const r = await accionCompu(tipo); return { ...r, frase: pantallaCompu.frase(tipo, r) }; },
   };
+  // 4.29 buzón dentro de la casita: solo lo recibido (src/buzon.js); mandar cartas y visitas aún vive en la lista clásica
+  ACCIONES_ZONA.buzon = {
+    lista: () => ({ cartas: buzon.lista().slice(0, 80) }),
+    leer(ids) { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return { cartas: buzon.lista().slice(0, 80) }; },
+  };
   ipcMain.handle('ajustes:nueva-mascota', (_e, kind, base) => {
     const nueva = nuevaMascota(kind);
     const m = { ...nueva, ...(base || {}), id: nueva.id, kind, activo: true };
