@@ -340,4 +340,10 @@ ok('visita recibida da 2 (dos al día)', C.evento('visita-recibida').galletas ==
   K.mover(aparatos[0], { apagada: false });
   ok('4.7: se apagan y se prenden', apagado === true && !('apagada' in p(aparatos[0])));
 }
+{
+  const { cambiosCompa } = require('../src/casa');
+  const r = cambiosCompa({}, { tam: 'grande', personalidad: 'dormilon', zona: 'centro', volumen: 140 }, {});
+  ok('4.29: tamaño, personalidad, zona y volumen (acotado) se pueden cambiar', r.tam === 'grande' && r.personalidad === 'dormilon' && r.zona === 'centro' && r.volumen === 100);
+  ok('4.29: valores raros se ignoran', !Object.keys(cambiosCompa({}, { tam: 'gigante', personalidad: 'x', zona: '__proto__', volumen: 'abc' }, {})).length);
+}
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTodo bien'); process.exit(fallas ? 1 : 0);
