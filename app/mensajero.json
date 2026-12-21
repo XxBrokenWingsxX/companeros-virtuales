@@ -3,8 +3,7 @@
   "tipos": ["mensaje", "cartita", "archivo"],
   "maxPorViaje": 3,
   "destinos": [
-    { "zona": "recuerdos", "objeto": "buzon" },
-    { "zona": "gestion", "objeto": "buzon" }
+    { "zona": "recuerdos", "objeto": "buzon" }
   ],
   "textos": {
     "sale": "¡Tengo carta para el buzón! ✉️",

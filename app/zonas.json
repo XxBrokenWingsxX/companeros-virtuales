@@ -53,52 +53,6 @@
       "nombre": "Sala de gestión",
       "objetos": [
         {
-          "id": "compas",
-          "mueble": "sillon",
-          "x": 0.6,
-          "z": 0.4,
-          "rot": 0,
-          "abre": "mascotas"
-        },
-        {
-          "id": "compu",
-          "mueble": "escritorio",
-          "x": -2.6,
-          "z": -2.6,
-          "rot": 0,
-          "abre": "compu"
-        },
-        {
-          "id": "album",
-          "mueble": "librero",
-          "x": 0.4,
-          "z": -3.05,
-          "rot": 0,
-          "abre": "album"
-        },
-        {
-          "id": "diario",
-          "mueble": "mesita",
-          "x": 2.2,
-          "z": 1.6,
-          "rot": 0,
-          "abre": "diario"
-        },
-        {
-          "id": "reloj",
-          "mueble": "reloj",
-          "x": -0.9,
-          "lado": "fondo",
-          "abre": "recordatorios"
-        },
-        {
-          "id": "buzon",
-          "mueble": "casapajaros",
-          "z": -0.8,
-          "lado": "izq",
-          "abre": "red"
-        },
-        {
           "id": "juegos",
           "mueble": "arcade",
           "x": -4.1,
