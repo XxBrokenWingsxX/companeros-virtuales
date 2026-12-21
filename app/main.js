@@ -1249,8 +1249,11 @@ function registrarIPC() {
   ipcMain.handle('diario:borrar', (_e, id) => diarioBorrar(id));
   // 4.29 diario y álbum dentro de la casita (cuarto/pantalla.js)
   ACCIONES_ZONA.diario = { lista: () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), firma: A().diario?.firma || '' }), agregar: diarioAgregar, borrar: diarioBorrar };
+  ACCIONES_ZONA.novedades = { lista: () => novedades.entradas(require('./novedades.json'), require('./package.json').version) };   // 4.37 las novedades se leen en la compu de la casita
   ACCIONES_ZONA.album = {
     lista: () => ({ fotos: listaAlbum() }),
+    // 4.37 "tu año con los compas" (mismo cálculo que la lista clásica)
+    anual: () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))),
     borrar(nombre) { try { fs.unlinkSync(path.join(carpetaAlbum(), path.basename(String(nombre)))); } catch {} return { fotos: listaAlbum() }; },
     abrir() { fs.mkdirSync(carpetaAlbum(), { recursive: true }); shell.openPath(carpetaAlbum()); return { ok: true }; },
     // 4.35 stickers de los compas (la casita dibuja las imágenes; aquí solo se guardan, mismo sitio que en la lista clásica)

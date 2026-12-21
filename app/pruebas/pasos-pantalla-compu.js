@@ -12,7 +12,7 @@ module.exports = async (ctx) => {
   await irA('cuartocompu');
   const ventanasAntes = BrowserWindow.getAllWindows().length;
   t.ok('el objeto de la compu existe en el cuarto de la compu', await C(`__cuarto.abrirVista('zona-computadora')`));
-  t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 7`), 15000));
+  t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 8`), 15000));
   t.ok('no se abrió ninguna ventana nueva', BrowserWindow.getAllWindows().length === ventanasAntes);
   t.ok('la compu abre SOLO lo de la compu (sin Ajustes ni lista clásica)', await C(`![...document.querySelectorAll('#pantalla .pant-icono')].some((b) => /Ajustes|clásica/.test(b.textContent))`));
   await C(`[...document.querySelectorAll('#pantalla .pant-icono')].find((b) => /papelera/i.test(b.textContent)).click(); 0`);
@@ -20,7 +20,7 @@ module.exports = async (ctx) => {
   t.ok('se ve la animación de la papelera (bote y cosas volando)', await t.hasta(() => C(`document.querySelectorAll('#efectos .efecto').length > 4`), 30000));
   t.ok('al terminar el compa dice cuánto limpió y vuelve a estar libre', await t.hasta(() => C(`document.querySelectorAll('#efectos .efecto').length === 0 && /listo|vac|papelera|No pude/i.test(document.querySelector('#letrero')?.textContent || '')`), 30000));
   // 4.36 Descargas, modo gaming y semana dentro de la compu (ya no hace falta la lista clásica)
-  t.ok('la compu trae Descargas, Modo gaming y Mi semana', await C(`['Descargas', 'Modo gaming', 'Mi semana'].every((n) => [...document.querySelectorAll('#pantalla .pant-icono')].some((b) => b.textContent.includes(n)))`));
+  t.ok('la compu trae Descargas, Modo gaming, Mi semana y las novedades', await C(`['Descargas', 'Modo gaming', 'Mi semana', 'hay de nuevo'].every((n) => [...document.querySelectorAll('#pantalla .pant-icono')].some((b) => b.textContent.includes(n)))`));
   const dp = await C(`app.zona('descargas', 'plan')`);
   t.ok('Descargas dice cuántos archivos hay sueltos', typeof dp.total === 'number' || !!dp.error);
   const gl = await C(`app.zona('gaming', 'lista')`);

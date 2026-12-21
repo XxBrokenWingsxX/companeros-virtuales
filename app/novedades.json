@@ -1,4 +1,12 @@
 {
+  "4.37.0": {
+    "titulo": "Lo que faltaba del Legacy",
+    "cambios": [
+      "En los ajustes de la compu ya están los que faltaban: escritorio con vida, ordenar Descargas, horario de No molestar y avisos de novedades y amistades.",
+      "Tu año con los compas sale arriba del álbum.",
+      "La compu tiene un periódico: ¿Qué hay de nuevo? con lo de cada versión."
+    ]
+  },
   "4.36.0": {
     "titulo": "Todo lo de tu compu, en la compu",
     "cambios": [
