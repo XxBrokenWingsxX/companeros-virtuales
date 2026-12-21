@@ -26,6 +26,7 @@ const comandos = {
   'medir-windows': 'Imprime el comando de PowerShell para medir RAM/GPU/VRAM en Windows',
   'probar-pr': 'Imprime cómo correr y medir la rama de un PR en Windows con datos temporales (sin instalador, sin ImprPant)',
   'liberar-pr': 'En la rama de un PR de versión: notas desde novedades.json → armar → preparar → commit y push (no mergea)',
+  'ajustes-mundo': 'Genera app/ajustes-mundo.json (ajustes dentro de la casita) desde panel.html; --revisar solo comprueba',
   tema: 'Revisa los temas de color por temporada (contraste de cada par; --sueltos cuenta colores fuera de las variables)',
   rendimiento: 'Mide la casita por cuarto con muchos muebles (dibujados, triángulos, luces, ms) y compara con --etiqueta antes',
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',

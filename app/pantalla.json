@@ -1,0 +1,133 @@
+{
+  "_": "La pantalla de la compu dentro de la casita (4.29). Datos: escritorio con iconos, qué hace cada uno y qué dice el compa al terminar. Lógica pura en src/pantalla.js; dibujo en cuarto/pantalla.js. Ajustes: ajustes-mundo.json (generado con cv ajustes-mundo).",
+  "titulo": "Mi compu",
+  "iconos": [
+    {
+      "id": "memoria",
+      "emoji": "🧠",
+      "nombre": "Liberar memoria",
+      "limpia": "memoria",
+      "pista": "Les pido a las apps que suelten lo que no usan. No cierro nada.",
+      "anim": {
+        "modo": "dentro",
+        "tipo": "burbujas",
+        "ms": 4200,
+        "props": [
+          "💭",
+          "💨",
+          "🫧",
+          "✨"
+        ],
+        "herramienta": "🧠"
+      }
+    },
+    {
+      "id": "papelera",
+      "emoji": "🗑️",
+      "nombre": "Vaciar papelera",
+      "limpia": "papelera",
+      "pista": "Saco lo que ya tiraste a la papelera.",
+      "anim": {
+        "modo": "visible",
+        "tipo": "lanzar",
+        "ms": 4800,
+        "props": [
+          "📄",
+          "📦",
+          "🍂",
+          "🥫",
+          "📰"
+        ],
+        "destino": "🗑️",
+        "herramienta": "🗑️"
+      }
+    },
+    {
+      "id": "temporales",
+      "emoji": "🧹",
+      "nombre": "Borrar temporales",
+      "limpia": "temporales",
+      "pista": "Solo los archivos que las apps dejaron tirados hace más de un día.",
+      "anim": {
+        "modo": "visible",
+        "tipo": "barrido",
+        "ms": 4600,
+        "props": [
+          "💨",
+          "🍂",
+          "✨",
+          "🧽"
+        ],
+        "herramienta": "🧹"
+      }
+    },
+    {
+      "id": "salud",
+      "emoji": "💖",
+      "nombre": "Cómo anda",
+      "vista": "salud"
+    }
+  ],
+  "frases": {
+    "entrando": "¡Voy! Me meto a la compu…",
+    "memoria": "¡Listo! Liberé {mb} MB de memoria.",
+    "memoriaPoco": "Ya quedó, pero casi no se soltó nada. Si sigue lenta, cierra lo que no uses.",
+    "papelera": "¡Listo! Vacié la papelera ({mb} MB).",
+    "papeleraVacia": "La papelera ya estaba vacía.",
+    "temporales": "¡Listo! Borré {mb} MB de archivos temporales.",
+    "temporalesPoco": "No había temporales viejitos que borrar.",
+    "ocupado": "Ya hay un compa limpiando, espera tantito.",
+    "error": "No pude hacerlo esta vez."
+  },
+  "juegos": [
+    {
+      "id": "escondidas",
+      "emoji": "🙈",
+      "nombre": "Escondidas",
+      "texto": "Una se esconde detrás de algo. ¡Encuéntrala! (+6 🍪)"
+    },
+    {
+      "id": "carreras",
+      "emoji": "🏁",
+      "nombre": "Carreras",
+      "texto": "Haz clic en tu favorita y que gane la mejor. (+10 🍪 si le atinas)"
+    },
+    {
+      "id": "parejas",
+      "emoji": "🃏",
+      "nombre": "Parejas",
+      "texto": "Voltea cartitas y encuentra a los compas iguales. (hasta +8 🍪)"
+    },
+    {
+      "id": "simon",
+      "emoji": "🎵",
+      "nombre": "Simón dice",
+      "texto": "Repite el orden en que se iluminan. Cada ronda se alarga. (hasta +8 🍪)"
+    },
+    {
+      "id": "vasitos",
+      "emoji": "🥤",
+      "nombre": "Vasitos",
+      "texto": "Sigue la galleta con la mirada y adivina en cuál vasito quedó. (hasta +8 🍪)"
+    },
+    {
+      "id": "estrellitas",
+      "emoji": "⭐",
+      "nombre": "Estrellitas",
+      "texto": "Apaga todas las estrellas: cada toque cambia la de al lado. (hasta +8 🍪)"
+    },
+    {
+      "id": "pesca",
+      "emoji": "🎣",
+      "nombre": "Pesca tranquila",
+      "texto": "Espera con calma, tira cuando pique y junta peces. (hasta +8 🍪)"
+    },
+    {
+      "id": "galleta",
+      "emoji": "🍪",
+      "nombre": "Galletas",
+      "texto": "Ponles una galleta en el platito. Cada día les regalan 10 (y más si vienes varios días seguidos).",
+      "boton": "Poner una galleta"
+    }
+  ]
+}

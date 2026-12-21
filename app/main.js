@@ -16,7 +16,7 @@ const { iniciarMedios } = require('./src/medios');
 const { crearActualizador } = require('./src/actualizaciones');
 const { vigilarCPU, vigilarDescargas, vigilarPantallaCompleta } = require('./src/sistema');
 const salud = require('./src/salud');
-const cuartoCompu = require('./src/cuarto-compu'), zonaCuartoCompu = require('./src/zona-cuartocompu');
+const pantallaCompu = require('./src/pantalla'), cuartoCompu = require('./src/cuarto-compu'), zonaCuartoCompu = require('./src/zona-cuartocompu');
 const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
@@ -1108,7 +1108,7 @@ function registrarIPC() {
     }
     ajustes.guardar(); avisarAjustes();
   });
-  ipcMain.handle('ajustes:poner', (_e, ruta, valor) => {
+  const ponerAjuste = (ruta, valor) => {
     ponerRuta(A(), ruta, valor);
     ajustes.guardar();
     if (ruta.startsWith('general.iniciarConWindows')) aplicarInicioConWindows();
@@ -1124,7 +1124,40 @@ function registrarIPC() {
     if (ruta === 'interfaz.mundo') { if (panel && !panel.isDestroyed()) setTimeout(() => panel && !panel.isDestroyed() && panel.close(), 300); avisarCuarto(); }
     avisarAjustes();
     return A();
-  });
+  };
+  ipcMain.handle('ajustes:poner', (_e, ruta, valor) => ponerAjuste(ruta, valor));
+  // 4.29 pantalla de la compu dentro de la casita (src/pantalla.js): solo ajustes de la lista, y limpiezas de la lista
+  ACCIONES_ZONA[pantallaCompu.ZONA] = {
+    juegos: () => ({ juegos: pantallaCompu.PANT.juegos }),
+    async [pantallaCompu.ACCIONES.abrir]() { return { resumen: pantallaCompu.resumen(await salud.estado(true)), ajustes: pantallaCompu.ajustes(A()), iconos: pantallaCompu.PANT.iconos, titulo: pantallaCompu.PANT.titulo, frases: pantallaCompu.PANT.frases }; },
+    [pantallaCompu.ACCIONES.ajustes]() { return { ajustes: pantallaCompu.ajustes(A()) }; },
+    [pantallaCompu.ACCIONES.poner](ruta, valor) { const v = pantallaCompu.validar(ruta, valor); if (!v.ok) return { error: v.error }; ponerAjuste(String(ruta), v.valor); return { ok: true, valor: v.valor }; },
+    [pantallaCompu.ACCIONES.guion](tipo) { return pantallaCompu.LIMPIEZAS.includes(tipo) ? { guion: pantallaCompu.guion(pantallaCompu.PANT.iconos.find((x) => x.limpia === tipo)?.anim) } : { guion: [] }; },
+    async [pantallaCompu.ACCIONES.limpiar](tipo) { if (!pantallaCompu.LIMPIEZAS.includes(tipo)) return { ok: false, error: 'Eso no se puede limpiar.' }; const r = await accionCompu(tipo); return { ...r, frase: pantallaCompu.frase(tipo, r) }; },
+  };
+  // 4.29 buzón dentro de la casita: solo lo recibido (src/buzon.js); mandar cartas y visitas aún vive en la lista clásica
+  ACCIONES_ZONA.buzon = {
+    lista: () => ({ cartas: buzon.lista().slice(0, 80) }),
+    leer(ids) { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return { cartas: buzon.lista().slice(0, 80) }; },
+  };
+  // 4.29 compañeros dentro de la casita (pizarrón de la sala y menú de cada compa): lista completa y despedirse
+  const listaCompas = () => ({ compas: A().mascotas.map((m) => ({ id: m.id, kind: m.kind, nombre: m.nombre, activo: !!m.activo, enCasa: m.enCasa ?? m.activo, tam: m.tam, personalidad: m.personalidad || 'normal', zona: m.zona || 'todo', volumen: m.volumen ?? 70, accesorio: m.accesorio, cuerpo: m.cuerpo, pies: m.pies, premio: m.premio, xp: vida.datos.pets?.[m.id]?.xp || 0 })) });
+  ACCIONES_ZONA.compas = {
+    lista: listaCompas,
+    despedir(id) { ponerAjuste('mascotas', A().mascotas.filter((m) => m.id !== String(id))); avisarCuarto(); return listaCompas(); },
+  };
+  // 4.29 recordatorios dentro de la casita (pizarrón del reloj): agua, estirarse, pomodoro, citas y fechas
+  const datosRecordatorios = () => ({ recordatorios: A().recordatorios, pomodoro: A().pomodoro, pomodoroAhora: pomodoro && { fase: pomodoro.fase, fin: pomodoro.fin }, fechas: A().fechas, catalogo: require('./ajustes-mundo.json').recordatorios });
+  ACCIONES_ZONA.recordatorios = {
+    abrir: datosRecordatorios,
+    poner(ruta, valor) { const v = pantallaCompu.validar(ruta, valor); if (!v.ok) return { error: v.error }; ponerAjuste(String(ruta), v.valor); return datosRecordatorios(); },
+    pomodoro(empezar) { if (empezar) empezarPomodoro(); else pararPomodoro(); return datosRecordatorios(); },
+    agregarCita(d) { const c = pantallaCompu.cita(d); if (c.error) return { error: c.error }; ponerAjuste('recordatorios.citas', [...A().recordatorios.citas, c.cita]); return datosRecordatorios(); },
+    quitarCita(id) { ponerAjuste('recordatorios.citas', A().recordatorios.citas.filter((x) => x.id !== String(id))); return datosRecordatorios(); },
+    guardarCumple(d) { const c = pantallaCompu.cumple(d); if (c.error) return { error: c.error }; ponerAjuste('fechas.cumple', c.cumple); return datosRecordatorios(); },
+    agregarFecha(d) { const f = pantallaCompu.fechaEspecial(d); if (f.error) return { error: f.error }; ponerAjuste('fechas.especiales', [...A().fechas.especiales, f.fecha]); return datosRecordatorios(); },
+    quitarFecha(i) { ponerAjuste('fechas.especiales', A().fechas.especiales.filter((_, j) => j !== Number(i))); return datosRecordatorios(); },
+  };
   ipcMain.handle('ajustes:nueva-mascota', (_e, kind, base) => {
     const nueva = nuevaMascota(kind);
     const m = { ...nueva, ...(base || {}), id: nueva.id, kind, activo: true };
@@ -1208,8 +1241,17 @@ function registrarIPC() {
   ipcMain.handle('visita:pedir', (_e, id) => (visitas ? visitas.pedir(String(id)) : { error: 'La red de casa está apagada.' }));
   // diario de pareja
   ipcMain.handle('diario:lista', () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), conectadas: red ? red.conectados().length : 0 }));
-  ipcMain.handle('diario:agregar', (_e, d) => { try { diario.agregar({ texto: d?.texto, foto: d?.foto }); const g = casa.evento('diario'); if (g.galletas || g.textos.length) { cambioCuarto(); send('eco-aviso', g.textos[0] || `+${g.galletas} 🍪`); } return { ok: true, entradas: diarioLista() }; } catch (e) { return { ok: false, error: e.message }; } });
-  ipcMain.handle('diario:borrar', (_e, id) => { const ok = !!diario?.borrar(String(id)); return { ok, entradas: diarioLista() }; });
+  const diarioAgregar = (d) => { try { diario.agregar({ texto: d?.texto, foto: d?.foto }); const g = casa.evento('diario'); if (g.galletas || g.textos.length) { cambioCuarto(); send('eco-aviso', g.textos[0] || `+${g.galletas} 🍪`); } return { ok: true, entradas: diarioLista() }; } catch (e) { return { ok: false, error: e.message }; } };
+  const diarioBorrar = (id) => { const ok = !!diario?.borrar(String(id)); return { ok, entradas: diarioLista() }; };
+  ipcMain.handle('diario:agregar', (_e, d) => diarioAgregar(d));
+  ipcMain.handle('diario:borrar', (_e, id) => diarioBorrar(id));
+  // 4.29 diario y álbum dentro de la casita (cuarto/pantalla.js)
+  ACCIONES_ZONA.diario = { lista: () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), firma: A().diario?.firma || '' }), agregar: diarioAgregar, borrar: diarioBorrar };
+  ACCIONES_ZONA.album = {
+    lista: () => ({ fotos: listaAlbum() }),
+    borrar(nombre) { try { fs.unlinkSync(path.join(carpetaAlbum(), path.basename(String(nombre)))); } catch {} return { fotos: listaAlbum() }; },
+    abrir() { fs.mkdirSync(carpetaAlbum(), { recursive: true }); shell.openPath(carpetaAlbum()); return { ok: true }; },
+  };
   // avisos: calendario y Descargas
   ipcMain.handle('calendario:estado', () => calendario.estado());
   ipcMain.handle('anual:album', () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))));

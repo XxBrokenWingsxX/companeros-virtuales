@@ -20,6 +20,7 @@ import { crearObjetos } from './zona-objetos.js';   // 4.30: fiesta, adoptar, no
 import * as Edicion from '../src/edicion.mjs';
 import * as Barrita from '../src/barrita.mjs';   // 4.30: tira de abajo, no diegética   // 4.29: el menú lateral solo edita en el mundo único
 import { crearMensajero } from './mensajero.js';
+import * as Pantalla from './pantalla.js';   // 4.29: pantalla de la compu dentro de la casita
 import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
 
 const app = window.app;
@@ -1004,8 +1005,9 @@ function abrirMenuCompa(id, dicho = '') {
       accion('galleta', '🍪 Darle una galleta', con(() => app.cuarto.galleta(id), '🍪 ¡ñam!')),
       accion('mimar', '💗 Acariciar', con(() => app.cuarto.mimar(id), '💗 ¡qué rico!')),
       accion('vestir', '👕 Vestir', () => abrirCloset(id)),
+      accion('caracter', '✏️ Cómo es', () => abrirCaracter(id)),
       ...(((propio || estado)?.ajustesCasa || {}).salidaPorPuerta !== false && ((propio || estado)?.ajustesCasa || {}).salaCompas === false ? [accion('puerta', c.fija ? '🚪 Salir al escritorio' : '🏠 Quedarme en casa', () => salirPorPuerta(id, !!c.fija))] : []),
-      ...(estado.sinPanel ? [] : [accion('panel', '⚙️ Más opciones', () => { cerrarMenuPuerta(); app.accion('panel'); })])),
+      ...(estado.sinPanel || estado.mundo === 'unico' ? [] : [accion('panel', '⚙️ Más opciones', () => { cerrarMenuPuerta(); app.accion('panel'); })])),
     crear('p', { className: 'pista', id: 'compa-dicho', textContent: dicho, role: 'status' }));
 }
 function abrirCloset(pet = null, mueble = closetAbierto) {
@@ -1040,6 +1042,33 @@ function abrirCloset(pet = null, mueble = closetAbierto) {
   abrirCaja('lado', ...hijos);
   $('#menu-puerta .caja').scrollTop = arriba;
 }
+// ---------- 4.29: el pizarrón de la sala (todos los compas de un vistazo) y "cómo es" cada uno (antes solo en la ventana vieja) ----------
+async function abrirPizarron() {
+  if (visita) return;
+  const r = await app.zona('compas', 'lista'), compas = r?.compas || [];
+  const tarjetas = compas.map((c) => {
+    const img = crear('img', { alt: '' }); miniatura(c.kind, c.accesorio || 'ninguno', 96).then((u) => { img.src = u; }).catch(() => {});
+    const donde = c.activo ? '🖥️ En el escritorio' : '🏠 En la casita';
+    const b = crear('button', { className: 'lugar', onclick: () => abrirMenuCompa(c.id) }, img, crear('span', { textContent: `${c.nombre} · ⭐ ${nivelDe(c.xp || 0)}` }), crear('span', { className: 'gente', textContent: donde }));
+    b.dataset.compa = c.id; return b;
+  });
+  abrirCaja('', crear('h2', { textContent: '🐾 Mis compañeros' }), crear('p', { className: 'pista', textContent: 'Toca a uno para hablarle, vestirlo o cambiarle cómo es. Para que salgan o entren, usa la puerta de la sala.' }),
+    crear('div', { className: 'lista ropero' }, ...(tarjetas.length ? tarjetas : [crear('p', { className: 'pista', textContent: 'Aún no hay compañeros. Adopta uno 🥚' })])));
+}
+const TAMANOS = [['chico', 'Chico'], ['mediano', 'Mediano'], ['grande', 'Grande']], PERSONALIDADES = [['normal', '😊 Normal'], ['tranquilo', '😌 Tranquilo'], ['jugueton', '🤸 Juguetón'], ['dormilon', '😴 Dormilón']], DONDE = [['todo', 'Todo el escritorio'], ['izquierda', 'A la izquierda'], ['centro', 'En medio'], ['derecha', 'A la derecha']];
+async function abrirCaracter(id, despedirse = false) {
+  const c = ((await app.zona('compas', 'lista'))?.compas || []).find((x) => x.id === id); if (!c) return;
+  const cambiar = async (cambios) => { const r = await pedirCompa(app.cuarto.compa(id, cambios)); if (!r.error) abrirCaracter(id); };
+  const fila = (clave, lista) => crear('div', { className: 'fila' }, ...lista.map(([v, t]) => { const b = crear('button', { textContent: t, className: c[clave] === v ? 'elegido' : '', onclick: () => cambiar({ [clave]: v }) }); b.dataset[clave] = v; b.ariaPressed = String(c[clave] === v); return b; }));
+  const vol = crear('input', { type: 'range', min: 0, max: 100, value: c.volumen, ariaLabel: 'Volumen de sus soniditos', onchange: () => cambiar({ volumen: Number(vol.value) }) });
+  const adios = despedirse
+    ? crear('div', { className: 'fila' }, crear('span', { textContent: `¿Seguro que quieres despedirte de ${c.nombre}?` }), accionBtn('Sí, despedirme', async () => { cerrarMenuPuerta(); await app.zona('compas', 'despedir', id); avisar(`👋 ${c.nombre} se fue. Puedes adoptar otro cuando quieras.`); }, 'despedir-si'), accionBtn('No', () => abrirCaracter(id), 'despedir-no'))
+    : accionBtn(`👋 Despedirme de ${c.nombre}`, () => abrirCaracter(id, true), 'despedir');
+  abrirCaja('lado', crear('h2', { textContent: `✏️ Cómo es ${c.nombre}` }),
+    crear('h2', { textContent: 'Tamaño' }), fila('tam', TAMANOS), crear('h2', { textContent: 'Personalidad' }), fila('personalidad', PERSONALIDADES),
+    crear('h2', { textContent: '¿Dónde vive en el escritorio?' }), fila('zona', DONDE), crear('h2', { textContent: 'Volumen de sus soniditos' }), vol, crear('div', { className: 'fila' }, adios));
+}
+function accionBtn(texto, fn, clave) { const b = crear('button', { textContent: texto, onclick: fn }); b.dataset.accion = clave; return b; }
 function abrirMenuPuerta() {
   const m = $('#menu-puerta'), gente = {};
   for (const o of mascotas.values()) gente[o.cuarto] = (gente[o.cuarto] || '') + (EMOJI[o.kind] || '🐾');
@@ -1288,7 +1317,7 @@ $('#btn-vender').onclick = async () => {
   if (!r.error) avisar(`Vendido 💰 +${r.ganado} 🍪`);
 };
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') cerrarMenuPuerta();
+  if (e.key === 'Escape') { cerrarMenuPuerta(); Pantalla.cerrar(); }
   if (!seleccion || e.target.tagName === 'SELECT') return;
   if (e.key === 'r' || e.key === 'R') $('#btn-girar').click();
   else if (e.key === 'Escape') elegir(null);
@@ -1427,14 +1456,17 @@ async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona 
     if (r?.error) avisar(r.error); else if (r?.elegir) sala().menu(o, r.elegir, o.accion === 'salir' ? '🚪 ¿Quién sale?' : '🔔 ¿A quién llamas?'); else if (r?.pasos) sala().correr(r); else if (r?.piezas) actualizar(r);
     return;
   }
+  if (estado.mundo === 'unico' && o.pestana === 'mascotas') { if (/closet|espejo/.test(o.id)) abrirCloset(null, null); else abrirPizarron().catch((e) => console.error('pizarrón: ' + e.message)); return; }   // 4.29: los compas se ven y se visten dentro de la casita
+  if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { Pantalla.abrir(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
   app.accion('panel', o.pestana);
 }
+const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes', red: 'buzon', diario: 'diario', album: 'album', recordatorios: 'recordatorios', juegos: 'juegos' };   // pestaña → qué abre la pantalla
 // lista clásica de atajos: siempre a la mano en el mundo único (por si no encuentras el objeto)
 function pintarAtajos() {
   const n = $('#atajos'); if (!n) return;
   const si = estado.mundo === 'unico' && !visita;
   n.classList.toggle('oculto', !si); if (!si) return;
-  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => app.accion('panel', a.pestana); return b; }));
+  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => (a.pestana === 'mascotas' && abrirPizarron) ? abrirPizarron() : (PANTALLA[a.pestana] ? Pantalla.abrir(PANTALLA[a.pestana]) : app.accion('panel', a.pestana)); return b; }));
 }
 function pintarBarrita() {
   const n = $('#barrita'); if (!n) return;
@@ -1479,6 +1511,7 @@ function actualizar(d) {
   $('#galletas').textContent = estado.galletas;
   pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); if (d.mundo === 'unico') mensajero().revisar(); }); pedirCuadro();
 }
+Pantalla.vincular({ app, mascotas, THREE, pantallaDe: (x, y, z) => window.__cuarto.pantallaDe(x, y, z), estado: () => estado, actual: () => actual, rutaA, dejar, avisar, pedirCuadro, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 ZonaCompu.vincular({ app, mascotas, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, boton, pedirCuadro, zonaGrupo: () => zonaG, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());

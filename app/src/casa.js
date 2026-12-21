@@ -153,6 +153,11 @@ function cambiosCompa(m, c, huecos) {
   for (const [k, lista] of Object.entries(huecos)) if (lista.includes(c?.[k])) r[k] = c[k];
   if (typeof c?.activo === 'boolean') { r.activo = c.activo; if (!c.activo) r.enCasa = true; }   // quedarse en casa = seguir viviendo en la casita   // 4.16.0: salir al escritorio / quedarse en casa por la puerta
   if (['ninguno', 'corona', 'capita', 'alitas', 'aureola'].includes(c?.premio)) r.premio = c.premio;
+  // 4.29 cómo es cada compa (antes solo en la ventana vieja): tamaño, personalidad, dónde vive en el escritorio y volumen de sus soniditos
+  if (['chico', 'mediano', 'grande'].includes(c?.tam)) r.tam = c.tam;
+  if (['normal', 'tranquilo', 'jugueton', 'dormilon'].includes(c?.personalidad)) r.personalidad = c.personalidad;
+  if (['todo', 'izquierda', 'centro', 'derecha'].includes(c?.zona)) r.zona = c.zona;
+  if (Number.isFinite(Number(c?.volumen)) && c?.volumen !== null && c?.volumen !== '') r.volumen = Math.min(100, Math.max(0, Math.round(Number(c.volumen))));
   // lo que se acaba de poner ya no cuenta como «quitado»
   const puesta = [r.accesorio, r.cuerpo, r.pies, r.premio];
   if (m.quitar?.some((x) => puesta.includes(x))) r.quitar = m.quitar.filter((x) => !puesta.includes(x));
