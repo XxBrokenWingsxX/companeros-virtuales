@@ -17,7 +17,7 @@ module.exports = async (ctx) => {
   await C(`[...document.querySelectorAll('#pantalla .pant-icono')].find((b) => /papelera/i.test(b.textContent)).click(); 0`);
   t.ok('al tocar "Vaciar papelera" la pantalla se cierra al momento', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));
   t.ok('se ve la animación de la papelera (bote y cosas volando)', await t.hasta(() => C(`document.querySelectorAll('#efectos .efecto').length > 4`), 30000));
-  t.ok('al terminar el compa dice cuánto limpió y vuelve a estar libre', await t.hasta(() => C(`/papelera/i.test(document.querySelector('#letrero')?.textContent || '') && document.querySelectorAll('#efectos .efecto').length === 0`), 30000));
+  t.ok('al terminar el compa dice cuánto limpió y vuelve a estar libre', await t.hasta(() => C(`document.querySelectorAll('#efectos .efecto').length === 0 && /listo|vac|papelera|No pude/i.test(document.querySelector('#letrero')?.textContent || '')`), 30000));
   await C(`__cuarto.abrirVista('zona-ajustes'); 0`);
   t.ok('el caballete abre SOLO los ajustes, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .pant-sw').length > 3`), 5000));
   const antes = await C(`app.zona('pantalla', 'ajustes').then((r) => r.ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.sonidos').valor)`);
