@@ -2,7 +2,7 @@
 // lo decide src/pantalla.js (main). Reemplaza abrir la ventana vieja (panel.html) desde los objetos "compu" y "ajustes".
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 const ZONA = 'pantalla';
-let ctx = null, vista = 'escritorio', datos = null, grupo = null, ocupado = false;
+let ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -10,7 +10,7 @@ export function vincular(c) { ctx = c; }
 export const abierta = () => !$('#pantalla').classList.contains('oculto');
 
 export async function abrir(a = 'escritorio') {
-  const p = $('#pantalla'); vista = a; p.classList.remove('oculto');
+  const p = $('#pantalla'); vista = raiz = a; p.classList.remove('oculto');
   p.onpointerdown = (e) => { if (e.target === p) cerrar(); };
   p.replaceChildren(marco('💻 ' + (datos?.titulo || 'Mi compu'), el('p', { className: 'pant-carga', textContent: '🖥️ Encendiendo la compu…' })));
   ctx.pedirCuadro();
@@ -21,7 +21,7 @@ export async function abrir(a = 'escritorio') {
 export function cerrar() { $('#pantalla').classList.add('oculto'); ctx?.pedirCuadro(); }
 
 function marco(titulo, contenido, atras) {
-  const barra = el('div', { className: 'pant-barra' }, ...(atras ? [el('button', { className: 'pant-atras', textContent: '←', title: 'Volver al escritorio', onclick: () => { vista = 'escritorio'; pintar(); } })] : []),
+  const barra = el('div', { className: 'pant-barra' }, ...(atras ? [el('button', { className: 'pant-atras', textContent: '←', title: 'Volver', onclick: () => { vista = raiz; pintar(); } })] : []),
     el('b', { textContent: titulo }), el('button', { className: 'pant-x', textContent: '✕', title: 'Apagar la pantalla', onclick: cerrar }));
   return el('div', { className: 'pant-monitor', role: 'dialog', ariaLabel: titulo }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, contenido)), el('div', { className: 'pant-pie' }));
 }
@@ -29,19 +29,18 @@ function marco(titulo, contenido, atras) {
 function pintar() {
   const p = $('#pantalla');
   const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : escritorio();
-  p.replaceChildren(marco(r.titulo, r.nodo, vista !== 'escritorio')); ctx.pedirCuadro();
+  p.replaceChildren(marco(r.titulo, r.nodo, vista !== raiz)); ctx.pedirCuadro();
 }
 
 function escritorio() {
   const rs = datos.resumen || {}, dato = { memoria: rs.memoriaPct != null ? `${rs.memoriaPct} % usada` : '', papelera: rs.papeleraMb != null ? `${rs.papeleraMb} MB` : '', temporales: rs.temporalesMb != null ? `${rs.temporalesMb} MB` : '' };
   const iconos = datos.iconos.map((i) => el('button', { className: 'pant-icono', title: i.pista || i.nombre, disabled: ocupado && !!i.limpia, onclick: () => alIcono(i) },
     el('span', { className: 'e', textContent: i.emoji }), el('span', { className: 'n', textContent: i.nombre }), el('small', { textContent: dato[i.id] || '' })));
-  return { titulo: '💻 ' + datos.titulo, nodo: el('div', {}, el('p', { className: 'pant-sub', textContent: 'Toca un icono. Si es una limpieza, un compa se mete a la compu a hacerla. Nunca borro nada sin que tú lo pidas.' }), el('div', { className: 'pant-iconos' }, ...iconos)) };
+  return { titulo: '💻 ' + datos.titulo, nodo: el('div', {}, el('p', { className: 'pant-sub', textContent: 'Toca una limpieza y un compa se mete a la compu a hacerla. Nunca borro nada sin que tú lo pidas.' }), el('div', { className: 'pant-iconos' }, ...iconos)) };
 }
 
 function alIcono(i) {
   if (i.limpia) return confirmar(i);
-  if (i.vista === 'clasico') { cerrar(); ctx.app.accion('panel', 'compu'); return; }
   vista = i.vista; pintar();
 }
 
@@ -50,7 +49,7 @@ function confirmar(i) {
   const p = $('#pantalla');
   p.replaceChildren(marco(`${i.emoji} ${i.nombre}`, el('div', { className: 'pant-confirma' },
     el('p', { textContent: i.pista }),
-    el('div', { className: 'pant-fila' }, el('button', { className: 'primario', textContent: `🐾 ${i.boton}`, onclick: () => limpiarConMonito(i) }), el('button', { textContent: 'Ahorita no', onclick: () => { vista = 'escritorio'; pintar(); } }))), true));
+    el('div', { className: 'pant-fila' }, el('button', { className: 'primario', textContent: `🐾 ${i.boton}`, onclick: () => limpiarConMonito(i) }), el('button', { textContent: 'Ahorita no', onclick: () => { vista = raiz; pintar(); } }))), true));
 }
 
 // el compa libre más cercano camina al objeto de la compu del cuarto, se mete (desaparece) y sale con el resultado

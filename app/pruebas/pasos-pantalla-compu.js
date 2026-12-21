@@ -11,10 +11,11 @@ module.exports = async (ctx) => {
   await C(`__cuarto.ir('gestion')`); await espera(1200);
   const ventanasAntes = BrowserWindow.getAllWindows().length;
   t.ok('el objeto de la compu existe en la sala de gestión', await C(`__cuarto.abrirVista('zona-compu')`));
-  t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 6`), 15000));
+  t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 4`), 15000));
   t.ok('no se abrió ninguna ventana nueva', BrowserWindow.getAllWindows().length === ventanasAntes);
-  await C(`[...document.querySelectorAll('#pantalla .pant-icono')].find((b) => /Ajustes/.test(b.textContent)).click(); 0`);
-  t.ok('el icono de Ajustes muestra los ajustes ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .pant-sw').length > 3`), 5000));
+  t.ok('la compu abre SOLO lo de la compu (sin Ajustes ni lista clásica)', await C(`![...document.querySelectorAll('#pantalla .pant-icono')].some((b) => /Ajustes|clásica/.test(b.textContent))`));
+  await C(`document.querySelector('#pantalla .pant-x').click(); __cuarto.abrirVista('zona-ajustes'); 0`);
+  t.ok('el caballete abre SOLO los ajustes, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .pant-sw').length > 3`), 5000));
   const antes = await C(`app.zona('pantalla', 'ajustes').then((r) => r.ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.sonidos').valor)`);
   await C(`document.querySelector('#pantalla .pant-sw input').click(); 0`); await espera(600);
   const hab = await C(`app.zona('pantalla', 'ajustes').then((r) => r.ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.iniciarConWindows').valor)`);

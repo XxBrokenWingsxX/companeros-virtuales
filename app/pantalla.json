@@ -2,12 +2,36 @@
   "_": "La pantalla de la compu dentro de la casita (4.29). Datos: escritorio con iconos, qué hace cada uno y qué dice el compa al terminar. Lógica pura en src/pantalla.js; dibujo en cuarto/pantalla.js. Ajustes: ajustes-mundo.json (generado con cv ajustes-mundo).",
   "titulo": "Mi compu",
   "iconos": [
-    { "id": "memoria", "emoji": "🧠", "nombre": "Memoria", "limpia": "memoria", "boton": "Liberar memoria", "pista": "Les pido a las apps que suelten lo que no usan. No cierro nada." },
-    { "id": "papelera", "emoji": "🗑️", "nombre": "Papelera", "limpia": "papelera", "boton": "Vaciar papelera", "pista": "Saco lo que ya tiraste a la papelera." },
-    { "id": "temporales", "emoji": "🧹", "nombre": "Temporales", "limpia": "temporales", "boton": "Borrar temporales", "pista": "Solo los archivos que las apps dejaron tirados hace más de un día." },
-    { "id": "salud", "emoji": "💖", "nombre": "Cómo anda", "vista": "salud" },
-    { "id": "ajustes", "emoji": "⚙️", "nombre": "Ajustes", "vista": "ajustes" },
-    { "id": "clasico", "emoji": "📋", "nombre": "Lista clásica", "vista": "clasico", "pista": "Lo menos común (modelos propios, calendario, red…) está en la lista de siempre." }
+    {
+      "id": "memoria",
+      "emoji": "🧠",
+      "nombre": "Memoria",
+      "limpia": "memoria",
+      "boton": "Liberar memoria",
+      "pista": "Les pido a las apps que suelten lo que no usan. No cierro nada."
+    },
+    {
+      "id": "papelera",
+      "emoji": "🗑️",
+      "nombre": "Papelera",
+      "limpia": "papelera",
+      "boton": "Vaciar papelera",
+      "pista": "Saco lo que ya tiraste a la papelera."
+    },
+    {
+      "id": "temporales",
+      "emoji": "🧹",
+      "nombre": "Temporales",
+      "limpia": "temporales",
+      "boton": "Borrar temporales",
+      "pista": "Solo los archivos que las apps dejaron tirados hace más de un día."
+    },
+    {
+      "id": "salud",
+      "emoji": "💖",
+      "nombre": "Cómo anda",
+      "vista": "salud"
+    }
   ],
   "frases": {
     "entrando": "¡Voy! Me meto a la compu…",
