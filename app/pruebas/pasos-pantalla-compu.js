@@ -34,6 +34,13 @@ module.exports = async (ctx) => {
   t.ok('el buzón abre SOLO las cartas, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .carta').length >= 1 && !document.querySelector('#pantalla .pant-icono')`), 8000));
   await C(`document.querySelector('#pantalla .carta.nueva')?.click(); 0`); await espera(900);
   t.ok('tocar un sobre lo abre y lo marca como leído', global.__mensajero.buzon.noLeidos().length === 0);
+  // diario y álbum: cada objeto abre SOLO lo suyo
+  await C(`__cuarto.abrirVista('zona-diario'); 0`);
+  t.ok('el diario abre el cuaderno ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .nueva-hoja textarea')`), 8000));
+  await C(`document.querySelector('#pantalla .nueva-hoja textarea').value = 'Prueba de pantalla 4.29'; [...document.querySelectorAll('#pantalla button')].find((b) => /Guardar/.test(b.textContent)).click(); 0`);
+  t.ok('guardar escribe una hoja nueva', await t.hasta(() => C(`[...document.querySelectorAll('#pantalla .hoja p')].some((p) => /Prueba de pantalla 4.29/.test(p.textContent))`), 8000));
+  await C(`__cuarto.abrirVista('zona-album'); 0`);
+  t.ok('el álbum abre las fotos ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .polaroids')`), 8000));
   await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);
   await C(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`); await espera(300);
   t.ok('Escape apaga la pantalla', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));

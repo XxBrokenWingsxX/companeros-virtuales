@@ -1213,8 +1213,17 @@ function registrarIPC() {
   ipcMain.handle('visita:pedir', (_e, id) => (visitas ? visitas.pedir(String(id)) : { error: 'La red de casa está apagada.' }));
   // diario de pareja
   ipcMain.handle('diario:lista', () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), conectadas: red ? red.conectados().length : 0 }));
-  ipcMain.handle('diario:agregar', (_e, d) => { try { diario.agregar({ texto: d?.texto, foto: d?.foto }); const g = casa.evento('diario'); if (g.galletas || g.textos.length) { cambioCuarto(); send('eco-aviso', g.textos[0] || `+${g.galletas} 🍪`); } return { ok: true, entradas: diarioLista() }; } catch (e) { return { ok: false, error: e.message }; } });
-  ipcMain.handle('diario:borrar', (_e, id) => { const ok = !!diario?.borrar(String(id)); return { ok, entradas: diarioLista() }; });
+  const diarioAgregar = (d) => { try { diario.agregar({ texto: d?.texto, foto: d?.foto }); const g = casa.evento('diario'); if (g.galletas || g.textos.length) { cambioCuarto(); send('eco-aviso', g.textos[0] || `+${g.galletas} 🍪`); } return { ok: true, entradas: diarioLista() }; } catch (e) { return { ok: false, error: e.message }; } };
+  const diarioBorrar = (id) => { const ok = !!diario?.borrar(String(id)); return { ok, entradas: diarioLista() }; };
+  ipcMain.handle('diario:agregar', (_e, d) => diarioAgregar(d));
+  ipcMain.handle('diario:borrar', (_e, id) => diarioBorrar(id));
+  // 4.29 diario y álbum dentro de la casita (cuarto/pantalla.js)
+  ACCIONES_ZONA.diario = { lista: () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), firma: A().diario?.firma || '' }), agregar: diarioAgregar, borrar: diarioBorrar };
+  ACCIONES_ZONA.album = {
+    lista: () => ({ fotos: listaAlbum() }),
+    borrar(nombre) { try { fs.unlinkSync(path.join(carpetaAlbum(), path.basename(String(nombre)))); } catch {} return { fotos: listaAlbum() }; },
+    abrir() { fs.mkdirSync(carpetaAlbum(), { recursive: true }); shell.openPath(carpetaAlbum()); return { ok: true }; },
+  };
   // avisos: calendario y Descargas
   ipcMain.handle('calendario:estado', () => calendario.estado());
   ipcMain.handle('anual:album', () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))));

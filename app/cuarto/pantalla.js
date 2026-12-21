@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let cartas = [], ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -15,6 +15,8 @@ export async function abrir(a = 'escritorio') {
   p.onpointerdown = (e) => { if (e.target === p) cerrar(); };
   p.replaceChildren(marco('💻 ' + (datos?.titulo || 'Mi compu'), el('p', { className: 'pant-carga', textContent: '🖥️ Encendiendo la compu…' })));
   ctx.pedirCuadro();
+  if (a === 'diario') { diarioDatos = await ctx.app.zona('diario', 'lista'); foto = null; pintar(); return; }
+  if (a === 'album') { fotos = (await ctx.app.zona('album', 'lista'))?.fotos || []; pintar(); return; }
   if (a === 'buzon') { const r = await ctx.app.zona('buzon', 'lista'); cartas = r?.cartas || []; pintar(); return; }
   const r = await ctx.app.zona(ZONA, 'abrir');
   if (r?.error || !r?.iconos) { cerrar(); ctx.avisar(r?.error || 'No pude prender la compu.'); return; }
@@ -30,6 +32,8 @@ function marco(titulo, contenido, atras) {
 
 function pintar() {
   const p = $('#pantalla');
+  if (vista === 'diario') { p.replaceChildren(diario()); ctx.pedirCuadro(); return; }
+  if (vista === 'album') { p.replaceChildren(album()); ctx.pedirCuadro(); return; }
   if (vista === 'buzon') { p.replaceChildren(buzon()); ctx.pedirCuadro(); return; }
   const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : escritorio();
   p.replaceChildren(marco(r.titulo, r.nodo, vista !== raiz)); ctx.pedirCuadro();
@@ -116,4 +120,50 @@ async function abrirCarta(c, nodo) {
   c.leido = true; nodo.classList.remove('nueva'); nodo.classList.add('abriendo'); nodo.querySelector('.sobre').textContent = '📭';
   await ctx.app.zona('buzon', 'leer', [c.id]);
   setTimeout(() => pintar(), 500);
+}
+
+// ---------- Diario: un cuaderno sobre la mesita (nota nueva arriba, hojas de antes abajo) ----------
+function achicarFoto(archivo) {   // máx. 1600 px, viaja como JPEG
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(archivo), img = new Image();
+    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) }), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .85)); };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No pude abrir esa imagen')); };
+    img.src = url;
+  });
+}
+function diario() {
+  const d = diarioDatos || { entradas: [] }, texto = el('textarea', { rows: 3, maxLength: 2000, placeholder: '¿Qué pasó hoy? Algo bonito, algo chistoso, algo para acordarnos…' });
+  texto.onkeydown = (e) => e.stopPropagation();
+  const previa = el('img', { className: 'diario-previa', alt: '', hidden: !foto, src: foto || '' });
+  const archivo = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { foto = await achicarFoto(f); previa.src = foto; previa.hidden = false; } catch (err) { ctx.avisar(err.message + ' 😕'); } } });
+  const guardar = el('button', { className: 'primario', textContent: '💞 Guardar en el diario', onclick: async (e) => {
+    const t = texto.value.trim(); if (!t && !foto) { ctx.avisar('Escribe algo o elige una foto 🙂'); return; }
+    e.target.disabled = true;
+    const r = await ctx.app.zona('diario', 'agregar', { texto: t, foto });
+    if (!r?.ok) { e.target.disabled = false; ctx.avisar((r?.error || 'No se pudo guardar') + ' 😕'); return; }
+    foto = null; diarioDatos = { ...d, entradas: r.entradas }; ctx.avisar('💞 Guardado en el diario'); pintar();
+  } });
+  const hojas = d.entradas.length ? d.entradas.map((e) => el('article', { className: 'hoja' },
+    el('small', { textContent: `${e.autorNombre || 'Alguien'} · ${hora(e.cuando)}` }),
+    ...(e.foto ? [el('img', { src: e.foto, alt: '', loading: 'lazy' })] : e.fotoPendiente ? [el('p', { className: 'pant-sub', textContent: '🖼️ La foto aún viene en camino…' })] : []),
+    el('p', { textContent: e.texto || '' }),
+    ...(e.mia ? [el('button', { className: 'chico', textContent: '🗑', title: 'Borrar esta hoja', onclick: async () => { diarioDatos = { ...d, entradas: (await ctx.app.zona('diario', 'borrar', e.id))?.entradas || d.entradas }; pintar(); } })] : []))) : [el('p', { className: 'pant-sub', textContent: 'Todavía no hay nada. ¡Escriban lo primero! 💞' })];
+  const barra = el('div', { className: 'pant-barra' }, el('b', { textContent: '📔 Nuestro diario' }), el('button', { className: 'pant-x', textContent: '✕', title: 'Cerrar', onclick: cerrar }));
+  const nueva = el('div', { className: 'hoja nueva-hoja' }, texto, previa, el('div', { className: 'pant-fila-botones' }, el('button', { textContent: '🖼️ Agregar foto', onclick: () => archivo.click() }), archivo, guardar));
+  const comp = d.compartido?.length ? el('p', { className: 'pant-sub', textContent: `Se comparte con: ${d.compartido.join(', ')}` }) : el('p', { className: 'pant-sub', textContent: 'Solo en esta compu (empareja otra para compartirlo).' });
+  return el('div', { className: 'pant-monitor cuaderno', role: 'dialog', ariaLabel: 'Diario' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, comp, nueva, ...hojas)));
+}
+
+// ---------- Álbum: fotos tipo polaroid sobre el librero ----------
+function album() {
+  const barra = el('div', { className: 'pant-barra' }, el('b', { textContent: `📷 Álbum · ${fotos.length} foto${fotos.length === 1 ? '' : 's'}` }), el('button', { className: 'pant-x', textContent: '✕', title: 'Cerrar', onclick: cerrar }));
+  const grande = el('div', { className: 'foto-grande oculto', onclick: (e) => e.currentTarget.classList.add('oculto') }, el('img', { alt: '' }));
+  const polaroids = fotos.length ? fotos.map((f) => el('figure', { className: 'polaroid' },
+    el('img', { src: f.url, alt: 'Foto de los compas', loading: 'lazy', onclick: () => { grande.querySelector('img').src = f.url; grande.classList.remove('oculto'); } }),
+    el('figcaption', { textContent: (f.nombre.match(/foto-(\d{4})-(\d\d)-(\d\d)/) || []).slice(1).reverse().join('/') }),
+    el('button', { className: 'chico', textContent: '🗑', title: 'Tirar esta foto', onclick: async () => { fotos = (await ctx.app.zona('album', 'borrar', f.nombre))?.fotos || []; pintar(); } }))) : [el('p', { className: 'pant-sub', textContent: 'Aún no hay fotos. ¡Tómales una!' })];
+  const acciones = el('div', { className: 'pant-fila-botones' },
+    el('button', { className: 'primario', textContent: '📸 Tomar foto ahora', onclick: () => { cerrar(); ctx.app.accion('foto'); ctx.avisar('📸 ¡Sonrían!'); } }),
+    el('button', { textContent: '📂 Abrir carpeta', onclick: () => ctx.app.zona('album', 'abrir') }));
+  return el('div', { className: 'pant-monitor cuaderno', role: 'dialog', ariaLabel: 'Álbum' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, acciones, el('div', { className: 'polaroids' }, ...polaroids)), grande));
 }

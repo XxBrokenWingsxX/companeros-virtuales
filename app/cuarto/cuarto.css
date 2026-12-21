@@ -133,3 +133,15 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 .carta.abriendo { animation: carta-abre .5s ease-out forwards; }
 .pant-fila-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 @keyframes carta-abre { 50% { transform: scale(1.04) rotate(-1.5deg); } to { transform: scale(1); } }
+/* diario y álbum */
+.cuaderno .pant-pantalla { background: linear-gradient(160deg, #FFF6E0, #FBE7C6); border-color: #8a5a44; position: relative; }
+.cuaderno .pant-pie { display: none; } .cuaderno .pant-cuerpo { max-height: 70vh; }
+.hoja { background: #fffdf6; border-radius: 4px; padding: 10px 14px; margin-bottom: 10px; background-image: repeating-linear-gradient(transparent 0 25px, #e9dcc3 25px 26px); box-shadow: 0 2px 6px rgba(80, 50, 30, .2); position: relative; }
+.hoja p { margin: 4px 0; white-space: pre-wrap; line-height: 26px; } .hoja img { max-width: 100%; max-height: 220px; border-radius: 6px; display: block; margin: 4px 0; }
+.hoja textarea { width: 100%; font: inherit; border: 0; background: transparent; line-height: 26px; resize: vertical; user-select: text; } .hoja textarea:focus { outline: none; }
+.hoja .chico { position: absolute; right: 8px; top: 6px; padding: 0 8px; }
+.polaroids { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 10px; }
+.polaroid { margin: 0; background: #fff; padding: 8px 8px 4px; box-shadow: 0 3px 8px rgba(60, 30, 20, .3); transform: rotate(-1.5deg); position: relative; } .polaroid:nth-child(even) { transform: rotate(1.8deg); }
+.polaroid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; cursor: zoom-in; } .polaroid figcaption { text-align: center; font-size: 12px; color: var(--suave); padding: 3px 0; }
+.polaroid .chico { position: absolute; right: 2px; top: 2px; padding: 0 6px; opacity: .85; }
+.foto-grande { position: absolute; inset: 0; background: rgba(30, 20, 20, .8); display: flex; align-items: center; justify-content: center; cursor: zoom-out; } .foto-grande img { max-width: 94%; max-height: 94%; border: 8px solid #fff; }
