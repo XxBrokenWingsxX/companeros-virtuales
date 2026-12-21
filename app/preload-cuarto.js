@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('app', {
     pedir: (id) => ipcRenderer.invoke('visita:pedir', id),
   },
   loadModel: (cual) => ipcRenderer.invoke('load-model', cual),
+  objetos: (accion, args) => ipcRenderer.invoke('objetos:accion', accion, args),   // 4.30: adoptar, notas y juguetes de la sala (main: objetos:accion)
   accion: (tipo, valor) => ipcRenderer.send('accion', { tipo, valor }),
   mensajero: { pide: () => ipcRenderer.invoke('mensajero:pide'), entregadas: (ids) => ipcRenderer.invoke('mensajero:entregadas', ids) },   // S11: compa mensajero (src/mensajero.js)
   zona: (zona, accion, ...args) => ipcRenderer.invoke('zona:accion', zona, accion, ...args),   // 4.18: acciones de cada zona (main: ACCIONES_ZONA)

@@ -10,6 +10,7 @@ const { iniciarRegistro, log } = require('./src/registro');
 const { crearVerificador } = require('./src/firma');
 // 1.1.1: se estrena la firma solo avisando; cuando se confirme en las dos compus pasa a 'exigir'
 const MODO_FIRMA = 'avisar';
+const objetosSala = require('./src/objetos-sala');
 const { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES } = require('./src/ajustes');
 const { iniciarMedios } = require('./src/medios');
 const { crearActualizador } = require('./src/actualizaciones');
@@ -389,8 +390,8 @@ const viveEnCasa = (m) => m.enCasa ?? m.activo;
 function datosCuarto(extra = {}) {
   const noche = horaPiyama();
   return {
-    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'pesca', 'cuartoCompu', 'salaRecuerdos', 'salaCompas', 'mensajero'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
-    tema: temaActual(), buzonNuevos: buzon.noLeidos().length, mundo: mundoUnico() ? 'unico' : 'clasico',
+    ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'pesca', 'cuartoCompu', 'salaRecuerdos', 'salaCompas', 'mensajero', 'barrita'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
+    tema: temaActual(), buzonNuevos: buzon.noLeidos().length, noMolestar: !!(A().noMolestar || {}).manual, mundo: mundoUnico() ? 'unico' : 'clasico',
     zonas: { objetos: ZONAS_CASITA, atajos: ZONAS.atajos(ZONAS_DATOS), datos: datosDeZonas() },
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
@@ -1163,6 +1164,13 @@ function registrarIPC() {
     A().mascotas.push(m); ajustes.guardar(); avisarAjustes();
     return m;
   });
+  // 4.30: cajita de adopción, corcho de notas y baúl de juguetes de la sala (lógica en src/objetos-sala.js; lista de acciones en objetos-sala.json)
+  ipcMain.handle('objetos:accion', (_e, accion, args) => {
+    if (!objetosSala.D.acciones.includes(accion)) return { error: 'Ese objeto no sabe hacer eso.' };
+    const r = objetosSala.hacer(A(), accion, args, nuevaMascota);
+    if (r?.ok) { ajustes.guardar(); avisarAjustes(); avisarCuarto(); if (accion === 'adoptar') aplicarVisibilidad(); }
+    return r;
+  });
   ipcMain.handle('estado', () => estadoApp());
   ipcMain.handle('habitat:estado', () => {
     const h = habitat.habitat(A()), ahora = Date.now();
@@ -1202,7 +1210,8 @@ function registrarIPC() {
   };
   ipcMain.on('accion', (_e, a) => {
     switch (a.tipo) {
-      case 'esconder': esconder(a.valor); break;
+      case 'esconder': esconder(a.valor); avisarCuarto(); break;
+      case 'no-molestar': A().noMolestar.manual = !A().noMolestar.manual; ajustes.guardar(); avisarAjustes(); aplicarVisibilidad(); avisarCuarto(); break;   // 4.30: barrita de la casita
       // los puzles, las escondidas y la carrera se juegan en el centro de la pantalla, justo donde queda "Mis compañeros": se esconde para no tapar el tablero ni los clics (3.2.1)
       case 'parejas': case 'simon': case 'vasitos': case 'estrellitas': case 'pesca': case 'escondidas': case 'carreras':
         // el panel se cierra (libera su memoria) y vuelve a abrirse solo cuando termina el minijuego

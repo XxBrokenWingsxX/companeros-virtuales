@@ -1485,6 +1485,35 @@
       "fondo": 0.6,
       "cat": "deco",
       "fijo": true
+    },
+    "cajaAdopcion": {
+      "nombre": "Cajita de adopción",
+      "emoji": "📦",
+      "precio": 0,
+      "ancho": 1,
+      "fondo": 1,
+      "fijo": true,
+      "cat": "deco"
+    },
+    "corchoNotas": {
+      "nombre": "Corcho de notas",
+      "emoji": "📌",
+      "precio": 0,
+      "ancho": 1.4,
+      "fondo": 0.2,
+      "fijo": true,
+      "pared": true,
+      "alto": 1.8,
+      "cat": "deco"
+    },
+    "baulJuguetes": {
+      "nombre": "Baúl de juguetes",
+      "emoji": "🧸",
+      "precio": 0,
+      "ancho": 1.1,
+      "fondo": 0.8,
+      "fijo": true,
+      "cat": "deco"
     }
   },
   "cultivos": {

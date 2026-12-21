@@ -157,3 +157,8 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 .ficha-juego { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 10px 8px; background: #ffffff1c; color: #fff; border: 2px solid #ffffff33; border-radius: 14px; }
 .ficha-juego:hover { background: #ffffff33; box-shadow: 0 0 14px #FF6B8B; } .ficha-juego .e { font-size: 34px; } .ficha-juego small { color: #e5dcff; font-weight: 400; } .ficha-juego i { font-style: normal; margin-top: 4px; background: var(--rosa); padding: 2px 14px; border-radius: 10px; }
 #menu-puerta .fila input[type=range] { width: 100%; accent-color: var(--rosa); }
+/* 4.30: barrita no diegética (abajo, chiquita; esconder, no molestar, foto, galletas, mensajes) */
+#barrita { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 5px 8px; background: var(--panel); border: 2px solid var(--borde); border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.15); z-index: 5; }
+#barrita button, #barrita .dato { font-size: 15px; padding: 3px 9px; border-radius: 999px; }
+#barrita .dato { font-weight: 700; color: var(--texto, inherit); }
+#barrita button.activa { background: var(--rosa); color: white; }

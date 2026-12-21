@@ -16,6 +16,9 @@ import { pintarAdornos } from '../adornos-dibujo.js';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
+import { crearObjetos } from './zona-objetos.js';   // 4.30: fiesta, adoptar, notas y juguetes como objetos
+import * as Edicion from '../src/edicion.mjs';
+import * as Barrita from '../src/barrita.mjs';   // 4.30: tira de abajo, no diegética   // 4.29: el menú lateral solo edita en el mundo único
 import { crearMensajero } from './mensajero.js';
 import * as Pantalla from './pantalla.js';   // 4.29: pantalla de la compu dentro de la casita
 import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
@@ -24,6 +27,10 @@ const app = window.app;
 const $ = (s) => document.querySelector(s);
 const CAT = await (await fetch('catalogo.json')).json();
 const PIEZAS = CAT.piezas, CUARTOS = CAT.cuartos;
+const EDICION = await (await fetch('edicion.json')).json();
+const BARRITA = await (await fetch('barrita.json')).json();
+let listaForzada = false;   // «lista clásica» desde la plática del vendedor: muestra la pestaña Tienda aunque el menú sea de edición
+const menuLateral = (act = pestana) => Edicion.menu(EDICION, { mundo: estado?.mundo, comprarHablando: listaForzada ? false : ((propio || estado)?.ajustesCasa || {}).comprarHablando }, act);
 const lienzo = $('#lienzo');
 const BAJA = new URLSearchParams(location.search).get('t') === '1';   // modo tostadora: sin suavizado, resolución 1x, sombras sin difuminar
 const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !BAJA, alpha: true });
@@ -49,7 +56,7 @@ const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: 
 const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro', 'aplique', 'foco', 'luces-navidad']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
 let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
-let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
+let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = '', categoria = 'todo';
 try { actual = new URLSearchParams(location.search).get('ir') || sessionStorage.getItem('casa-cuarto') || actual; } catch {}
 const muebles = new Map();      // id -> Group (solo los del cuarto que se ve)
 const mascotas = new Map();     // id -> { g, base, fase, cuarto, ruta, espera, ... }
@@ -810,7 +817,10 @@ function pintarBaul() {
   const g = estado.piezas.filter((m) => !m.cuarto);
   $('#guardados').replaceChildren(...(g.length ? g.map((m) => { const d = PIEZAS[m.tipo];
     return fila(d.emoji, d.nombre, '', boton('Poner aquí', () => app.cuarto.poner(m.id, actual)), boton('💰', () => app.cuarto.vender(m.id), { titulo: `Vender por ${Math.floor(d.precio / 2)} galletas` })); })
-    : [Object.assign(document.createElement('li'), { textContent: 'El baúl está vacío. Con 📦 Guardar mandas aquí lo que no uses.' })]));
+    : [Object.assign(document.createElement('li'), { textContent: menuLateral().baulVacio })]));
+  const t = menuLateral().irTienda, ir_ = $('#ir-tienda');
+  if (t && !ir_) $('#p-baul').append(Object.assign(boton(t, () => ir('tienda')), { id: 'ir-tienda' }));
+  else if (ir_) ir_.classList.toggle('oculto', !t);
 }
 function pintarEstilo() {
   const s = $('#p-estilo'), c = estado.cuartos[actual]; s.replaceChildren();
@@ -932,7 +942,9 @@ setInterval(() => {
   const h = $('#cuenta-horno'); if (h && estado.eco.horno) { h.textContent = mmss(estado.eco.horno.fin - Date.now()); if (Date.now() >= estado.eco.horno.fin) pintarGalletas(); }
 }, 1000);
 function pintarPestanas() {
-  for (const b of document.querySelectorAll('#pestanas button')) { b.classList.toggle('activa', b.dataset.p === pestana); b.onclick = () => { pestana = b.dataset.p; pintarPestanas(); }; }
+  const m = menuLateral(); if (!m.pestanas.includes(pestana)) pestana = m.actual;
+  document.querySelector('aside h1').textContent = m.titulo;
+  for (const b of document.querySelectorAll('#pestanas button')) { b.classList.toggle('oculto', !m.pestanas.includes(b.dataset.p)); b.classList.toggle('activa', b.dataset.p === pestana); b.onclick = () => { pestana = b.dataset.p; if (pestana !== 'tienda') listaForzada = false; pintarPestanas(); }; }
   for (const p of ['tienda', 'baul', 'estilo', 'galletas']) $('#p-' + p).classList.toggle('oculto', !!visita || p !== pestana);
   $('#pestanas').classList.toggle('oculto', !!visita);
 }
@@ -1402,7 +1414,7 @@ function salirVisita() {
 iniciarBuscador();
 // ---------- zonas (4.18): cuartos fijos ya decorados cuyos objetos abren una vista (datos en zonas.json; lógica en src/zonas.js) ----------
 let zonaG = null, llaveZona = '';
-const tienda = crearZonaTienda({ app, $, PIEZAS, CUARTOS, mascotas, estado: () => estado, actual: () => actual, rutaA, avisar, actualizar: (d) => actualizar(d), pedirCuadro: () => pedirCuadro(), verLista: () => { pestana = 'tienda'; categoria = 'todo'; pintarPestanas(); }, ajuste: (k) => ((propio || estado)?.ajustesCasa || {})[k] });
+const tienda = crearZonaTienda({ app, $, PIEZAS, CUARTOS, mascotas, estado: () => estado, actual: () => actual, rutaA, avisar, actualizar: (d) => actualizar(d), pedirCuadro: () => pedirCuadro(), verLista: () => { listaForzada = true; pestana = 'tienda'; categoria = 'todo'; pintarPestanas(); }, ajuste: (k) => ((propio || estado)?.ajustesCasa || {})[k] });
 function ponerZona() {
   ZonaCompu.alCambiar();
   const lista = (estado.zonas?.objetos || {})[actual] || [], dz = (o) => (estado.zonas?.datos || {})[o.zona] || {};
@@ -1434,8 +1446,11 @@ function rotulo(o, g) {
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
 let _sala = null;   // 4.20 Sala de compañeros (cuarto/zona-salaCompas.js)
 const sala = () => (_sala ||= crearSala({ app, mascotas, estado: () => estado, zonaG: () => zonaG, dejar, rutaA, avisar, actualizar, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear }));
+let _objetos = null;
+const objetos = () => (_objetos ||= crearObjetos({ app, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear, avisar }));
 async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
   if (o.zona === 'tienda') { tienda.alTocar(o); return; }   // la Tienda se atiende dentro de la casita (cuarto/zona-tienda.js)
+  if (o.zona === 'salaCompas' && objetos().conoce(o.accion)) { objetos().tocar(o); return; }   // fiesta, adoptar, notas, juguetes
   if (o.accion) {
     const r = await app.zona(o.zona, o.accion, o.id);
     if (r?.error) avisar(r.error); else if (r?.elegir) sala().menu(o, r.elegir, o.accion === 'salir' ? '🚪 ¿Quién sale?' : '🔔 ¿A quién llamas?'); else if (r?.pasos) sala().correr(r); else if (r?.piezas) actualizar(r);
@@ -1453,7 +1468,20 @@ function pintarAtajos() {
   n.classList.toggle('oculto', !si); if (!si) return;
   n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => (a.pestana === 'mascotas' && abrirPizarron) ? abrirPizarron() : (PANTALLA[a.pestana] ? Pantalla.abrir(PANTALLA[a.pestana]) : app.accion('panel', a.pestana)); return b; }));
 }
-function pintarTodo() { ponerCuarto(); ponerZona(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
+function pintarBarrita() {
+  const n = $('#barrita'); if (!n) return;
+  const cfg = (propio || estado)?.ajustesCasa || {};
+  const si = Barrita.visible({ mundo: estado?.mundo, barrita: cfg.barrita, visita });
+  n.classList.toggle('oculto', !si); if (!si) return;
+  n.replaceChildren(...Barrita.items(BARRITA, estado).map((i) => {
+    if (i.tipo === 'dato') return Object.assign(document.createElement('span'), { className: 'dato', textContent: i.texto, title: i.titulo });
+    const b = Object.assign(document.createElement('button'), { textContent: i.texto, title: i.titulo, ariaLabel: i.titulo, className: i.activo ? 'activa' : '' });
+    b.dataset.barrita = i.id;
+    b.onclick = () => { if (i.abre) app.accion('panel', i.abre); else { app.accion(i.accion, i.valor); if (i.aviso) avisar(i.aviso); } };
+    return b;
+  }));
+}
+function pintarTodo() { ponerCuarto(); ponerZona(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); pintarBarrita(); }
 // 4.14: tema de color por temporada (variables que manda el proceso principal; ver src/temas.js)
 let temaPuesto = [], temaAct = null;
 const ponerAdornos = () => pintarAdornos($('#adorno'), temaAct, actual, Math.round(($('#escena').clientWidth || innerWidth) / innerWidth * 100));   // 4.25: adornos animados de la zona (src/adornos.mjs)

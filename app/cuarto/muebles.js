@@ -395,6 +395,24 @@ const FABRICAS = {
     g.add(en(caja(.7, .6, .06, mat(0xd9a877)), 0, 1.55, .1));
     g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), mat(0xffc46b)), .38, 1.05, .12));
   },
+  // Cajita de adopción: caja abierta con orejitas asomando (los compas nuevos llegan de aquí)
+  cajaAdopcion(g) {
+    const m = mat(0xd9a066), c = mat(0xf2c98e);
+    g.add(en(caja(1, .5, 1, m), 0, .25, 0)); g.add(en(caja(.84, .06, .84, mat(0x6b4a2e)), 0, .5, 0));
+    for (const x of [-.18, .18]) g.add(en(new THREE.Mesh(new THREE.ConeGeometry(.1, .22, 4), c), x, .62, 0));
+    g.add(en(caja(.5, .12, .02, mat(0xfdf8f2, { roughness: 1 })), 0, .28, .51));
+  },
+  // Corcho de notas (colgado): tablero con papelitos de colores
+  corchoNotas(g) {
+    g.add(en(caja(1.5, 1, .08, mat(0x8a5a3c)), 0, 0, 0)); g.add(en(caja(1.34, .84, .03, mat(0xc98a5a, { roughness: 1 })), 0, 0, .04));
+    [[-.4, .18, 0xffe27a], [.1, .22, 0xff9ec4], [.42, -.05, 0x9fe0c6], [-.2, -.2, 0xbfe6ff]].forEach(([x, y, c]) => { const n = en(caja(.28, .28, .01, mat(c, { roughness: 1 })), x, y, .07); n.rotation.z = (x * 3) % .3; g.add(n); });
+  },
+  // Baúl de juguetes: cofre morado con la tapa abierta y una pelotita asomando
+  baulJuguetes(g) {
+    const m = mat(0x8a6bbf);
+    g.add(en(caja(1.1, .5, .8, m), 0, .25, 0)); g.add(en(caja(1.14, .1, .84, mat(0xb79be3)), 0, .55, 0));
+    g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), mat(0xff6b8b)), .2, .66, 0)); g.add(en(new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), mat(0xffd23f)), -.2, .64, .1));
+  },
 };
 
 // 4.7: cabeza de ventilador mirando a +z; devuelve las aspas para girarlas

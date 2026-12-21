@@ -1,11 +1,20 @@
 {
+  "4.30.0": {
+    "titulo": "Comprar solo en la tiendita, barrita y objetos nuevos",
+    "cambios": [
+      "Todo se compra en la Tienda de la casita, hablando con quien atiende. El menú de la derecha ya no vende nada: ahora es para editar (baúl, mover, estilo) y trae un botón para ir a la Tienda.",
+      "Una barrita chiquita abajo con lo que usas con prisa: esconder a todos, no molestar, foto, tus galletas y los mensajes sin leer.",
+      "En la sala de compañeros: la guirnalda hace fiesta, la cajita adopta compañeros, el corcho guarda tus notas y el baúl saca o guarda los juguetes del escritorio.",
+      "Todo aplica en el mundo único. La barrita se apaga en Ajustes > \"Barrita de abajo\" y la compra por mostrador en \"Comprar hablando\"."
+    ]
+  },
   "4.29.0": {
     "titulo": "Todo dentro de la casita",
     "cambios": [
       "La compu, los ajustes, el buzón, el diario, el álbum, los recordatorios, los juegos y tus compañeros ahora se abren DENTRO de la casita, cada objeto con solo lo suyo. Ya no sale la ventana vieja.",
       "En la compu tocas Papelera, Memoria o Temporales: la pantalla se cierra y ves a un compa trabajando de verdad (o metiéndose a la compu) con su animación.",
       "En el pizarrón o el clóset ves a tus compas, cambias su tamaño, personalidad, dónde viven y volumen, y te puedes despedir de uno (te pregunta antes).",
-      "La lista clásica sigue de respaldo para el calendario de Google y para mandar cartas y visitas a otras compus (se mudan en la siguiente versión)."
+      "La lista clásica sigue de respaldo para el calendario de Google y para mandar mensajes y visitas a otras compus (se mudan en la siguiente versión)."
     ]
   },
   "4.28.0": {

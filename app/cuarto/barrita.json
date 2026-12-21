@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "nota": "Barrita no diegética de la casita (4.30.0): lo que se usa con prisa o se quiere ver siempre. Lo demás es objeto del mundo. Lo lee src/barrita.mjs; ajuste casa.barrita.",
+  "items": [
+    { "id": "esconder", "tipo": "boton", "emoji": "🙈", "nombre": "Esconder a todos", "alterna": { "campo": "escondidos", "emoji": "👀", "nombre": "Mostrar a todos" }, "accion": "esconder" },
+    { "id": "noMolestar", "tipo": "boton", "emoji": "🌙", "nombre": "No molestar", "alterna": { "campo": "noMolestar", "nombre": "No molestar: sí" }, "accion": "no-molestar" },
+    { "id": "foto", "tipo": "boton", "emoji": "📸", "nombre": "Foto", "accion": "foto", "aviso": "📸 ¡Sonrían!" },
+    { "id": "galletas", "tipo": "dato", "emoji": "🍪", "campo": "galletas", "nombre": "Galletas" },
+    { "id": "buzon", "tipo": "insignia", "emoji": "📬", "campo": "buzonNuevos", "nombre": "Mensajes sin leer", "abre": "red" }
+  ]
+}

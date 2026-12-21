@@ -1,7 +1,7 @@
 // Zona Sala de compañeros (S6, 4.19.0). Puro: sin Electron ni pantalla. Datos: app/zonas.json → zonas.salaCompas (objetos, cojines, espera).
 // Es un cuarto fijo, ya decorado y gratis. Por su puerta de afuera los compas salen al escritorio (activo) o regresan (en casa).
 // El 3D solo ejecuta los pasos que devuelve este módulo; la vista en lista usa `filas`.
-const ACCIONES = ['salir', 'llamar', 'decorar'];   // lo demás (clóset, espejo, pizarrón) solo abre una vista: abre
+const ACCIONES = ['salir', 'llamar', 'decorar', 'fiesta', 'adoptar', 'notas', 'juguetes'];   // las últimas 4 (4.30) las atiende cuarto/zona-objetos.js; lo demás (clóset, espejo, pizarrón) solo abre una vista: abre
 
 // dónde está un compa: 'escritorio' (activo), 'casa' (vive en la casita sin salir) o 'guardado' (en ningún lado)
 const lugarDe = (m) => (m?.activo ? 'escritorio' : (m?.enCasa ?? m?.activo) ? 'casa' : 'guardado');
