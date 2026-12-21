@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let tel = null, tTel = 0, cal = null, juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let desc = null, guar = null, gam = null, tel = null, tTel = 0, cal = null, juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -42,7 +42,7 @@ function pintar() {
   if (vista === 'diario') { p.replaceChildren(diario()); ctx.pedirCuadro(); return; }
   if (vista === 'album') { p.replaceChildren(album()); ctx.pedirCuadro(); return; }
   if (vista === 'buzon') { p.replaceChildren(buzon()); ctx.pedirCuadro(); return; }
-  const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : escritorio();
+  const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : vista === 'descargas' ? descargas() : vista === 'gaming' ? gaming() : vista === 'semana' ? semana() : escritorio();
   p.replaceChildren(marco(r.titulo, r.nodo, vista !== raiz)); ctx.pedirCuadro();
 }
 
@@ -53,9 +53,12 @@ function escritorio() {
   return { titulo: '💻 ' + datos.titulo, nodo: el('div', {}, el('p', { className: 'pant-sub', textContent: 'Toca una limpieza y un compa se mete a la compu a hacerla. Nunca borro nada sin que tú lo pidas.' }), el('div', { className: 'pant-iconos' }, ...iconos)) };
 }
 
-function alIcono(i) {
+async function alIcono(i) {
   if (i.limpia) return limpiarConMonito(i);   // tocar "Vaciar papelera" ya es el sí: la pantalla se cierra y se ve al compa trabajar
-  vista = i.vista; pintar();
+  vista = i.vista; guar = null;
+  if (i.vista === 'descargas') desc = await ctx.app.zona('descargas', 'plan');
+  if (i.vista === 'gaming' || i.vista === 'semana') gam = await ctx.app.zona('gaming', 'lista');
+  pintar();
 }
 
 // el compa libre más cercano camina a la compu y trabaja a la vista (o se mete a la pantalla, si es la memoria) con una animación
@@ -222,6 +225,49 @@ function recordatorios() {
     calendario(),
   ].filter(Boolean);
   return el('div', { className: 'pant-monitor corcho', role: 'dialog', ariaLabel: 'Recordatorios' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, el('div', { className: 'notas' }, ...cuerpo))));
+}
+
+// ---------- Descargas, modo gaming y la semana jugando (antes solo en la lista clásica) ----------
+const CARPETA_EMOJI = { Fotos: '🖼️', Documentos: '📄', Instaladores: '💿', 'Música': '🎵', Videos: '🎬', Comprimidos: '🗜️', Otros: '📦' };
+const tamBonito = (b) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
+const horasTxt = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
+function descargas() {
+  const d = desc || { total: 0, resumen: {}, plan: [] }, otra = async (accion, ...a) => { const r = await ctx.app.zona('descargas', accion, ...a); return r; };
+  const recargar = async () => { desc = await otra('plan'); pintar(); };
+  const grupos = Object.entries(d.resumen || {}).map(([c, n]) => { const ej = d.plan.filter((p) => p.destino === c).slice(0, 4).map((p) => p.nombre); return el('li', { textContent: `${CARPETA_EMOJI[c] || '📁'} ${c}: ${ej.join(', ')}${n > ej.length ? ` y ${n - ej.length} más` : ''}` }); });
+  const ordenar = el('div', { className: 'pant-caja' }, el('h3', { textContent: '📥 Ordenar mis Descargas' }),
+    el('p', { className: 'pant-sub', textContent: d.total ? `Hay ${d.total} archivo${d.total === 1 ? '' : 's'} suelto${d.total === 1 ? '' : 's'}. Se moverían a estas carpetas dentro de Descargas; no se borra nada y lo puedes deshacer.` : 'Todo ordenadito ✨' }),
+    el('ul', { className: 'pant-lista' }, ...grupos),
+    el('div', { className: 'pant-fila-botones' },
+      ...(d.total ? [el('button', { className: 'primario', textContent: 'Sí, ordénalas', onclick: async (e) => { e.target.disabled = true; const r = await otra('ordenar', d.plan.map((p) => p.nombre)); ctx.avisar(r.movidos ? `📂 Listo: ${r.movidos} archivo${r.movidos === 1 ? '' : 's'} en su lugar` : 'No se movió nada 🤔'); recargar(); } })] : []),
+      ...(d.deshacer ? [el('button', { textContent: '↩️ Deshacer el último orden', onclick: async () => { const r = await otra('deshacer'); ctx.avisar(r.regresados ? `↩️ Regresaron ${r.regresados} archivo${r.regresados === 1 ? '' : 's'}` : 'No había nada que regresar'); recargar(); } })] : []),
+      el('button', { textContent: '📂 Abrir Descargas', onclick: () => otra('abrir') })));
+  const marcas = (guar?.plan || []).map(() => el('input', { type: 'checkbox', checked: true }));
+  const guardian = el('div', { className: 'pant-caja' }, el('h3', { textContent: '🧹 Lo que sobra en Descargas' }),
+    ...(guar ? [el('p', { className: 'pant-sub', textContent: guar.total ? `Marca lo que quieras mandar a la Papelera (${tamBonito(guar.bytes)}). Nada se borra para siempre.` : 'No encontré duplicados ni instaladores viejos ✨' }),
+      el('ul', { className: 'pant-lista' }, ...guar.plan.map((p, i) => el('li', {}, marcas[i], el('span', { textContent: ` ${p.nombre} · ${p.motivo === 'duplicado' ? '👯 duplicado' : '💿 instalador'} · ${tamBonito(p.tam)}` })))),
+      ...(guar.total ? [el('button', { className: 'primario', textContent: 'Mandar a la Papelera', onclick: async (e) => { e.target.disabled = true; const r = await otra('guardianLimpiar', guar.plan.filter((_p, i) => marcas[i].checked).map((p) => p.nombre)); ctx.avisar(r.enviados ? `🗑️ ${r.enviados} en la Papelera (${tamBonito(r.bytes)})` : 'No mandé nada a la Papelera 🤔'); guar = null; pintar(); } })] : [])]
+      : [el('button', { textContent: '🔎 Buscar duplicados e instaladores viejos', onclick: async () => { guar = await otra('guardianPlan'); pintar(); } })]));
+  return { titulo: '📥 Descargas', nodo: el('div', {}, ordenar, guardian) };
+}
+function gaming() {
+  const g = gam || { info: {}, juegos: [], encendido: true }, i = g.info || {};
+  const min = i.activo ? Math.max(0, Math.round((Date.now() - i.desde) / 60000)) : 0, hecho = [i.plan && 'Alto rendimiento', i.prioridad && 'prioridad al juego', i.cerrados?.length && i.cerrados.join(', ') + ' en pausa'].filter(Boolean);
+  const dime = async (accion, ...a) => { const r = await ctx.app.zona('gaming', accion, ...a); if (r?.aviso) ctx.avisar(r.aviso); gam = r; pintar(); };
+  return { titulo: '🎮 Modo gaming', nodo: el('div', {},
+    el('div', { className: 'pant-caja' }, el('h3', { textContent: i.activo ? `🎮 Jugando ${i.juego} (${min} min)${hecho.length ? ' · ' + hecho.join(' · ') : ''}` : (g.encendido ? 'Esperando a que abras un juego…' : 'Apagado (se prende en Ajustes)') }),
+      ...(i.activo ? [el('button', { textContent: 'Quitar modo gaming ya', onclick: async () => { await dime('quitar'); ctx.avisar('Listo, todo regresó como estaba ✨'); } })] : [])),
+    el('div', { className: 'pant-caja' }, el('h3', { textContent: '🎮 Mis juegos marcados' }),
+      el('ul', { className: 'pant-lista' }, ...(g.juegos.length ? g.juegos.map((j) => el('li', { textContent: `🎮 ${j} ` }, el('button', { className: 'chico', textContent: 'Quitar', onclick: () => dime('quitarJuego', j) }))) : [el('li', { className: 'pant-sub', textContent: 'Aún no marcas ninguno; reconozco los más comunes solito.' })])),
+      el('button', { textContent: '➕ Marcar un juego', onclick: () => dime('elegir') }))) };
+}
+function semana() {
+  const s = gam?.semana; if (!s) return { titulo: '📊 Mi semana jugando', nodo: el('p', { className: 'pant-sub', textContent: 'Todavía no hay datos.' }) };
+  const DC = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], DL = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'], max = Math.max(60, ...s.dias);
+  const barras = el('div', { style: 'display:flex;gap:8px;align-items:flex-end;height:110px;margin:8px 0' }, ...s.dias.map((m, i) => el('div', { style: 'flex:1;text-align:center', title: `${DL[i]}: ${m ? horasTxt(m) : 'nada'}` },
+    el('div', { style: `height:${m ? Math.max(4, Math.round((m / max) * 90)) : 0}px;background:var(--rosa);border-radius:6px 6px 0 0;opacity:${i === s.hoy ? 1 : .7}` }), el('b', { textContent: DC[i], style: i === s.hoy ? 'color:var(--rosa)' : '' }))));
+  return { titulo: '📊 Mi semana jugando', nodo: el('div', {}, el('div', { className: 'pant-caja' }, el('h3', { textContent: `${horasTxt(s.total)} esta semana` }), el('p', { className: 'pant-sub', textContent: [s.racha >= 2 && `🔥 ${s.racha} días seguidos jugando`, (s.lol.ganadas + s.lol.perdidas) && `🏆 LoL: ${s.lol.ganadas} ganada${s.lol.ganadas === 1 ? '' : 's'} · ${s.lol.perdidas} perdida${s.lol.perdidas === 1 ? '' : 's'}`].filter(Boolean).join('  ') }), barras),
+    el('ul', { className: 'pant-lista' }, ...(s.juegos.length ? s.juegos.map((j) => el('li', { textContent: `🎮 ${j.juego} · ${horasTxt(j.min)}` })) : [el('li', { className: 'pant-sub', textContent: 'Esta semana todavía no hay juegos.' })]))) };
 }
 
 // ---------- Teléfono: otras compus (conectar, mandar carta, archivo o visita) sobre la mesita de la Sala de recuerdos ----------

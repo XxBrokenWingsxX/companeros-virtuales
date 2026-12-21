@@ -1296,6 +1296,29 @@ function registrarIPC() {
     return r;
   });
   ipcMain.handle('descargas:abrir', () => shell.openPath(app.getPath('downloads')));
+  // 4.36 cuarto de la compu: Descargas (ordenar y guardián), modo gaming y la semana jugando, sin la lista clásica
+  const planDescargas = () => { const plan = ordenar.planear(app.getPath('downloads')); return { plan: plan.slice(0, 400), total: plan.length, resumen: ordenar.resumen(plan), deshacer: ordenar.hayDeshacer(deshacerOrden()) }; };
+  ACCIONES_ZONA.descargas = {
+    plan: planDescargas,
+    ordenar(nombres) { if (!Array.isArray(nombres)) return { movidos: 0, fallos: [] }; const r = ordenar.aplicar(app.getPath('downloads'), nombres.map(String), deshacerOrden()); if (r.movidos) send('ordenado', r.resumen); return r; },
+    deshacer() { return ordenar.deshacer(app.getPath('downloads'), deshacerOrden()); },
+    abrir() { shell.openPath(app.getPath('downloads')); return { ok: true }; },
+    guardianPlan() { const plan = guardian.analizar(app.getPath('downloads')); return { plan: plan.slice(0, 200), total: plan.length, bytes: plan.reduce((t, p) => t + p.tam, 0) }; },
+    async guardianLimpiar(nombres) { if (!Array.isArray(nombres)) return { enviados: 0, fallos: [], bytes: 0 }; return guardian.limpiar(app.getPath('downloads'), nombres.map(String), (ruta) => shell.trashItem(ruta)); },
+  };
+  const datosGaming = () => ({ info: gaming?.info() || { activo: false }, juegos: A().gaming.juegos || [], encendido: A().gaming.activo !== false, semana: estadisticas.semana() });
+  ACCIONES_ZONA.gaming = {
+    lista: datosGaming,
+    async quitar() { await gaming?.salir('manual'); return datosGaming(); },
+    async elegir() {
+      const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: '¿Cuál es el juego?', filters: [{ name: 'Juegos', extensions: ['exe'] }], properties: ['openFile'] });
+      if (r.canceled || !r.filePaths[0]) return datosGaming();
+      const nombre = path.basename(r.filePaths[0]).replace(/\.exe$/i, ''), g = A().gaming;
+      if (!g.juegos.some((j) => j.toLowerCase() === nombre.toLowerCase())) g.juegos.push(nombre);
+      ajustes.guardar(); avisarAjustes(); return { ...datosGaming(), aviso: `🎮 ${nombre} marcado como juego` };
+    },
+    quitarJuego(nombre) { ponerAjuste('gaming.juegos', (A().gaming.juegos || []).filter((j) => j !== String(nombre))); return datosGaming(); },
+  };
   // cuartito
   const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
   ipcMain.handle('cuarto:inicio', () => datosCuarto());

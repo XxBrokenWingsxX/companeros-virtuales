@@ -62,6 +62,27 @@
       }
     },
     {
+      "id": "descargas",
+      "emoji": "📥",
+      "nombre": "Descargas",
+      "vista": "descargas",
+      "pista": "Ordeno tus Descargas y busco lo que sobra. Siempre te pregunto antes."
+    },
+    {
+      "id": "gaming",
+      "emoji": "🎮",
+      "nombre": "Modo gaming",
+      "vista": "gaming",
+      "pista": "Cómo va el modo gaming y tus juegos marcados."
+    },
+    {
+      "id": "semana",
+      "emoji": "📊",
+      "nombre": "Mi semana jugando",
+      "vista": "semana",
+      "pista": "Cuánto jugaste esta semana."
+    },
+    {
       "id": "salud",
       "emoji": "💖",
       "nombre": "Cómo anda",
