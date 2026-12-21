@@ -8,9 +8,10 @@ module.exports = async (ctx) => {
   let cw = null; for (let i = 0; i < 40 && !cw; i++) { await espera(250); cw = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('cuarto.html')); }
   t.ok('se abre la casita', !!cw); await espera(2500);
   const C = (c) => js(cw, c);
-  await C(`__cuarto.ir('gestion')`); await espera(1200);
+  const irA = async (cuarto) => { await C(`__cuarto.ir('${cuarto}')`); await t.hasta(() => C(`__cuarto.actual === '${cuarto}'`), 8000); await espera(900); };   // 4.32: cada objeto vive en su cuarto
+  await irA('cuartocompu');
   const ventanasAntes = BrowserWindow.getAllWindows().length;
-  t.ok('el objeto de la compu existe en la sala de gestión', await C(`__cuarto.abrirVista('zona-compu')`));
+  t.ok('el objeto de la compu existe en el cuarto de la compu', await C(`__cuarto.abrirVista('zona-computadora')`));
   t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 4`), 15000));
   t.ok('no se abrió ninguna ventana nueva', BrowserWindow.getAllWindows().length === ventanasAntes);
   t.ok('la compu abre SOLO lo de la compu (sin Ajustes ni lista clásica)', await C(`![...document.querySelectorAll('#pantalla .pant-icono')].some((b) => /Ajustes|clásica/.test(b.textContent))`));
@@ -18,6 +19,7 @@ module.exports = async (ctx) => {
   t.ok('al tocar "Vaciar papelera" la pantalla se cierra al momento', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));
   t.ok('se ve la animación de la papelera (bote y cosas volando)', await t.hasta(() => C(`document.querySelectorAll('#efectos .efecto').length > 4`), 30000));
   t.ok('al terminar el compa dice cuánto limpió y vuelve a estar libre', await t.hasta(() => C(`document.querySelectorAll('#efectos .efecto').length === 0 && /listo|vac|papelera|No pude/i.test(document.querySelector('#letrero')?.textContent || '')`), 30000));
+  await irA('gestion');
   await C(`__cuarto.abrirVista('zona-ajustes'); 0`);
   t.ok('el caballete abre SOLO los ajustes, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .pant-sw').length > 3`), 5000));
   const antes = await C(`app.zona('pantalla', 'ajustes').then((r) => r.ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.sonidos').valor)`);
@@ -30,6 +32,7 @@ module.exports = async (ctx) => {
   t.ok('limpiar temporales regresa lo que dice el compa', r.ok === true && typeof r.frase === 'string' && r.frase.length > 3, r.frase);
   // buzón: las cartas llegan a una tabla con sobres dentro de la casita
   global.__mensajero?.buzon?.guardar('mensaje', 'Lizbeth', 'Hola, ¿ya comiste? 💕', 'prueba-pantalla-1');
+  await irA('recuerdos');
   await C(`__cuarto.abrirVista('zona-buzon'); 0`);
   t.ok('el buzón abre SOLO las cartas, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .carta').length >= 1 && !document.querySelector('#pantalla .pant-icono')`), 8000));
   await C(`document.querySelector('#pantalla .carta.nueva')?.click(); 0`); await espera(900);
@@ -42,13 +45,14 @@ module.exports = async (ctx) => {
   await C(`__cuarto.abrirVista('zona-album'); 0`);
   t.ok('el álbum abre las fotos ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .polaroids')`), 8000));
   // recordatorios: el pizarrón abre SOLO recordatorios y las citas se guardan
-  await C(`__cuarto.abrirVista('zona-reloj'); 0`);
+  await C(`__cuarto.abrirVista('zona-recordatorios'); 0`);
   t.ok('el reloj abre el pizarrón de recordatorios ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .corcho') && document.querySelectorAll('#pantalla .nota').length >= 4`), 8000));
   const rr = await C(`app.zona('recordatorios', 'agregarCita', { fecha: '2030-01-02', hora: '10:15', texto: 'Cita de prueba' })`);
   t.ok('una cita se guarda', rr.recordatorios?.citas?.some((c) => c.texto === 'Cita de prueba'));
   t.ok('una fecha imposible se rechaza', (await C(`app.zona('recordatorios', 'agregarFecha', { dia: 31, mes: 2, texto: 'x' })`)).error);
   await C(`app.zona('recordatorios', 'quitarCita', ${JSON.stringify(rr.recordatorios.citas.find((c) => c.texto === 'Cita de prueba').id)})`);
   // juegos: la maquinita lista los juegos y no abre la ventana vieja
+  await irA('gestion');
   await C(`__cuarto.abrirVista('zona-juegos'); 0`);
   t.ok('el arcade abre SOLO los juegos (8 fichas)', await t.hasta(() => C(`document.querySelectorAll('#pantalla .ficha-juego').length === 8`), 8000));
   // compañeros: el pizarrón lista a todos, "cómo es" cambia tamaño y despedirse pide confirmación
@@ -58,7 +62,8 @@ module.exports = async (ctx) => {
   await C(`app.cuarto.compa(${JSON.stringify(id0)}, { tam: 'grande', personalidad: 'dormilon' })`);
   const lc2 = await C(`app.zona('compas', 'lista')`);
   t.ok('cambiar tamaño y personalidad desde la casita se guarda', lc2.compas[0].tam === 'grande' && lc2.compas[0].personalidad === 'dormilon');
-  const hallado = await C(`__cuarto.abrirVista('zona-compas')`);
+  await irA('salaCompas');
+  const hallado = await C(`__cuarto.abrirVista('zona-pizarron')`);
   t.ok('el pizarrón abre SOLO la lista de compas, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#menu-puerta [data-compa]').length >= 1`), 8000));
   if (!(await C(`document.querySelectorAll('#menu-puerta [data-compa]').length >= 1`))) console.log('DIAG pizarron:', hallado, JSON.stringify(await C(`({ menu: document.querySelector('#menu-puerta')?.className, html: (document.querySelector('#menu-puerta')?.innerHTML || '').slice(0, 300), pantalla: document.querySelector('#pantalla')?.className, mundo: document.documentElement.dataset.mundo })`)));
   await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);

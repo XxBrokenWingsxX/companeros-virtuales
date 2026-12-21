@@ -6,7 +6,7 @@ const err = Z.validar(datos, cat);
 ok('zonas.json cumple el contrato', !err.length, err.join(' | '));
 ok('una zona mal hecha se nota', Z.validar({ vistas: {}, zonas: { x: { cuarto: 'sala', objetos: [{ id: 'a', mueble: 'nada', abre: 'nada' }, { id: 'a', mueble: 'sillon', abre: 'nada' }] } } }, cat).length === 5);
 const casita = Z.paraCasita(datos);
-ok('la sala de gestión trae sus objetos', casita.gestion?.length >= 6);
+ok('la sala de gestión trae sus objetos', casita.gestion?.length >= 2);
 ok('cada objeto sabe qué pestaña abre', casita.gestion.every((o) => o.pestana && o.rotulo && o.id.startsWith('zona-')));
 ok('atajos = todas las vistas', Z.atajos(datos).length === Object.keys(datos.vistas).length);
 ok('sin elegir es el mundo único (4.31)', Z.modo({}) === 'unico' && Z.modo({ mundo: '' }) === 'unico' && Z.modo({ mundo: 'clasico' }) === 'clasico');

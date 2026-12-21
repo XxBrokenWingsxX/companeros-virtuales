@@ -11,9 +11,10 @@ module.exports = async (ctx) => {
   const cw = ventana('cuarto.html'); const C = (c) => js(cw, c);
   t.ok('…en la Sala de gestión', await t.hasta(() => C(`__cuarto.actual === 'gestion'`), 10000));
   await espera(1500);
-  t.ok('la sala trae sus objetos ya puestos', (await C(`__cuarto.zonaG?.children.length || 0`)) >= 12);
+  t.ok('la sala trae sus objetos ya puestos', (await C(`__cuarto.zonaG?.children.length || 0`)) >= 2);
   t.ok('hay atajos de la vista en lista', (await C(`document.querySelectorAll('#atajos button').length`)) >= 6);
-  await C(`__cuarto.abrirVista('zona-compu')`);
+  await C(`__cuarto.ir('cuartocompu')`); await espera(1500);
+  await C(`__cuarto.abrirVista('zona-computadora')`);
   t.ok('el escritorio abre la pantalla de la compu DENTRO de la casita (4.29), sin panel.html', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto')`), 15000) && !ventana('panel.html')?.getParentWindow());
   await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
   await C(`app.accion('panel', 'juegos'); 0`);   // la lista clásica sigue como respaldo (atajos "Ver en lista")

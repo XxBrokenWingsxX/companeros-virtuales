@@ -6,7 +6,7 @@ let mal = 0; const ok = (n, c) => { console.log((c ? '✔ ' : '✘ ') + n); if (
 
 ok('datos válidos', M.validar(datos, zonas).length === 0);
 const { recuerdos, ...sinRec } = zonas.zonas;
-ok('sin sala de recuerdos cae en la sala de gestión', M.destino(datos, { zonas: sinRec })?.zona === 'gestion');
+ok('sin sala de recuerdos no hay destino (el buzón ya no vive en la sala de gestión)', M.destino(datos, { zonas: sinRec }) === null);
 ok('con sala de recuerdos va allá', M.destino(datos, zonas)?.cuarto === 'recuerdos');
 const L = [{ id: 'a', tipo: 'mensaje', de: 'Liz', texto: 'hola', t: 2, leido: false }, { id: 'b', tipo: 'cartita', de: '', texto: 'mía', t: 1, leido: false }, { id: 'c', tipo: 'mensaje', de: 'Liz', t: 3, leido: true }, { id: 'd', tipo: 'archivo', de: 'Liz', t: 1, leido: false }];
 ok('pendientes: solo de afuera, sin leer, viejas primero', M.pendientes(L, [], datos).map((e) => e.id).join() === 'd,a');
