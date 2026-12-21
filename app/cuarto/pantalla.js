@@ -1,6 +1,7 @@
 // Pantalla de la compu DENTRO de la casita (4.29). Solo DIBUJA y mueve al monito: qué hay, qué se puede cambiar y qué dice
 // lo decide src/pantalla.js (main). Reemplaza abrir la ventana vieja (panel.html) desde los objetos "compu" y "ajustes".
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
+import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
 let ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
@@ -40,33 +41,28 @@ function escritorio() {
 }
 
 function alIcono(i) {
-  if (i.limpia) return confirmar(i);
+  if (i.limpia) return limpiarConMonito(i);   // tocar "Vaciar papelera" ya es el sí: la pantalla se cierra y se ve al compa trabajar
   vista = i.vista; pintar();
 }
 
-// "¿Le digo al compa que la haga?" → la pantalla se apaga, el compa camina a la compu, se mete y hace la limpieza
-function confirmar(i) {
-  const p = $('#pantalla');
-  p.replaceChildren(marco(`${i.emoji} ${i.nombre}`, el('div', { className: 'pant-confirma' },
-    el('p', { textContent: i.pista }),
-    el('div', { className: 'pant-fila' }, el('button', { className: 'primario', textContent: `🐾 ${i.boton}`, onclick: () => limpiarConMonito(i) }), el('button', { textContent: 'Ahorita no', onclick: () => { vista = raiz; pintar(); } }))), true));
-}
-
-// el compa libre más cercano camina al objeto de la compu del cuarto, se mete (desaparece) y sale con el resultado
+// el compa libre más cercano camina a la compu y trabaja a la vista (o se mete a la pantalla, si es la memoria) con una animación
+// propia de cada limpieza (efectos-limpieza.js, guion de src/pantalla.js); al final dice cuánto limpió
 async function limpiarConMonito(i) {
   if (ocupado) return; ocupado = true; cerrar();
-  const est = ctx.estado(), ob = (est.zonas?.objetos?.[ctx.actual()] || []).find((o) => o.vista === 'compu'), libres = [...ctx.mascotas.values()].filter((o) => !o.dormida && !o.agarrada && !o.uso && !o.oculta);
-  const o = libres.find((x) => x.cuarto === ctx.actual()) || libres[0];
-  const correr = async (m) => {
-    const [r] = await Promise.all([ctx.app.zona(ZONA, 'limpiar', i.limpia), new Promise((res) => setTimeout(res, m ? 3500 : 0))]);
+  const a = i.anim || {}, est = ctx.estado(), ob = (est.zonas?.objetos?.[ctx.actual()] || []).find((o) => o.vista === 'compu');
+  const libres = [...ctx.mascotas.values()].filter((o) => !o.dormida && !o.agarrada && !o.uso && !o.oculta), o = libres.find((x) => x.cuarto === ctx.actual()) || libres[0];
+  const trabajar = async (m) => {
+    const g = (await ctx.app.zona(ZONA, 'guion', i.limpia))?.guion || [], ancla = ob ? ctx.pantallaDe(ob.x, 1.1, ob.z) : { x: innerWidth / 2, y: innerHeight / 2 };
+    if (m && a.modo === 'dentro') m.oculta = true;   // la memoria se arregla desde adentro: el compa se mete a la pantalla
+    const [r] = await Promise.all([ctx.app.zona(ZONA, 'limpiar', i.limpia), animar({ guion: g, ancla, destino: a.destino, ms: a.ms || 4500 })]);
     if (m) { m.oculta = false; m.espera = .1; }
     ocupado = false; ctx.avisar(r?.frase || r?.error || '…'); ctx.pedirCuadro();
   };
   const ruta = o && ob ? ctx.rutaA(o.cuarto, ctx.actual()) : null;
-  if (!o || !ob || !ruta) { await correr(null); return; }   // nadie libre o sin camino: se hace igual, sin monito
+  if (!o || !ob || !ruta) { await trabajar(null); return; }   // nadie libre o sin camino: la compu se limpia igual, sin compa
   ctx.dejar(o);
-  const pos = new ctx.THREE.Vector3(ob.x, 0, ob.z + .95), aviso = setTimeout(() => { if (ocupado && !o.oculta) { o.oculta = true; ctx.avisar(datos.frases?.entrando || '¡Voy!'); correr(o); } }, 20000);
-  o.ruta = [...ruta, { pos, uso: { id: ob.id, tipo: 'zona', i: 0, mira: 0, espera: 6, emoji: i.emoji }, alLlegar: () => { clearTimeout(aviso); if (o.oculta) return; o.oculta = true; ctx.avisar('¡Me meto a la compu!'); correr(o); } }];
+  const pos = new ctx.THREE.Vector3(ob.x, 0, ob.z + .95), plan = setTimeout(() => { if (ocupado && !o.oculta && !o.uso) trabajar(o); }, 20000);   // si no llega, se hace igual
+  o.ruta = [...ruta, { pos, uso: { id: ob.id, tipo: 'zona', i: 0, mira: 0, espera: 600, emoji: a.herramienta || i.emoji }, alLlegar: () => { clearTimeout(plan); trabajar(o); } }];
   o.espera = 0; ctx.avisar(`${ctx.nombreDe(o.id)} va para la compu…`);
 }
 

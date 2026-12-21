@@ -5,26 +5,61 @@
     {
       "id": "memoria",
       "emoji": "🧠",
-      "nombre": "Memoria",
+      "nombre": "Liberar memoria",
       "limpia": "memoria",
-      "boton": "Liberar memoria",
-      "pista": "Les pido a las apps que suelten lo que no usan. No cierro nada."
+      "pista": "Les pido a las apps que suelten lo que no usan. No cierro nada.",
+      "anim": {
+        "modo": "dentro",
+        "tipo": "burbujas",
+        "ms": 4200,
+        "props": [
+          "💭",
+          "💨",
+          "🫧",
+          "✨"
+        ],
+        "herramienta": "🧠"
+      }
     },
     {
       "id": "papelera",
       "emoji": "🗑️",
-      "nombre": "Papelera",
+      "nombre": "Vaciar papelera",
       "limpia": "papelera",
-      "boton": "Vaciar papelera",
-      "pista": "Saco lo que ya tiraste a la papelera."
+      "pista": "Saco lo que ya tiraste a la papelera.",
+      "anim": {
+        "modo": "visible",
+        "tipo": "lanzar",
+        "ms": 4800,
+        "props": [
+          "📄",
+          "📦",
+          "🍂",
+          "🥫",
+          "📰"
+        ],
+        "destino": "🗑️",
+        "herramienta": "🗑️"
+      }
     },
     {
       "id": "temporales",
       "emoji": "🧹",
-      "nombre": "Temporales",
+      "nombre": "Borrar temporales",
       "limpia": "temporales",
-      "boton": "Borrar temporales",
-      "pista": "Solo los archivos que las apps dejaron tirados hace más de un día."
+      "pista": "Solo los archivos que las apps dejaron tirados hace más de un día.",
+      "anim": {
+        "modo": "visible",
+        "tipo": "barrido",
+        "ms": 4600,
+        "props": [
+          "💨",
+          "🍂",
+          "✨",
+          "🧽"
+        ],
+        "herramienta": "🧹"
+      }
     },
     {
       "id": "salud",

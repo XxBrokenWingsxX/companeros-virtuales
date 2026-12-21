@@ -115,7 +115,6 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 .pant-icono { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 6px; background: #fffc; border-radius: 16px; } .pant-icono:hover { background: #fff; transform: translateY(-2px); }
 .pant-icono .e { font-size: 34px; } .pant-icono .n { font-weight: 700; } .pant-icono small { color: var(--suave); min-height: 1em; }
 .pant-carga { text-align: center; padding: 30px 0; font-size: 17px; animation: pant-late 1s infinite alternate; }
-.pant-confirma { text-align: center; } .pant-fila { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
 .pant-lista { gap: 6px; } .pant-lista li { background: #fffc; }
 .pant-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .pant-chips .activo { background: var(--rosa); color: #fff; }
 .pant-caja { background: #fffc; border-radius: 14px; padding: 8px 12px; margin-bottom: 8px; } .pant-caja h3 { margin: 0 0 4px; }
@@ -123,3 +122,5 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 .pant-mas { width: 100%; margin-top: 4px; }
 @keyframes pant-enciende { from { transform: scale(.85, .04); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes pant-late { to { opacity: .45; } }
+#efectos { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+.efecto { position: absolute; transform: translate(-50%, -50%); line-height: 1; filter: drop-shadow(0 3px 3px rgba(60, 30, 40, .25)); will-change: transform, opacity; }

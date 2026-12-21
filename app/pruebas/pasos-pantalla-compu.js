@@ -14,7 +14,11 @@ module.exports = async (ctx) => {
   t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 4`), 15000));
   t.ok('no se abrió ninguna ventana nueva', BrowserWindow.getAllWindows().length === ventanasAntes);
   t.ok('la compu abre SOLO lo de la compu (sin Ajustes ni lista clásica)', await C(`![...document.querySelectorAll('#pantalla .pant-icono')].some((b) => /Ajustes|clásica/.test(b.textContent))`));
-  await C(`document.querySelector('#pantalla .pant-x').click(); __cuarto.abrirVista('zona-ajustes'); 0`);
+  await C(`[...document.querySelectorAll('#pantalla .pant-icono')].find((b) => /papelera/i.test(b.textContent)).click(); 0`);
+  t.ok('al tocar "Vaciar papelera" la pantalla se cierra al momento', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));
+  t.ok('se ve la animación de la papelera (bote y cosas volando)', await t.hasta(() => C(`document.querySelectorAll('#efectos .efecto').length > 4`), 30000));
+  t.ok('al terminar el compa dice cuánto limpió y vuelve a estar libre', await t.hasta(() => C(`/papelera/i.test(document.querySelector('#letrero')?.textContent || '') && document.querySelectorAll('#efectos .efecto').length === 0`), 30000));
+  await C(`__cuarto.abrirVista('zona-ajustes'); 0`);
   t.ok('el caballete abre SOLO los ajustes, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .pant-sw').length > 3`), 5000));
   const antes = await C(`app.zona('pantalla', 'ajustes').then((r) => r.ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.sonidos').valor)`);
   await C(`document.querySelector('#pantalla .pant-sw input').click(); 0`); await espera(600);

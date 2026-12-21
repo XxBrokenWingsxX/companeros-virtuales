@@ -2,7 +2,7 @@
 // Lo usa main.js (atiende las acciones de la zona 'pantalla') y la casita (cuarto/pantalla.js solo dibuja lo que esto devuelve).
 const PANT = require('../pantalla.json'), MUNDO = require('../ajustes-mundo.json');
 
-const ACCIONES = { abrir: 'abrir', ajustes: 'ajustes', poner: 'poner', limpiar: 'limpiar' };
+const ACCIONES = { abrir: 'abrir', ajustes: 'ajustes', poner: 'poner', limpiar: 'limpiar', guion: 'guion' };
 const ZONA = 'pantalla';
 const LIMPIEZAS = PANT.iconos.filter((i) => i.limpia).map((i) => i.limpia);   // únicas cosas que se pueden pedir
 
@@ -46,4 +46,20 @@ function resumen(e = {}) {
   return { memoriaPct: pct, discos: d, papeleraMb: e.papelera ? mb(e.papelera.bytes) : null, temporalesMb: e.temporales ? mb(e.temporales.bytes) : null, gpuTemp: e.gpu?.temp ?? null, tempZona: e.tempZona ?? null, dias: Math.floor((e.encendida || 0) / 86400) };
 }
 
-module.exports = { PANT, ACCIONES, ZONA, LIMPIEZAS, ajustes, validar, frase, resumen, controles, buscar };
+// guion de la animación de una limpieza (puro: el azar entra por rnd, así se puede probar). Devuelve partículas en píxeles
+// relativos a la pantalla de la compu: { t (ms desde que empieza), emoji, desde:[x,y], hasta:[x,y], arco, dur, giro }.
+// tipo 'lanzar' = cosas que salen de la pantalla y caen a un bote; 'burbujas' = suben de la pantalla; 'barrido' = polvo que la escoba arrastra.
+function guion(anim, rnd = Math.random) {
+  if (!anim) return [];
+  const pick = () => anim.props[Math.floor(rnd() * anim.props.length)], j = (n) => (rnd() - .5) * 2 * n, r = [];
+  const paso = { lanzar: 260, burbujas: 200, barrido: 170 }[anim.tipo] || 250, dur = { lanzar: 750, burbujas: 1200, barrido: 650 }[anim.tipo] || 700, n = Math.max(0, Math.floor((anim.ms - 450 - dur) / paso) + 1);
+  for (let i = 0; i < n; i++) {
+    const t = 450 + i * paso;
+    if (anim.tipo === 'lanzar') r.push({ t, emoji: pick(), desde: [j(30), j(10)], hasta: [190 + j(10), 120], arco: -110 - rnd() * 40, dur: 750, giro: j(300) });
+    else if (anim.tipo === 'burbujas') r.push({ t, emoji: pick(), desde: [j(50), 10], hasta: [j(70), -170 - rnd() * 40], arco: 0, dur: 1200, giro: j(40) });
+    else if (anim.tipo === 'barrido') r.push({ t, emoji: pick(), desde: [-110, 70 + j(14)], hasta: [110, 70 + j(14)], arco: -25, dur: 650, giro: j(180) });
+  }
+  return r;
+}
+
+module.exports = { guion, PANT, ACCIONES, ZONA, LIMPIEZAS, ajustes, validar, frase, resumen, controles, buscar };

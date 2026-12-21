@@ -1130,6 +1130,7 @@ function registrarIPC() {
     async [pantallaCompu.ACCIONES.abrir]() { return { resumen: pantallaCompu.resumen(await salud.estado(true)), ajustes: pantallaCompu.ajustes(A()), iconos: pantallaCompu.PANT.iconos, titulo: pantallaCompu.PANT.titulo, frases: pantallaCompu.PANT.frases }; },
     [pantallaCompu.ACCIONES.ajustes]() { return { ajustes: pantallaCompu.ajustes(A()) }; },
     [pantallaCompu.ACCIONES.poner](ruta, valor) { const v = pantallaCompu.validar(ruta, valor); if (!v.ok) return { error: v.error }; ponerAjuste(String(ruta), v.valor); return { ok: true, valor: v.valor }; },
+    [pantallaCompu.ACCIONES.guion](tipo) { return pantallaCompu.LIMPIEZAS.includes(tipo) ? { guion: pantallaCompu.guion(pantallaCompu.PANT.iconos.find((x) => x.limpia === tipo)?.anim) } : { guion: [] }; },
     async [pantallaCompu.ACCIONES.limpiar](tipo) { if (!pantallaCompu.LIMPIEZAS.includes(tipo)) return { ok: false, error: 'Eso no se puede limpiar.' }; const r = await accionCompu(tipo); return { ...r, frase: pantallaCompu.frase(tipo, r) }; },
   };
   ipcMain.handle('ajustes:nueva-mascota', (_e, kind, base) => {

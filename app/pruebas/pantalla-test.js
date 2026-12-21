@@ -17,4 +17,11 @@ ok('limpiezas: solo memoria, papelera y temporales', P.LIMPIEZAS.join() === 'mem
 ok('frase: memoria con y sin cambio', /120 MB/.test(P.frase('memoria', { ok: true, liberado: 120e6 })) && /casi no/.test(P.frase('memoria', { ok: true, liberado: 1e6 })));
 ok('frase: ocupado y error', /espera/.test(P.frase('memoria', { ok: false, ocupado: true })) && /No pude/.test(P.frase('papelera', { ok: false })));
 ok('resumen: no truena con datos vacíos', P.resumen({}).dias === 0 && P.resumen({ memoria: { pct: 50 }, discos: [{ nombre: 'C:', libre: 5, total: 10 }] }).discos[0].libre === 50);
+const rnd = (() => { let x = 7; return () => ((x = (x * 16807) % 2147483647) / 2147483647); })();
+for (const ic of P.PANT.iconos.filter((i) => i.limpia)) {
+  const g = P.guion(ic.anim, rnd);
+  ok(`animación de ${ic.limpia}: tiene partículas, dentro del tiempo y con emojis del guion`, g.length >= 5 && g.every((p) => p.t + p.dur <= ic.anim.ms + 200 && ic.anim.props.includes(p.emoji)), g.length);
+}
+ok('guion: sin animación no hay partículas', P.guion(null).length === 0);
+ok('la papelera lleva su bote y su escoba cada limpieza', P.PANT.iconos.find((i) => i.limpia === 'papelera').anim.destino === '🗑️' && P.PANT.iconos.every((i) => !i.limpia || i.anim.herramienta));
 process.exitCode = mal ? 1 : 0;

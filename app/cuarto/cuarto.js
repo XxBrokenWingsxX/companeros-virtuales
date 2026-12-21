@@ -1454,7 +1454,7 @@ function actualizar(d) {
   $('#galletas').textContent = estado.galletas;
   pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); if (d.mundo === 'unico') mensajero().revisar(); }); pedirCuadro();
 }
-Pantalla.vincular({ app, mascotas, THREE, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, pedirCuadro, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
+Pantalla.vincular({ app, mascotas, THREE, pantallaDe: (x, y, z) => window.__cuarto.pantallaDe(x, y, z), estado: () => estado, actual: () => actual, rutaA, dejar, avisar, pedirCuadro, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 ZonaCompu.vincular({ app, mascotas, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, boton, pedirCuadro, zonaGrupo: () => zonaG, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());
