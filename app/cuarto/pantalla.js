@@ -88,7 +88,7 @@ function ajustes() {
   const gs = datos.ajustes; grupo = gs.find((g) => g.id === grupo)?.id || gs[0].id;
   const g = gs.find((x) => x.id === grupo);
   const chips = el('nav', { className: 'pant-chips' }, ...gs.map((x) => el('button', { className: x.id === grupo ? 'activo' : '', textContent: x.nombre, onclick: () => { grupo = x.id; pintar(); } })));
-  const cajas = g.cajas.map((c) => el('section', { className: 'pant-caja' }, ...(c.titulo ? [el('h3', { textContent: c.titulo })] : []), ...c.controles.map(control)));
+  const cajas = g.cajas.map((c) => el('section', { className: 'pant-caja' }, ...(c.titulo ? [el('h3', { textContent: c.titulo })] : []), ...c.controles.map((x) => control(x))));
   const mas = el('button', { className: 'pant-mas', textContent: '📋 Lo menos común está en la lista clásica', onclick: () => { cerrar(); ctx.app.accion('panel', 'ajustes'); } });
   return { titulo: '⚙️ Ajustes', nodo: el('div', {}, chips, ...cajas, mas) };
 }

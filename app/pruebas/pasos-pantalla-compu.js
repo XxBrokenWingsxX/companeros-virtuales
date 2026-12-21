@@ -60,6 +60,7 @@ module.exports = async (ctx) => {
   t.ok('cambiar tamaño y personalidad desde la casita se guarda', lc2.compas[0].tam === 'grande' && lc2.compas[0].personalidad === 'dormilon');
   await C(`__cuarto.abrirVista('zona-pizarron'); 0`);
   t.ok('el pizarrón abre SOLO la lista de compas, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#menu-puerta [data-compa]').length >= 1`), 8000));
+  if (!(await C(`document.querySelectorAll('#menu-puerta [data-compa]').length >= 1`))) console.log('DIAG pizarron:', JSON.stringify(await C(`({ menu: document.querySelector('#menu-puerta')?.className, html: (document.querySelector('#menu-puerta')?.innerHTML || '').slice(0, 300), pantalla: document.querySelector('#pantalla')?.className, mundo: document.documentElement.dataset.mundo })`)));
   await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);
   await C(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`); await espera(300);
   t.ok('Escape apaga la pantalla', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));
