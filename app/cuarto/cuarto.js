@@ -1245,6 +1245,7 @@ lienzo.addEventListener('pointerup', async (e) => {
   }
   if (a && !a.movio && a.g.userData.tipo === 'closet' && closetOn()) { abrirCloset(null, a.g.userData.id); return; }
   if (a && !a.movio && a.g.userData.tipo === 'parcela') { abrirParcela(a.g.userData.id); return; }
+  if (a && !a.movio && a.g.userData.tipo === 'estanque' && ajusteCasa('pesca')) { app.accion('pesca'); return; }   // 🎣 el estanque del jardín abre la pesca
   if (!a?.movio) return;
   const r = await app.cuarto.mover(a.g.userData.id, { ...a.final, contar: true });
   if (r.error) avisar(r.error);

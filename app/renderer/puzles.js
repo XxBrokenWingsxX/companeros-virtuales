@@ -2,6 +2,8 @@
 // Se juegan en un tablerito al centro de la pantalla, con clics. Dan galletas con su propio tope diario
 // (evento 'puzle' de la economía): los primeros 6 del día pagan completo, después 1 🍪 por partida.
 
+import * as P from '../src/pesca.mjs';
+const PESCA = await (await fetch('../pesca.json')).json();   // datos de la pesca (app/pesca.json)
 const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: '🎃', flan: '🍮', yemita: '🥚', bolita: '🐋', serpi: '🐍', mailo: '🐶' };
 const NOMBRE = { capi: 'Capi', murloc: 'Murlocito', tibu: 'Tibu', zana: 'Salchicha', cala: 'Calabaza', flan: 'El Pomposo', yemita: 'Guevito', bolita: 'Balli', serpi: 'Serpi', mailo: 'Mailo' };
 const TODOS = Object.keys(EMOJI);
@@ -309,6 +311,94 @@ export function crearPuzles(world) {
         Z(100, 336, 128, 26, () => { if (g.fase === 'jugando') { g.estado = g.inicio; g.mov = 0; sonar('pop'); } });
       },
     },
+    // ===== 5) PESCA TRANQUILA: espera, tira cuando pique y para el marcador en la zona verde (reglas en src/pesca.mjs) =====
+    pesca: {
+      titulo: '🎣 Pesca tranquila', ancho: 442, alto: 300,
+      init() {
+        const hora = new Date().getHours();
+        Object.assign(g, { fa: 'listo', ft: 0, lanz: PESCA.lanzamientos, puntos: 0, capturas: [], hora, noche: P.esNoche(hora), nuevos: 0, pez: null, zona: null, espera: 0, texto: pick(PESCA.textos.espera), libro: world.vida.pesca || {} });
+      },
+      sub: () => `Caña ${Math.min(PESCA.lanzamientos, PESCA.lanzamientos - g.lanz + (g.fa === 'listo' ? 1 : 0))}/${PESCA.lanzamientos} · Puntos: ${g.puntos}`,
+      ayuda: () => ({ listo: 'Toca para lanzar la caña', espera: 'Espera con calma… (si tiras antes, no pasa nada)', pica: '¡Toca YA!', carrete: 'Toca cuando el marcador esté en lo verde', fin: '' }[g.fa === 'res' ? 'fin' : g.fa]),
+      // un intento termina: cuenta la caña, guarda el pez (si lo hubo) y deja ver el resultado un ratito
+      resolver(pez, texto) {
+        g.lanz--; g.fa = 'res'; g.ft = 0; g.texto = texto; g.res = pez;
+        if (pez) {
+          g.puntos += pez.puntos; g.capturas.push(pez.id);
+          const r = P.registrar(g.libro, pez); g.libro = r.libro; if (r.nuevo) g.nuevos++;
+          g.texto = `${pez.emoji} ${pez.nombre}${r.nuevo ? ' · ¡nuevo en tu libro! 📖' : ''}${pez.puntos ? ` · +${pez.puntos}` : ''}`;
+          sonar(pez.puntos ? 'gana' : 'boing'); world.burst('star', world.W / 2, world.ground - 200, pez.puntos > 3 ? 7 : 3);
+        } else sonar('error');
+      },
+      // se acabaron las cañas: guarda el libro de peces y paga según los puntos
+      cerrar() {
+        const v = world.vida; v.pesca = P.mejorar(g.libro, g.puntos); world.guardarVida?.();
+        const base = P.baseDePremio(PESCA, g.puntos);
+        fin(base, base > 0 ? `¡${g.capturas.filter((id) => PESCA.peces.find((p) => p.id === id)?.puntos).length} peces en ${PESCA.lanzamientos} cañas! ${g.nuevos ? `· ${g.nuevos} nuevo(s) en tu libro 📖` : ''}`.trim() : PESCA.textos.nada, base > 0);
+      },
+      actualizar(dt) {
+        if (g.fase !== 'jugando') return;
+        g.ft += dt;
+        if (g.fa === 'espera' && g.ft >= g.espera) { g.pez = P.elegirPez(PESCA, { hora: g.hora }); g.zona = P.zonaCarrete(PESCA, g.pez); g.fa = 'pica'; g.ft = 0; sonar('llega'); }
+        else if (g.fa === 'pica' && g.ft > PESCA.ventanaPica) JUEGOS.pesca.resolver(null, pick(PESCA.textos.escapa));
+        else if (g.fa === 'carrete' && g.ft > PESCA.carrete.vuelta * 3.2) JUEGOS.pesca.resolver(null, pick(PESCA.textos.escapa));
+        else if (g.fa === 'res' && g.ft > 1.7) {
+          if (g.lanz <= 0) { JUEGOS.pesca.cerrar(); } else { g.fa = 'listo'; g.ft = 0; g.texto = pick(PESCA.textos.espera); }
+        }
+      },
+      dibujar(c) {
+        const W = 442, H = 300, t = g.t, noche = g.noche;
+        // cielo y agua
+        const cielo = c.createLinearGradient(0, 0, 0, 110); cielo.addColorStop(0, noche ? '#2A2650' : '#9ED8FF'); cielo.addColorStop(1, noche ? '#4B3F7A' : '#E4F6FF');
+        c.save(); c.beginPath(); c.roundRect(0, 0, W, H, 20); c.clip();
+        c.fillStyle = cielo; c.fillRect(0, 0, W, 112);
+        emoji(c, noche ? '🌙' : '☀️', 360, 62, 44);
+        c.fillStyle = noche ? '#2F5D3B' : '#7CCB7A'; c.fillRect(0, 96, W, 22);
+        const agua = c.createLinearGradient(0, 112, 0, H); agua.addColorStop(0, noche ? '#2C5F8F' : '#6EC6F0'); agua.addColorStop(1, noche ? '#16335C' : '#3A93D1');
+        c.fillStyle = agua; c.fillRect(0, 112, W, H - 112);
+        c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2;
+        for (let k = 0; k < 7; k++) { const y = 135 + k * 24, o = Math.sin(t * 0.8 + k) * 10; c.beginPath(); c.moveTo(20 + o + k * 37 % 90, y); c.quadraticCurveTo(50 + o + k * 37 % 90, y - 5, 80 + o + k * 37 % 90, y); c.stroke(); }
+        if (noche) for (let k = 0; k < 6; k++) { c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + k * 1.7); emoji(c, '✨', 40 + k * 70, 150 + (k * 53) % 110, 14); c.globalAlpha = 1; }
+        // boya, hilo y pescador
+        const bx = 250, hundida = g.fa === 'pica' ? 10 + Math.sin(g.ft * 30) * 4 : 0, by = 168 + Math.sin(t * 2.4) * 2.5 + hundida;
+        const pe = libres()[0], quien = pe ? (EMOJI[pe.cfg?.kind] || '🐾') : '🎣';
+        emoji(c, quien, 56, 104, 56);
+        c.strokeStyle = '#5A4632'; c.lineWidth = 4; c.beginPath(); c.moveTo(70, 100); c.lineTo(122, 38); c.stroke();
+        c.strokeStyle = 'rgba(40,30,40,.75)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(122, 38);
+        if (g.fa === 'listo') c.lineTo(122, 70); else c.quadraticCurveTo(190, 60, bx, by - 8);
+        c.stroke();
+        if (g.fa !== 'listo' && g.fa !== 'res') {
+          for (let k = 0; k < 2; k++) { const r = ((t * 0.6 + k * 0.5) % 1); c.strokeStyle = `rgba(255,255,255,${0.55 * (1 - r)})`; c.lineWidth = 2; c.beginPath(); c.ellipse(bx, 176, 10 + r * (g.fa === 'pica' ? 34 : 18), 4 + r * (g.fa === 'pica' ? 10 : 5), 0, 0, Math.PI * 2); c.stroke(); }
+          c.fillStyle = '#FF5470'; c.beginPath(); c.arc(bx, by, 7, Math.PI, 0); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(bx, by, 7, 0, Math.PI); c.fill();
+        }
+        if (g.fa === 'pica') { texto(c, '❗', bx, by - 22, 30, '#E0301E', 800); }
+        if (g.fa === 'carrete') {   // la barra del carrete: el pez tira de un lado a otro
+          const bx0 = 41, bw = 360, by0 = 250, pos = P.marcador(PESCA, g.pez, g.ft);
+          rect(c, bx0 - 4, by0 - 6, bw + 8, 34, 14, 'rgba(255,255,255,.92)', TINTA, 2);
+          rect(c, bx0 + g.zona.inicio * bw, by0, g.zona.ancho * bw, 22, 8, '#6FD08C', '#2F8F4F', 2);
+          rect(c, bx0 + pos * bw - 4, by0 - 4, 8, 30, 4, '#3A2E39');
+          emoji(c, '🐟', bx0 + pos * bw, by0 - 12, 22);
+        }
+        if (g.fa === 'listo') { rect(c, 146, 236, 150, 40, 20, '#FFFFFF', TINTA, 3); texto(c, '🎣 Lanzar', 221, 262, 20, TINTA, 800); }
+        if (g.fa === 'res' || g.fa === 'listo' || g.fa === 'espera') {
+          rect(c, 70, 14, 302, 34, 17, 'rgba(255,255,255,.9)', null); texto(c, g.texto, 221, 37, 15, TINTA, 700);
+        }
+        if (g.fa === 'res' && g.res) { c.save(); c.globalAlpha = Math.min(1, g.ft * 3); emoji(c, g.res.emoji, bx, 200 - Math.min(1, g.ft * 2) * 70 + 40, 54 + 10 * Math.min(1, g.ft * 2)); c.restore(); }
+        // peces de la pecera: lo que llevas
+        g.capturas.forEach((id, i) => emoji(c, PESCA.peces.find((p) => p.id === id)?.emoji || '🐟', 22 + i * 26, 292, 20));
+        c.restore();
+      },
+      zonas(Z) {
+        Z(0, 0, 442, 300, () => {
+          if (g.fase !== 'jugando') return;
+          const J = JUEGOS.pesca;
+          if (g.fa === 'listo') { g.fa = 'espera'; g.ft = 0; g.espera = P.esperar(PESCA); g.texto = pick(PESCA.textos.espera); sonar('pop'); }
+          else if (g.fa === 'espera') { g.fa = 'listo'; g.ft = 0; g.texto = 'ups, ¡muy pronto! la recoges y la lanzas otra vez 🌿'; sonar('pop'); }
+          else if (g.fa === 'pica') { g.fa = 'carrete'; g.ft = 0; sonar('pop'); if (!g.pez.dificultad) { J.resolver(g.pez, ''); } }
+          else if (g.fa === 'carrete') { P.acierta(P.marcador(PESCA, g.pez, g.ft), g.zona) ? J.resolver(g.pez, '') : J.resolver(null, pick(PESCA.textos.escapa)); }
+        });
+      },
+    },
   };
 
   // ---------- control ----------
@@ -395,7 +485,7 @@ export function crearPuzles(world) {
   }
 
   return {
-    parejas: () => empezar('parejas'), simon: () => empezar('simon'), vasitos: () => empezar('vasitos'), estrellitas: () => empezar('estrellitas'),
+    parejas: () => empezar('parejas'), simon: () => empezar('simon'), vasitos: () => empezar('vasitos'), estrellitas: () => empezar('estrellitas'), pesca: () => empezar('pesca'),
     actualizar, dibujar, zonas, terminar, dbg: { MASCARAS, distancias }, get activo() { return g; },
   };
 }

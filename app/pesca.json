@@ -1,0 +1,26 @@
+{
+  "_": "Pesca tranquila (4.2x): datos del minijuego. Lógica en src/pesca.mjs; el dibujo en renderer/puzles.js. Se puede cambiar todo aquí sin tocar código.",
+  "lanzamientos": 5,
+  "espera": [1.8, 5.5],
+  "ventanaPica": 1.6,
+  "carrete": { "vuelta": 1.7, "zonaMin": 0.14, "zonaMax": 0.32 },
+  "premio": [[0, 0], [1, 1], [4, 2], [8, 3], [13, 4]],
+  "textos": {
+    "espera": ["shhh… con calma 🌿", "el agua está tranquila…", "a veces tardan en picar 🐟", "qué bonito día para pescar ☀️"],
+    "pica": "¡PICA! 🎣",
+    "escapa": ["se escapó… ¡la próxima! 💪", "casi casi 🫧"],
+    "nada": "no picó nada esta vez"
+  },
+  "peces": [
+    { "id": "sardina", "nombre": "Sardinita", "emoji": "🐟", "rareza": 40, "puntos": 1, "dificultad": 0 },
+    { "id": "carpa", "nombre": "Carpa", "emoji": "🐠", "rareza": 28, "puntos": 2, "dificultad": 0.25 },
+    { "id": "rana", "nombre": "Ranita saltarina", "emoji": "🐸", "rareza": 12, "puntos": 2, "dificultad": 0.3 },
+    { "id": "pulpo", "nombre": "Pulpito", "emoji": "🐙", "rareza": 8, "puntos": 3, "dificultad": 0.5 },
+    { "id": "tortuga", "nombre": "Tortuga", "emoji": "🐢", "rareza": 6, "puntos": 3, "dificultad": 0.55 },
+    { "id": "pezglobo", "nombre": "Pez globo", "emoji": "🐡", "rareza": 4, "puntos": 4, "dificultad": 0.7 },
+    { "id": "bota", "nombre": "Una botita vieja", "emoji": "🥾", "rareza": 6, "puntos": 0, "dificultad": 0, "tesoro": false },
+    { "id": "luciernaga", "nombre": "Pez luciérnaga", "emoji": "✨", "rareza": 10, "puntos": 4, "dificultad": 0.6, "noche": true },
+    { "id": "luna", "nombre": "Pez luna", "emoji": "🌙", "rareza": 5, "puntos": 5, "dificultad": 0.8, "noche": true },
+    { "id": "ballena", "nombre": "Ballenita", "emoji": "🐳", "rareza": 2, "puntos": 6, "dificultad": 1 }
+  ]
+}

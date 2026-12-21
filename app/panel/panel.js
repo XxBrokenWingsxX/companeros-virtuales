@@ -479,7 +479,7 @@ app.on.emparejado((d) => {
 // ---------- juegos y notas ----------
 $('#btn-escondidas').onclick = () => app.accion('escondidas');
 $('#btn-carreras').onclick = () => app.accion('carreras');
-for (const j of ['parejas', 'simon', 'vasitos', 'estrellitas']) $('#btn-' + j).onclick = () => app.accion(j);
+for (const j of ['parejas', 'simon', 'vasitos', 'estrellitas', 'pesca']) $('#btn-' + j).onclick = () => app.accion(j);
 $('#btn-galleta').onclick = () => app.accion('galleta');
 function pintarNotas() {
   const sel = $('#nota-mascota'), antes = sel.value;
