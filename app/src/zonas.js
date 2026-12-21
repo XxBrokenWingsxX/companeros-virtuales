@@ -38,9 +38,18 @@ function paraCasita(datos) {
 // lista clásica de atajos: todas las vistas, en orden
 const atajos = (datos) => Object.entries(datos?.vistas || {}).map(([id, v]) => ({ id, nombre: v.nombre, emoji: v.emoji, pestana: v.pestana || id }));
 
-// modo del mundo: lo elegido; sin elegir = clásico (la bienvenida y quien ya la usaba, como la PC de la esposa, siguen igual).
-// El mundo único se prende en Ajustes > Lo básico > "Cómo se ve la app".
-function modo(interfaz) { return MODOS.includes(interfaz?.mundo) ? interfaz.mundo : 'clasico'; }
+// modo del mundo: lo elegido; sin elegir = el mundo único (4.31: la casita es lo normal). 'clasico' es el modo Legacy (la ventana de siempre).
+// Se cambia en Ajustes > Lo básico > "Cómo se ve la app".
+function modo(interfaz) { return MODOS.includes(interfaz?.mundo) ? interfaz.mundo : 'unico'; }
+
+// 4.31, una sola vez: quien tenía guardado el modo de siempre pasa al mundo único (puede volver a Legacy en Ajustes y ya no se le cambia).
+// Devuelve true si cambió algo (main guarda).
+function migrarMundo(A) {
+  const i = (A.interfaz ||= {});
+  if (i.mundoMigrado) return false;
+  i.mundoMigrado = true; i.mundo = 'unico';
+  return true;
+}
 
 // dónde va la ventana de una vista encima de la casita (vista en lista sobre la casita): márgenes para que se vea el cuarto alrededor
 function marcoVista(contenido) {
@@ -48,4 +57,4 @@ function marcoVista(contenido) {
   return { x: contenido.x + m, y: contenido.y + m, width: Math.max(600, contenido.width - 2 * m), height: Math.max(400, contenido.height - 2 * m) };
 }
 
-module.exports = { MODOS, validar, paraCasita, atajos, modo, marcoVista };
+module.exports = { MODOS, migrarMundo, validar, paraCasita, atajos, modo, marcoVista };

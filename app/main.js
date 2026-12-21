@@ -64,6 +64,8 @@ const estadisticas = crearEstadisticas(path.join(CARPETA, 'juegos.json'));
 A().gaming = { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [], ...(A().gaming || {}) };
 // 3.4.0: lo que había elegido antes (batería, CPU, estirarse) pasa a las opciones nuevas, una sola vez
 if (habitat.migrar(A())) ajustes.guardar();
+if (ZONAS.migrarMundo(A())) ajustes.guardar();
+if (process.env.CV_PRUEBAS_LEGACY) A().interfaz = { ...A().interfaz, mundo: 'clasico', mundoMigrado: true };   // solo pruebas: las suites de siempre arrancan en Legacy (la ventana de siempre)   // 4.31: el mundo único (la casita) es lo normal; Legacy sigue en Ajustes
 // mascotas nuevas que salieron después de instalar (como Serpi): aparecen apagaditas en la lista
 for (const k of ['serpi', 'mailo']) if (!A().mascotas.some((m) => m.kind === k)) { A().mascotas.push(nuevaMascota(k, { activo: false })); ajustes.guardar(); }
 
@@ -404,7 +406,7 @@ function avisarTema(forzar) { const t = temaActual(); if (!forzar && t.id === ul
 function avisarCuarto() { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto()); }
 function cambioCuarto(extra) { vida.guardar(); send('vida', vida.datos); setTimeout(avisarCuarto, 0); return datosCuarto(extra); }
 // ---------- un solo mundo (4.18, ajuste interfaz.mundo: unico | clasico; ver src/zonas.js y zonas.json) ----------
-const mundoUnico = () => ZONAS.modo(A().interfaz) === 'unico';
+const mundoUnico = () => ZONAS.modo(A().interfaz) === 'unico' && !A().primeraVez;   // la bienvenida vive en la ventana de siempre: mientras es primera vez, esa
 // cada zona puede mandarle datos a la casita (llegan por el canal 'cuarto' en datos.zonas.datos[zona]) y recibir acciones
 // por el canal 'zona:accion'. Los hilos de cada zona registran aquí sus funciones (la lógica vive en src/zona-*.js).
 const DATOS_ZONA = {};      // zona → () => datos
@@ -1224,7 +1226,7 @@ function registrarIPC() {
       case 'ritmo-fuente': if (a.valor !== ritmoFuente) { ritmoFuente = a.valor || null; aPanel('estado', estadoApp()); } break;
       case 'panel': abrirPanel(a.valor || a.pestana); break;
       case 'cuarto': abrirCuarto(); break;
-      case 'bienvenida-lista': A().primeraVez = false; ajustes.guardar(); break;
+      case 'bienvenida-lista': A().primeraVez = false; ajustes.guardar(); if (mundoUnico()) { setTimeout(() => panel && !panel.isDestroyed() && panel.close(), 300); abrirCuarto('gestion'); } break;   // 4.31: tras la bienvenida, a la casita
       default: send(a.tipo, a.valor);   // juegos, fiesta, juguetes, foto...
     }
   });
