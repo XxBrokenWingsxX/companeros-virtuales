@@ -1416,7 +1416,7 @@ async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona 
   if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { Pantalla.abrir(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
   app.accion('panel', o.pestana);
 }
-const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes', red: 'buzon', diario: 'diario', album: 'album' };   // pestaña → qué abre la pantalla
+const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes', red: 'buzon', diario: 'diario', album: 'album', recordatorios: 'recordatorios' };   // pestaña → qué abre la pantalla
 // lista clásica de atajos: siempre a la mano en el mundo único (por si no encuentras el objeto)
 function pintarAtajos() {
   const n = $('#atajos'); if (!n) return;

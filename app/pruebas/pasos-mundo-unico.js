@@ -16,8 +16,8 @@ module.exports = async (ctx) => {
   await C(`__cuarto.abrirVista('zona-compu')`);
   t.ok('el escritorio abre la pantalla de la compu DENTRO de la casita (4.29), sin panel.html', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto')`), 15000) && !ventana('panel.html')?.getParentWindow());
   await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
-  await C(`__cuarto.abrirVista('zona-reloj')`);   // recordatorios aún se abre como vista en lista encima de la casita
-  t.ok('recordatorios abre su vista encima de la casita (aún sin UI diegética)', await t.hasta(() => { const p = ventana('panel.html'); return !!p && p.getParentWindow() === cw && p.webContents.getURL().includes('mundo=1') && p.webContents.getURL().includes('#recordatorios'); }, 15000));
+  await C(`__cuarto.abrirVista('zona-juegos')`);   // juegos aún se abre como vista en lista encima de la casita
+  t.ok('juegos abre su vista encima de la casita (aún sin UI diegética)', await t.hasta(() => { const p = ventana('panel.html'); return !!p && p.getParentWindow() === cw && p.webContents.getURL().includes('mundo=1') && p.webContents.getURL().includes('#juegos'); }, 15000));
   const p = ventana('panel.html'); await espera(1500);
   const b = cw.getContentBounds(), q = p.getBounds();
   t.ok('la vista cae dentro de la casita', q.x >= b.x && q.y >= b.y && q.x + q.width <= b.x + b.width && q.y + q.height <= b.y + b.height, JSON.stringify([b, q]));
@@ -29,8 +29,8 @@ module.exports = async (ctx) => {
   // el botón de volver (en otra vista, ya en mundo único)
   await js(ventana('panel.html'), `app.poner('interfaz.mundo', 'unico').then(() => 0)`).catch(() => 0);
   await t.hasta(() => !ventana('panel.html'), 8000);
-  await js(ventana('cuarto.html'), `__cuarto.abrirVista('zona-reloj')`);
-  t.ok('recordatorios se abre como vista', await t.hasta(() => !!ventana('panel.html')?.getParentWindow(), 15000)); await espera(1500);
+  await js(ventana('cuarto.html'), `__cuarto.abrirVista('zona-juegos')`);
+  t.ok('juegos se abre como vista', await t.hasta(() => !!ventana('panel.html')?.getParentWindow(), 15000)); await espera(1500);
   await js(ventana('panel.html'), `document.getElementById('volver-casita').click(); 0`).catch(() => 0);
   t.ok('"Volver a la casita" la cierra y queda la casita', await t.hasta(() => !ventana('panel.html') && !!ventana('cuarto.html'), 8000));
   t.resumen();

@@ -41,6 +41,13 @@ module.exports = async (ctx) => {
   t.ok('guardar escribe una hoja nueva', await t.hasta(() => C(`[...document.querySelectorAll('#pantalla .hoja p')].some((p) => /Prueba de pantalla 4.29/.test(p.textContent))`), 8000));
   await C(`__cuarto.abrirVista('zona-album'); 0`);
   t.ok('el álbum abre las fotos ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .polaroids')`), 8000));
+  // recordatorios: el pizarrón abre SOLO recordatorios y las citas se guardan
+  await C(`__cuarto.abrirVista('zona-reloj'); 0`);
+  t.ok('el reloj abre el pizarrón de recordatorios ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .corcho') && document.querySelectorAll('#pantalla .nota').length >= 4`), 8000));
+  const rr = await C(`app.zona('recordatorios', 'agregarCita', { fecha: '2030-01-02', hora: '10:15', texto: 'Cita de prueba' })`);
+  t.ok('una cita se guarda', rr.recordatorios?.citas?.some((c) => c.texto === 'Cita de prueba'));
+  t.ok('una fecha imposible se rechaza', (await C(`app.zona('recordatorios', 'agregarFecha', { dia: 31, mes: 2, texto: 'x' })`)).error);
+  await C(`app.zona('recordatorios', 'quitarCita', ${JSON.stringify(rr.recordatorios.citas.find((c) => c.texto === 'Cita de prueba').id)})`);
   await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);
   await C(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`); await espera(300);
   t.ok('Escape apaga la pantalla', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));

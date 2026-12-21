@@ -7,7 +7,7 @@ const ZONA = 'pantalla';
 const LIMPIEZAS = PANT.iconos.filter((i) => i.limpia).map((i) => i.limpia);   // únicas cosas que se pueden pedir
 
 const leer = (obj, ruta) => ruta.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
-const controles = (m = MUNDO) => m.grupos.flatMap((g) => g.cajas.flatMap((c) => c.controles));
+const controles = (m = MUNDO) => [...m.grupos.flatMap((g) => g.cajas.flatMap((c) => c.controles)), ...(m.recordatorios || []).flatMap((c) => c.controles)];
 const buscar = (ruta, m = MUNDO) => controles(m).find((c) => c.ruta === ruta);
 
 // la lista de ajustes con su valor de ahora (la casita la dibuja tal cual)
@@ -62,4 +62,23 @@ function guion(anim, rnd = Math.random) {
   return r;
 }
 
-module.exports = { guion, PANT, ACCIONES, ZONA, LIMPIEZAS, ajustes, validar, frase, resumen, controles, buscar };
+// ---- recordatorios: validaciones de lo que se escribe a mano (citas, cumpleaños, fechas) ----
+const DIAS_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const diaMesOk = (dia, mes) => Number.isInteger(dia) && Number.isInteger(mes) && mes >= 1 && mes <= 12 && dia >= 1 && dia <= DIAS_MES[mes - 1];
+const limpio = (t, n) => String(t ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+function cita(d, id = Date.now().toString(36)) {
+  const fecha = String(d?.fecha || ''), hora = String(d?.hora || ''), texto = limpio(d?.texto, 60);
+  if (!/^\d{4}-\d\d-\d\d$/.test(fecha) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || !texto) return { error: 'Pon la fecha, la hora y qué es 🙂' };
+  return { ok: true, cita: { id, fecha, hora, texto } };
+}
+function fechaEspecial(d) {
+  const dia = Number(d?.dia), mes = Number(d?.mes), texto = limpio(d?.texto, 40);
+  return diaMesOk(dia, mes) && texto ? { ok: true, fecha: { dia, mes, texto } } : { error: 'Elige el día, el mes y qué se celebra 🙂' };
+}
+function cumple(d) {
+  const dia = Number(d?.dia), mes = Number(d?.mes), nombre = limpio(d?.nombre, 30);
+  if (!dia && !mes) return { ok: true, cumple: { dia: 0, mes: 0, nombre } };   // quitarlo
+  return diaMesOk(dia, mes) ? { ok: true, cumple: { dia, mes, nombre } } : { error: 'Ese día no existe 🙂' };
+}
+
+module.exports = { cita, fechaEspecial, cumple, diaMesOk, guion, PANT, ACCIONES, ZONA, LIMPIEZAS, ajustes, validar, frase, resumen, controles, buscar };

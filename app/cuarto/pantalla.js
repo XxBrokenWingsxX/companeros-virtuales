@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -15,6 +15,7 @@ export async function abrir(a = 'escritorio') {
   p.onpointerdown = (e) => { if (e.target === p) cerrar(); };
   p.replaceChildren(marco('💻 ' + (datos?.titulo || 'Mi compu'), el('p', { className: 'pant-carga', textContent: '🖥️ Encendiendo la compu…' })));
   ctx.pedirCuadro();
+  if (a === 'recordatorios') { rec = await ctx.app.zona('recordatorios', 'abrir'); pintar(); return; }
   if (a === 'diario') { diarioDatos = await ctx.app.zona('diario', 'lista'); foto = null; pintar(); return; }
   if (a === 'album') { fotos = (await ctx.app.zona('album', 'lista'))?.fotos || []; pintar(); return; }
   if (a === 'buzon') { const r = await ctx.app.zona('buzon', 'lista'); cartas = r?.cartas || []; pintar(); return; }
@@ -22,7 +23,7 @@ export async function abrir(a = 'escritorio') {
   if (r?.error || !r?.iconos) { cerrar(); ctx.avisar(r?.error || 'No pude prender la compu.'); return; }
   datos = r; pintar();
 }
-export function cerrar() { $('#pantalla').classList.add('oculto'); ctx?.pedirCuadro(); }
+export function cerrar() { clearInterval(tPomo); $('#pantalla').classList.add('oculto'); ctx?.pedirCuadro(); }
 
 function marco(titulo, contenido, atras) {
   const barra = el('div', { className: 'pant-barra' }, ...(atras ? [el('button', { className: 'pant-atras', textContent: '←', title: 'Volver', onclick: () => { vista = raiz; pintar(); } })] : []),
@@ -32,6 +33,8 @@ function marco(titulo, contenido, atras) {
 
 function pintar() {
   const p = $('#pantalla');
+  clearInterval(tPomo);
+  if (vista === 'recordatorios') { p.replaceChildren(recordatorios()); ctx.pedirCuadro(); return; }
   if (vista === 'diario') { p.replaceChildren(diario()); ctx.pedirCuadro(); return; }
   if (vista === 'album') { p.replaceChildren(album()); ctx.pedirCuadro(); return; }
   if (vista === 'buzon') { p.replaceChildren(buzon()); ctx.pedirCuadro(); return; }
@@ -91,11 +94,11 @@ async function poner(c, v) {
   const r = await ctx.app.zona(ZONA, 'poner', c.ruta, v);
   if (r?.error) ctx.avisar(r.error); else c.valor = r.valor;
 }
-function control(c) {
-  if (c.tipo === 'bool') return el('label', { className: 'pant-sw' }, el('input', { type: 'checkbox', checked: !!c.valor, onchange: (e) => poner(c, e.target.checked) }), el('i'), ' ' + c.texto);
-  const ent = c.tipo === 'rango' ? el('input', { type: 'range', min: c.min, max: c.max, step: c.paso, value: c.valor ?? c.min, onchange: (e) => poner(c, Number(e.target.value)) })
-    : c.tipo === 'hora' ? el('input', { type: 'time', value: c.valor || '', onchange: (e) => e.target.value && poner(c, e.target.value) })
-    : el('select', { onchange: (e) => poner(c, e.target.value) }, ...c.opciones.map((o) => el('option', { value: o.v, textContent: o.t, selected: String(o.v) === String(c.valor) })));
+function control(c, guardar = (v) => poner(c, v)) {
+  if (c.tipo === 'bool') return el('label', { className: 'pant-sw' }, el('input', { type: 'checkbox', checked: !!c.valor, onchange: (e) => guardar(e.target.checked) }), el('i'), ' ' + c.texto);
+  const ent = c.tipo === 'rango' ? el('input', { type: 'range', min: c.min, max: c.max, step: c.paso, value: c.valor ?? c.min, onchange: (e) => guardar(Number(e.target.value)) })
+    : c.tipo === 'hora' ? el('input', { type: 'time', value: c.valor || '', onchange: (e) => e.target.value && guardar(e.target.value) })
+    : el('select', { onchange: (e) => guardar(e.target.value) }, ...c.opciones.map((o) => el('option', { value: o.v, textContent: o.t, selected: String(o.v) === String(c.valor) })));
   return el('label', { className: 'pant-fila-ctl' }, c.texto + ' ', ent);
 }
 
@@ -166,4 +169,43 @@ function album() {
     el('button', { className: 'primario', textContent: '📸 Tomar foto ahora', onclick: () => { cerrar(); ctx.app.accion('foto'); ctx.avisar('📸 ¡Sonrían!'); } }),
     el('button', { textContent: '📂 Abrir carpeta', onclick: () => ctx.app.zona('album', 'abrir') }));
   return el('div', { className: 'pant-monitor cuaderno', role: 'dialog', ariaLabel: 'Álbum' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, acciones, el('div', { className: 'polaroids' }, ...polaroids)), grande));
+}
+
+// ---------- Recordatorios: el pizarrón de corcho del reloj (agua, estirarse, pomodoro, citas, fechas) ----------
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const valorRec = (ruta) => ruta.split('.').reduce((o, k) => o?.[k], rec);
+const aplicar = (r) => { if (r?.error) { ctx.avisar(r.error); return false; } rec = r; pintar(); return true; };
+const llamar = async (accion, ...args) => aplicar(await ctx.app.zona('recordatorios', accion, ...args));
+function recordatorios() {
+  const ctl = (c) => control({ ...c, valor: valorRec(c.ruta) }, async (v) => { const r = await ctx.app.zona('recordatorios', 'poner', c.ruta, v); if (r?.error) ctx.avisar(r.error); else rec = r; });
+  const caja = (t) => rec.catalogo.find((c) => c.titulo.includes(t));
+  const nota = (clase, ...h) => el('section', { className: 'nota ' + clase }, ...h);
+  const sel = (op, val, id) => el('select', { id }, ...op.map(([v, t]) => el('option', { value: v, textContent: t, selected: String(v) === String(val) })));
+  const dias = [[0, 'día'], ...Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1)])], meses = [[0, 'mes'], ...MESES.map((m, i) => [i + 1, m])];
+  // pomodoro con cuenta regresiva
+  const estadoPomo = el('span', { className: 'pant-sub' }), pomo = rec.pomodoroAhora;
+  const tic = () => { if (!pomo) { estadoPomo.textContent = ''; return; } const f = Math.max(0, pomo.fin - Date.now()); estadoPomo.textContent = `${pomo.fase === 'trabajo' ? '🍅 Trabajando' : '☕ Descanso'}: faltan ${Math.floor(f / 60000)}:${String(Math.floor((f % 60000) / 1000)).padStart(2, '0')}`; };
+  tic(); if (pomo) tPomo = setInterval(tic, 1000);
+  // citas
+  const citas = [...rec.recordatorios.citas].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+  const f = el('input', { type: 'date' }), h = el('input', { type: 'time' }), tx = el('input', { type: 'text', maxLength: 60, placeholder: '¿Qué es? (ej. dentista)' });
+  for (const i of [tx]) i.onkeydown = (e) => e.stopPropagation();
+  // fechas
+  const cm = rec.fechas.cumple || {}, dD = sel(dias, cm.dia || 0), dM = sel(meses, cm.mes || 0), nom = el('input', { type: 'text', maxLength: 30, placeholder: 'Mi nombre', value: cm.nombre || '' });
+  const eD = sel(dias, 0), eM = sel(meses, 0), eT = el('input', { type: 'text', maxLength: 40, placeholder: '¿Qué se celebra?' });
+  for (const i of [nom, eT]) i.onkeydown = (e) => e.stopPropagation();
+  const barra = el('div', { className: 'pant-barra' }, el('b', { textContent: '⏰ Recordatorios' }), el('button', { className: 'pant-x', textContent: '✕', title: 'Cerrar', onclick: cerrar }));
+  const cuerpo = [
+    ...[['agua', 'amarilla'], ['Estirarse', 'rosa']].map(([t, c]) => caja(t === 'agua' ? 'agua' : t) && nota(c, el('h3', { textContent: caja(t === 'agua' ? 'agua' : t).titulo }), ...caja(t === 'agua' ? 'agua' : t).controles.map(ctl))),
+    nota('verde ancha', el('h3', { textContent: '🍅 Pomodoro' }), ...caja('Pomodoro').controles.map(ctl), el('div', { className: 'pant-fila-botones' }, el('button', { className: 'primario', textContent: pomo ? '■ Terminar' : '▶ Empezar', onclick: () => llamar('pomodoro', !pomo) }), estadoPomo)),
+    nota('azul ancha', el('h3', { textContent: '📅 Citas' }), el('div', { className: 'pant-fila-botones' }, f, h, tx, el('button', { className: 'primario', textContent: 'Agregar', onclick: () => llamar('agregarCita', { fecha: f.value, hora: h.value, texto: tx.value }) })),
+      el('ul', { className: 'pant-lista' }, ...(citas.length ? citas.map((c) => el('li', { textContent: `📅 ${new Date(`${c.fecha}T${c.hora}`).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · ${c.texto} ` }, el('button', { className: 'chico', textContent: 'Quitar', onclick: () => llamar('quitarCita', c.id) }))) : [el('li', { className: 'pant-sub', textContent: 'Sin citas por ahora' })])),
+      el('p', { className: 'pant-sub', textContent: 'Te avisan 10 minutos antes y a la hora.' })),
+    nota('rosa ancha', el('h3', { textContent: '🎂 Fechas especiales' }), ...caja('Fechas').controles.map(ctl),
+      el('div', { className: 'pant-fila-botones' }, '🎂 Mi cumple:', dD, dM, nom, el('button', { textContent: 'Guardar', onclick: () => llamar('guardarCumple', { dia: dD.value, mes: dM.value, nombre: nom.value }) })),
+      el('div', { className: 'pant-fila-botones' }, '🎉 Otra fecha:', eD, eM, eT, el('button', { textContent: 'Agregar', onclick: () => llamar('agregarFecha', { dia: eD.value, mes: eM.value, texto: eT.value }) })),
+      el('ul', { className: 'pant-lista' }, ...rec.fechas.especiales.map((x, i) => el('li', { textContent: `🎉 ${x.dia} de ${MESES[x.mes - 1]} · ${x.texto} ` }, el('button', { className: 'chico', textContent: 'Quitar', onclick: () => llamar('quitarFecha', i) }))))),
+    el('button', { className: 'pant-mas', textContent: '📅 Mi calendario de Google está en la lista clásica', onclick: () => { cerrar(); ctx.app.accion('panel', 'recordatorios'); } }),
+  ].filter(Boolean);
+  return el('div', { className: 'pant-monitor corcho', role: 'dialog', ariaLabel: 'Recordatorios' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, el('div', { className: 'notas' }, ...cuerpo))));
 }

@@ -1138,6 +1138,18 @@ function registrarIPC() {
     lista: () => ({ cartas: buzon.lista().slice(0, 80) }),
     leer(ids) { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return { cartas: buzon.lista().slice(0, 80) }; },
   };
+  // 4.29 recordatorios dentro de la casita (pizarrón del reloj): agua, estirarse, pomodoro, citas y fechas
+  const datosRecordatorios = () => ({ recordatorios: A().recordatorios, pomodoro: A().pomodoro, pomodoroAhora: pomodoro && { fase: pomodoro.fase, fin: pomodoro.fin }, fechas: A().fechas, catalogo: require('./ajustes-mundo.json').recordatorios });
+  ACCIONES_ZONA.recordatorios = {
+    abrir: datosRecordatorios,
+    poner(ruta, valor) { const v = pantallaCompu.validar(ruta, valor); if (!v.ok) return { error: v.error }; ponerAjuste(String(ruta), v.valor); return datosRecordatorios(); },
+    pomodoro(empezar) { if (empezar) empezarPomodoro(); else pararPomodoro(); return datosRecordatorios(); },
+    agregarCita(d) { const c = pantallaCompu.cita(d); if (c.error) return { error: c.error }; ponerAjuste('recordatorios.citas', [...A().recordatorios.citas, c.cita]); return datosRecordatorios(); },
+    quitarCita(id) { ponerAjuste('recordatorios.citas', A().recordatorios.citas.filter((x) => x.id !== String(id))); return datosRecordatorios(); },
+    guardarCumple(d) { const c = pantallaCompu.cumple(d); if (c.error) return { error: c.error }; ponerAjuste('fechas.cumple', c.cumple); return datosRecordatorios(); },
+    agregarFecha(d) { const f = pantallaCompu.fechaEspecial(d); if (f.error) return { error: f.error }; ponerAjuste('fechas.especiales', [...A().fechas.especiales, f.fecha]); return datosRecordatorios(); },
+    quitarFecha(i) { ponerAjuste('fechas.especiales', A().fechas.especiales.filter((_, j) => j !== Number(i))); return datosRecordatorios(); },
+  };
   ipcMain.handle('ajustes:nueva-mascota', (_e, kind, base) => {
     const nueva = nuevaMascota(kind);
     const m = { ...nueva, ...(base || {}), id: nueva.id, kind, activo: true };

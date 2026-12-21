@@ -632,5 +632,161 @@
         }
       ]
     }
+  ],
+  "recordatorios": [
+    {
+      "titulo": "💧 Tomar agua",
+      "controles": [
+        {
+          "ruta": "recordatorios.agua.activo",
+          "tipo": "bool",
+          "texto": "Recordarme"
+        },
+        {
+          "ruta": "recordatorios.agua.cada",
+          "tipo": "opciones",
+          "texto": "Cada",
+          "numero": true,
+          "opciones": [
+            {
+              "v": "30",
+              "t": "30 minutos"
+            },
+            {
+              "v": "45",
+              "t": "45 minutos"
+            },
+            {
+              "v": "60",
+              "t": "1 hora"
+            },
+            {
+              "v": "90",
+              "t": "hora y media"
+            },
+            {
+              "v": "120",
+              "t": "2 horas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "🙆 Estirarse",
+      "controles": [
+        {
+          "ruta": "recordatorios.estirar.activo",
+          "tipo": "bool",
+          "texto": "Recordarme"
+        },
+        {
+          "ruta": "recordatorios.estirar.cada",
+          "tipo": "opciones",
+          "texto": "Cada",
+          "numero": true,
+          "opciones": [
+            {
+              "v": "45",
+              "t": "45 minutos"
+            },
+            {
+              "v": "60",
+              "t": "1 hora"
+            },
+            {
+              "v": "90",
+              "t": "hora y media"
+            },
+            {
+              "v": "120",
+              "t": "2 horas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "🍅 Pomodoro",
+      "controles": [
+        {
+          "ruta": "pomodoro.trabajo",
+          "tipo": "opciones",
+          "texto": "Trabajar min",
+          "numero": true,
+          "opciones": [
+            {
+              "v": "15",
+              "t": "15"
+            },
+            {
+              "v": "20",
+              "t": "20"
+            },
+            {
+              "v": "25",
+              "t": "25"
+            },
+            {
+              "v": "30",
+              "t": "30"
+            },
+            {
+              "v": "45",
+              "t": "45"
+            },
+            {
+              "v": "50",
+              "t": "50"
+            }
+          ]
+        },
+        {
+          "ruta": "pomodoro.descanso",
+          "tipo": "opciones",
+          "texto": "Descansar min",
+          "numero": true,
+          "opciones": [
+            {
+              "v": "5",
+              "t": "5"
+            },
+            {
+              "v": "10",
+              "t": "10"
+            },
+            {
+              "v": "15",
+              "t": "15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "🎂 Fechas especiales",
+      "controles": [
+        {
+          "ruta": "fechas.disfraces",
+          "tipo": "bool",
+          "texto": "Disfraces de temporada (Navidad, Día de Muertos, Halloween, 14 de febrero, 15 de septiembre…)"
+        },
+        {
+          "ruta": "fechas.cumpleCompas",
+          "tipo": "bool",
+          "texto": "Cumpleaños de los compas"
+        },
+        {
+          "ruta": "fechas.albumAnual",
+          "tipo": "bool",
+          "texto": "Álbum del año"
+        },
+        {
+          "ruta": "fechas.fiestas",
+          "tipo": "bool",
+          "texto": "🎊 Fiesta en las fechas especiales"
+        }
+      ]
+    }
   ]
 }
