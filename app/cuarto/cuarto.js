@@ -16,6 +16,7 @@ import { pintarAdornos } from '../adornos-dibujo.js';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
+import * as Edicion from '../src/edicion.mjs';   // 4.29: el menú lateral solo edita en el mundo único
 import { crearMensajero } from './mensajero.js';
 import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
 
@@ -23,6 +24,9 @@ const app = window.app;
 const $ = (s) => document.querySelector(s);
 const CAT = await (await fetch('catalogo.json')).json();
 const PIEZAS = CAT.piezas, CUARTOS = CAT.cuartos;
+const EDICION = await (await fetch('edicion.json')).json();
+let listaForzada = false;   // «lista clásica» desde la plática del vendedor: muestra la pestaña Tienda aunque el menú sea de edición
+const menuLateral = (act = pestana) => Edicion.menu(EDICION, { mundo: estado?.mundo, comprarHablando: listaForzada ? false : ((propio || estado)?.ajustesCasa || {}).comprarHablando }, act);
 const lienzo = $('#lienzo');
 const BAJA = new URLSearchParams(location.search).get('t') === '1';   // modo tostadora: sin suavizado, resolución 1x, sombras sin difuminar
 const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !BAJA, alpha: true });
@@ -48,7 +52,7 @@ const EMOJI = { capi: '🦫', murloc: '🐟', tibu: '🦈', zana: '🥕', cala: 
 const LUCES = new Set(['lampara', 'foquitos', 'farolito', 'candelabro', 'aplique', 'foco', 'luces-navidad']);   // 3.13: más muebles que alumbran (solo de noche)
 const MAX_LUCES = 3;                     // luces reales por cuarto: las demás lámparas solo brillan
 let consulta = '', soloPagable = false, orden = '', indiceBusqueda = null;
-let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = 'tienda', categoria = 'todo';
+let estado = null, propio = null, visita = null, cuarto = null, llaveCuarto = '', actual = 'dormitorio', pestana = '', categoria = 'todo';
 try { actual = new URLSearchParams(location.search).get('ir') || sessionStorage.getItem('casa-cuarto') || actual; } catch {}
 const muebles = new Map();      // id -> Group (solo los del cuarto que se ve)
 const mascotas = new Map();     // id -> { g, base, fase, cuarto, ruta, espera, ... }
@@ -809,7 +813,10 @@ function pintarBaul() {
   const g = estado.piezas.filter((m) => !m.cuarto);
   $('#guardados').replaceChildren(...(g.length ? g.map((m) => { const d = PIEZAS[m.tipo];
     return fila(d.emoji, d.nombre, '', boton('Poner aquí', () => app.cuarto.poner(m.id, actual)), boton('💰', () => app.cuarto.vender(m.id), { titulo: `Vender por ${Math.floor(d.precio / 2)} galletas` })); })
-    : [Object.assign(document.createElement('li'), { textContent: 'El baúl está vacío. Con 📦 Guardar mandas aquí lo que no uses.' })]));
+    : [Object.assign(document.createElement('li'), { textContent: menuLateral().baulVacio })]));
+  const t = menuLateral().irTienda, ir_ = $('#ir-tienda');
+  if (t && !ir_) $('#p-baul').append(Object.assign(boton(t, () => ir('tienda')), { id: 'ir-tienda' }));
+  else if (ir_) ir_.classList.toggle('oculto', !t);
 }
 function pintarEstilo() {
   const s = $('#p-estilo'), c = estado.cuartos[actual]; s.replaceChildren();
@@ -931,7 +938,9 @@ setInterval(() => {
   const h = $('#cuenta-horno'); if (h && estado.eco.horno) { h.textContent = mmss(estado.eco.horno.fin - Date.now()); if (Date.now() >= estado.eco.horno.fin) pintarGalletas(); }
 }, 1000);
 function pintarPestanas() {
-  for (const b of document.querySelectorAll('#pestanas button')) { b.classList.toggle('activa', b.dataset.p === pestana); b.onclick = () => { pestana = b.dataset.p; pintarPestanas(); }; }
+  const m = menuLateral(); if (!m.pestanas.includes(pestana)) pestana = m.actual;
+  document.querySelector('aside h1').textContent = m.titulo;
+  for (const b of document.querySelectorAll('#pestanas button')) { b.classList.toggle('oculto', !m.pestanas.includes(b.dataset.p)); b.classList.toggle('activa', b.dataset.p === pestana); b.onclick = () => { pestana = b.dataset.p; if (pestana !== 'tienda') listaForzada = false; pintarPestanas(); }; }
   for (const p of ['tienda', 'baul', 'estilo', 'galletas']) $('#p-' + p).classList.toggle('oculto', !!visita || p !== pestana);
   $('#pestanas').classList.toggle('oculto', !!visita);
 }
@@ -1373,7 +1382,7 @@ function salirVisita() {
 iniciarBuscador();
 // ---------- zonas (4.18): cuartos fijos ya decorados cuyos objetos abren una vista (datos en zonas.json; lógica en src/zonas.js) ----------
 let zonaG = null, llaveZona = '';
-const tienda = crearZonaTienda({ app, $, PIEZAS, CUARTOS, mascotas, estado: () => estado, actual: () => actual, rutaA, avisar, actualizar: (d) => actualizar(d), pedirCuadro: () => pedirCuadro(), verLista: () => { pestana = 'tienda'; categoria = 'todo'; pintarPestanas(); }, ajuste: (k) => ((propio || estado)?.ajustesCasa || {})[k] });
+const tienda = crearZonaTienda({ app, $, PIEZAS, CUARTOS, mascotas, estado: () => estado, actual: () => actual, rutaA, avisar, actualizar: (d) => actualizar(d), pedirCuadro: () => pedirCuadro(), verLista: () => { listaForzada = true; pestana = 'tienda'; categoria = 'todo'; pintarPestanas(); }, ajuste: (k) => ((propio || estado)?.ajustesCasa || {})[k] });
 function ponerZona() {
   ZonaCompu.alCambiar();
   const lista = (estado.zonas?.objetos || {})[actual] || [], dz = (o) => (estado.zonas?.datos || {})[o.zona] || {};

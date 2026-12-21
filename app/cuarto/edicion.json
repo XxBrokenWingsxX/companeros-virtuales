@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "nota": "Menú lateral de la casita (4.29.0). En el mundo único, con «Comprar hablando» prendido, las compras se hacen en la Tienda del mundo y este menú solo EDITA: agregar (baúl), mover y estilo. Lo lee src/edicion.mjs.",
+  "titulo": { "edicion": "✏️ Editar mi casita", "clasico": "🏠 Mi casita" },
+  "pestanas": ["tienda", "baul", "estilo", "galletas"],
+  "inicial": { "edicion": "baul", "clasico": "tienda" },
+  "baulVacio": {
+    "edicion": "El baúl está vacío. Lo que compres en la 🛍️ Tienda de la casita llega aquí, y con 📦 Guardar mandas lo que no uses.",
+    "clasico": "El baúl está vacío. Con 📦 Guardar mandas aquí lo que no uses."
+  },
+  "irTienda": "🛍️ Ir a la Tienda"
+}
