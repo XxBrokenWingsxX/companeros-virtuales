@@ -1461,7 +1461,7 @@ async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona 
   if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { Pantalla.abrir(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
   app.accion('panel', o.pestana);
 }
-const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes', red: 'buzon', diario: 'diario', album: 'album', recordatorios: 'recordatorios', juegos: 'juegos' };   // pestaña → qué abre la pantalla
+const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes', red: 'buzon', telefono: 'telefono', diario: 'diario', album: 'album', recordatorios: 'recordatorios', juegos: 'juegos' };   // pestaña → qué abre la pantalla
 // lista clásica de atajos: siempre a la mano en el mundo único (por si no encuentras el objeto)
 function pintarAtajos() {
   const n = $('#atajos'); if (!n) return;
@@ -1515,7 +1515,7 @@ function actualizar(d) {
   $('#galletas').textContent = estado.galletas;
   pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); if (d.mundo === 'unico') mensajero().revisar(); }); pedirCuadro();
 }
-Pantalla.vincular({ app, mascotas, THREE, pantallaDe: (x, y, z) => window.__cuarto.pantallaDe(x, y, z), estado: () => estado, actual: () => actual, rutaA, dejar, avisar, pedirCuadro, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
+Pantalla.vincular({ stickers: async () => { const l = []; for (const m of estado.mascotas.filter((x) => x.activo)) l.push({ nombre: m.nombre, dataURL: await miniatura(m.kind, ropaDe({ ...m, premio: null, quitar: null }), 512) }); return l; }, app, mascotas, THREE, pantallaDe: (x, y, z) => window.__cuarto.pantallaDe(x, y, z), estado: () => estado, actual: () => actual, rutaA, dejar, avisar, pedirCuadro, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 ZonaCompu.vincular({ app, mascotas, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, boton, pedirCuadro, zonaGrupo: () => zonaG, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());

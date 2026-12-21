@@ -167,3 +167,9 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 .pant-chips button:not(.activo) { background: var(--boton); color: var(--tinta); }
 .pant-barra b, .pant-cuerpo h3 { color: var(--tinta); }
 .pant-cuerpo input[type=range] { accent-color: var(--rosa); }
+/* 4.35: teléfono (otras compus) y calendario: campos con los colores del tema */
+.telefono :is(textarea, select, input[type=text]) { font: inherit; border: 1px solid var(--borde); border-radius: 8px; padding: 4px 6px; background: var(--panel); color: var(--tinta); user-select: text; max-width: 100%; }
+.telefono textarea { flex: 1; min-width: 200px; resize: vertical; }
+.telefono .chico { padding: 1px 9px; margin-left: auto; } .telefono li { display: flex; gap: 8px; align-items: center; }
+.telefono summary { cursor: pointer; color: var(--suave); }
+.telefono .pant-sw { flex-wrap: nowrap; align-items: flex-start; } .telefono .pant-sw input { flex: none; margin-top: 3px; }

@@ -44,6 +44,18 @@ module.exports = async (ctx) => {
   t.ok('guardar escribe una hoja nueva', await t.hasta(() => C(`[...document.querySelectorAll('#pantalla .hoja p')].some((p) => /Prueba de pantalla 4.29/.test(p.textContent))`), 8000));
   await C(`__cuarto.abrirVista('zona-album'); 0`);
   t.ok('el álbum abre las fotos ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .polaroids')`), 8000));
+  // 4.35 teléfono (otras compus), calendario y stickers: ya no hace falta la lista clásica
+  await C(`__cuarto.abrirVista('zona-telefono'); 0`);
+  t.ok('el teléfono abre SOLO las otras compus, ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .telefono') && /Mandar algo/.test(document.querySelector('#pantalla').textContent)`), 8000));
+  const tl = await C(`app.zona('telefono', 'lista')`);
+  t.ok('el teléfono trae compus, compas y opciones', Array.isArray(tl.equipos) && Array.isArray(tl.compas) && typeof tl.opciones?.activo === 'boolean');
+  t.ok('una opción fuera de la lista del teléfono se rechaza', !!(await C(`app.zona('telefono', 'opcion', 'general.sonidos', false)`)).error);
+  const op = await C(`app.zona('telefono', 'opcion', 'red.portapapeles', true)`);
+  t.ok('una opción de red se guarda', op.opciones?.portapapeles === true);
+  await C(`app.zona('telefono', 'opcion', 'red.portapapeles', false)`);
+  t.ok('mandar sin compu conectada avisa en vez de tronar', !!(await C(`app.zona('telefono', 'mensaje', '', 'x', 'hola')`)).error);
+  t.ok('una dirección de calendario rara se rechaza', !!(await C(`app.zona('recordatorios', 'calendarioProbar', 'hola')`)).error);
+  t.ok('stickers sin imágenes se rechaza', !!(await C(`app.zona('album', 'stickers', [])`)).error);
   // recordatorios: el pizarrón abre SOLO recordatorios y las citas se guardan
   await C(`__cuarto.abrirVista('zona-recordatorios'); 0`);
   t.ok('el reloj abre el pizarrón de recordatorios ahí mismo', await t.hasta(() => C(`!!document.querySelector('#pantalla .corcho') && document.querySelectorAll('#pantalla .nota').length >= 4`), 8000));

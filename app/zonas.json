@@ -45,6 +45,11 @@
       "nombre": "Un día como hoy",
       "emoji": "🎁",
       "pestana": "album"
+    },
+    "telefono": {
+      "nombre": "Teléfono (otras compus)",
+      "emoji": "📞",
+      "pestana": "telefono"
     }
   },
   "zonas": {
@@ -489,6 +494,15 @@
           "abre": "red",
           "insignia": "sinLeer",
           "x": 1.9
+        },
+        {
+          "id": "telefono",
+          "mueble": "mesita",
+          "x": -2.2,
+          "z": 0.8,
+          "rot": 0,
+          "abre": "telefono",
+          "rotulo": "📞 Teléfono"
         },
         {
           "id": "cajita",
