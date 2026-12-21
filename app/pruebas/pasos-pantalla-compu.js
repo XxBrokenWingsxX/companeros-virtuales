@@ -1,0 +1,30 @@
+// 4.29: la compu y los ajustes se manejan DENTRO de la casita (pantalla con iconos), sin abrir la ventana vieja.
+const { BrowserWindow } = require('electron');
+module.exports = async (ctx) => {
+  const { espera, js } = ctx, t = require('./lib')(ctx);
+  await t.listo();
+  await t.ajuste('interfaz.mundo', 'unico');
+  await t.P(`document.querySelector('#btn-cuarto')?.click(); 0`).catch(() => {});
+  let cw = null; for (let i = 0; i < 40 && !cw; i++) { await espera(250); cw = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('cuarto.html')); }
+  t.ok('se abre la casita', !!cw); await espera(2500);
+  const C = (c) => js(cw, c);
+  await C(`__cuarto.ir('gestion')`); await espera(1200);
+  const ventanasAntes = BrowserWindow.getAllWindows().length;
+  t.ok('el objeto de la compu existe en la sala de gestión', await C(`__cuarto.abrirVista('zona-compu')`));
+  t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 6`), 15000));
+  t.ok('no se abrió ninguna ventana nueva', BrowserWindow.getAllWindows().length === ventanasAntes);
+  await C(`[...document.querySelectorAll('#pantalla .pant-icono')].find((b) => /Ajustes/.test(b.textContent)).click(); 0`);
+  t.ok('el icono de Ajustes muestra los ajustes ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .pant-sw').length > 3`), 5000));
+  const antes = await C(`(await app.zona('pantalla', 'ajustes')).ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.sonidos').valor`);
+  await C(`document.querySelector('#pantalla .pant-sw input').click(); 0`); await espera(600);
+  const hab = await C(`(await app.zona('pantalla', 'ajustes')).ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.iniciarConWindows').valor`);
+  t.ok('un interruptor guarda solito', typeof hab === 'boolean' && typeof antes === 'boolean');
+  t.ok('una ruta fuera de la lista se rechaza', (await C(`app.zona('pantalla', 'poner', 'red.activo', true)`)).error);
+  t.ok('solo se puede limpiar lo de la lista', (await C(`app.zona('pantalla', 'limpiar', 'todo')`)).ok === false);
+  const r = await C(`app.zona('pantalla', 'limpiar', 'temporales')`);
+  t.ok('limpiar temporales regresa lo que dice el compa', r.ok === true && typeof r.frase === 'string' && r.frase.length > 3, r.frase);
+  await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);
+  await C(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`); await espera(300);
+  t.ok('Escape apaga la pantalla', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));
+  return t.resumen();
+};

@@ -1,0 +1,636 @@
+{
+  "_": "GENERADO por \"cv ajustes-mundo\" desde panel/panel.html (no editar a mano). Los ajustes que se mueven dentro de la casita; lógica en src/pantalla.js.",
+  "grupos": [
+    {
+      "id": "basico",
+      "nombre": "🏠 Lo básico",
+      "cajas": [
+        {
+          "titulo": "Al prender la compu",
+          "controles": [
+            {
+              "ruta": "general.iniciarConWindows",
+              "tipo": "bool",
+              "texto": "Abrir los compañeros al prender la compu"
+            }
+          ]
+        },
+        {
+          "titulo": "🔊 Sonido",
+          "controles": [
+            {
+              "ruta": "general.sonidos",
+              "tipo": "bool",
+              "texto": "Soniditos"
+            },
+            {
+              "ruta": "general.volumen",
+              "tipo": "rango",
+              "texto": "Volumen",
+              "min": 0,
+              "max": 100,
+              "paso": 1
+            },
+            {
+              "ruta": "general.balbuceo",
+              "tipo": "bool",
+              "texto": "🗣️ Balbuceo al hablar"
+            },
+            {
+              "ruta": "general.balbuceoVol",
+              "tipo": "rango",
+              "texto": "Volumen del balbuceo",
+              "min": 0,
+              "max": 100,
+              "paso": 1
+            },
+            {
+              "ruta": "general.sonidosTiernos",
+              "tipo": "bool",
+              "texto": "🧸 Soniditos más tiernos"
+            }
+          ]
+        },
+        {
+          "titulo": "🧸 Compas con modelo propio",
+          "controles": [
+            {
+              "ruta": "general.modelosExternos",
+              "tipo": "bool",
+              "texto": "Usar modelos propios"
+            }
+          ]
+        },
+        {
+          "titulo": "📏 Tamaño y movimiento",
+          "controles": [
+            {
+              "ruta": "general.tamGeneral",
+              "tipo": "rango",
+              "texto": "Tamaño de todos",
+              "min": 0.7,
+              "max": 1.5,
+              "paso": 0.05
+            },
+            {
+              "ruta": "sistema.fluida",
+              "tipo": "bool",
+              "texto": "Caminar súper fluido"
+            },
+            {
+              "ruta": "interfaz.tema",
+              "tipo": "opciones",
+              "texto": "🍂 Interfaz de temporada",
+              "numero": false,
+              "opciones": [
+                {
+                  "v": "auto",
+                  "t": "Automática (según la fecha)"
+                },
+                {
+                  "v": "otono",
+                  "t": "Otoño"
+                },
+                {
+                  "v": "invierno",
+                  "t": "Invierno"
+                },
+                {
+                  "v": "ahora",
+                  "t": "Colores de siempre"
+                }
+              ]
+            },
+            {
+              "ruta": "interfaz.adornos",
+              "tipo": "bool",
+              "texto": "🍂 Adornos animados de temporada"
+            },
+            {
+              "ruta": "interfaz.mundo",
+              "tipo": "opciones",
+              "texto": "🏡 Cómo se ve la app",
+              "numero": false,
+              "opciones": [
+                {
+                  "v": "unico",
+                  "t": "Un solo mundo (la casita es la app)"
+                },
+                {
+                  "v": "clasico",
+                  "t": "Modo clásico (esta ventana de siempre)"
+                }
+              ]
+            },
+            {
+              "ruta": "sistema.tostadora",
+              "tipo": "bool",
+              "texto": "🍞 Modo tostadora"
+            }
+          ]
+        },
+        {
+          "titulo": "🐾 Cómo se portan",
+          "controles": [
+            {
+              "ruta": "general.necesidades",
+              "tipo": "bool",
+              "texto": "Les da hambre y sueño"
+            },
+            {
+              "ruta": "general.convivencia",
+              "tipo": "bool",
+              "texto": "Conviven entre ellos"
+            },
+            {
+              "ruta": "general.dejanPasar",
+              "tipo": "bool",
+              "texto": "Se quitan de tu camino"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pc",
+      "nombre": "🖥️ Viven en tu PC",
+      "cajas": [
+        {
+          "titulo": "🖥️ Los compañeros viven en tu compu",
+          "controles": [
+            {
+              "ruta": "habitat.activo",
+              "tipo": "bool",
+              "texto": "Que vivan en mi compu"
+            }
+          ]
+        },
+        {
+          "titulo": "",
+          "controles": [
+            {
+              "ruta": "habitat.cuerpo",
+              "tipo": "bool",
+              "texto": "🌡️ Sienten tu compu"
+            },
+            {
+              "ruta": "habitat.bateriaRed",
+              "tipo": "bool",
+              "texto": "🔋 Batería e internet"
+            },
+            {
+              "ruta": "habitat.hora",
+              "tipo": "bool",
+              "texto": "🕗 La hora y cuánto llevas"
+            },
+            {
+              "ruta": "habitat.descansos",
+              "tipo": "bool",
+              "texto": "Avisarme que descanse cuando llevo mucho rato sin parar"
+            },
+            {
+              "ruta": "habitat.descansoCada",
+              "tipo": "opciones",
+              "texto": "Cada",
+              "numero": true,
+              "opciones": [
+                {
+                  "v": "30",
+                  "t": "30 minutos"
+                },
+                {
+                  "v": "45",
+                  "t": "45 minutos"
+                },
+                {
+                  "v": "60",
+                  "t": "1 hora"
+                },
+                {
+                  "v": "90",
+                  "t": "1 hora y media"
+                },
+                {
+                  "v": "120",
+                  "t": "2 horas"
+                }
+              ]
+            },
+            {
+              "ruta": "habitat.ventanas",
+              "tipo": "bool",
+              "texto": "🪟 Se suben a tus ventanas"
+            },
+            {
+              "ruta": "habitat.apps",
+              "tipo": "bool",
+              "texto": "💬 Comentan lo que abres"
+            },
+            {
+              "ruta": "habitat.callarReuniones",
+              "tipo": "bool",
+              "texto": "Quedarse calladitos en videollamadas (Zoom, Teams…)"
+            },
+            {
+              "ruta": "habitat.ventanasSentarse",
+              "tipo": "bool",
+              "texto": "Sentarse tranquilos en tus ventanas"
+            },
+            {
+              "ruta": "habitat.ventanasAsomarse",
+              "tipo": "bool",
+              "texto": "Asomarse por el borde de arriba de tus ventanas"
+            },
+            {
+              "ruta": "habitat.ventanasEsconderse",
+              "tipo": "bool",
+              "texto": "Esconderse detrás de tus ventanas"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "avisos",
+      "nombre": "🔔 Avisos y música",
+      "cajas": [
+        {
+          "titulo": "🎵 Música y videos",
+          "controles": [
+            {
+              "ruta": "general.reaccionarMedios",
+              "tipo": "bool",
+              "texto": "Bailan con la música y ven videos contigo"
+            },
+            {
+              "ruta": "general.ritmoReal",
+              "tipo": "bool",
+              "texto": "Bailar al ritmo de verdad"
+            }
+          ]
+        },
+        {
+          "titulo": "🔔 Te avisan de…",
+          "controles": [
+            {
+              "ruta": "avisos.mensajes",
+              "tipo": "bool",
+              "texto": "Mensajes nuevos en WhatsApp, Discord o Telegram"
+            },
+            {
+              "ruta": "avisos.cartitas",
+              "tipo": "bool",
+              "texto": "💌 Cartitas sorpresa (si hay un cartitas.json en la carpeta de datos)"
+            },
+            {
+              "ruta": "avisos.buzon",
+              "tipo": "bool",
+              "texto": "📬 Buzón de lo recibido"
+            },
+            {
+              "ruta": "sistema.descargas",
+              "tipo": "bool",
+              "texto": "Tus descargas terminadas"
+            },
+            {
+              "ruta": "sistema.ahorroVigilante",
+              "tipo": "bool",
+              "texto": "Vigilante de ventanas con calma"
+            },
+            {
+              "ruta": "sistema.saltarCuadros",
+              "tipo": "bool",
+              "texto": "Saltar dibujo sin cambios"
+            },
+            {
+              "ruta": "sistema.ahorroCanvas",
+              "tipo": "bool",
+              "texto": "Dibujo 3D más liviano"
+            },
+            {
+              "ruta": "sistema.ahorroTimers",
+              "tipo": "bool",
+              "texto": "Sondeos con calma"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silencio",
+      "nombre": "🌙 Silencio y descanso",
+      "cajas": [
+        {
+          "titulo": "🌙 No molestar",
+          "controles": [
+            {
+              "ruta": "noMolestar.manual",
+              "tipo": "bool",
+              "texto": "Activado ahora"
+            },
+            {
+              "ruta": "noMolestar.pantallaCompleta",
+              "tipo": "bool",
+              "texto": "Esconderse solos cuando juego o veo algo en pantalla completa"
+            },
+            {
+              "ruta": "noMolestar.horario.activo",
+              "tipo": "bool",
+              "texto": "Todos los días"
+            }
+          ]
+        },
+        {
+          "titulo": "💤 Protector de pantalla",
+          "controles": [
+            {
+              "ruta": "protector.activo",
+              "tipo": "bool",
+              "texto": "Pijamada cuando no uso la compu"
+            },
+            {
+              "ruta": "protector.minutos",
+              "tipo": "opciones",
+              "texto": "Después de",
+              "numero": true,
+              "opciones": [
+                {
+                  "v": "5",
+                  "t": "5 minutos"
+                },
+                {
+                  "v": "10",
+                  "t": "10 minutos"
+                },
+                {
+                  "v": "15",
+                  "t": "15 minutos"
+                },
+                {
+                  "v": "30",
+                  "t": "30 minutos"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dia",
+      "nombre": "⛅ Su día a día",
+      "cajas": [
+        {
+          "titulo": "🏠 Mi casita",
+          "controles": [
+            {
+              "ruta": "casa.apilarLibre",
+              "tipo": "bool",
+              "texto": "Apilar muebles con libertad"
+            },
+            {
+              "ruta": "casa.ventanasNuevas",
+              "tipo": "bool",
+              "texto": "Ventanas nuevas y movibles"
+            },
+            {
+              "ruta": "casa.arbustosFijos",
+              "tipo": "bool",
+              "texto": "Setos del jardín"
+            },
+            {
+              "ruta": "casa.lamparasSoloNoche",
+              "tipo": "bool",
+              "texto": "Las lámparas solo prenden de noche"
+            },
+            {
+              "ruta": "casa.busquedaTienda",
+              "tipo": "bool",
+              "texto": "Buscador y filtros nuevos en la tienda"
+            },
+            {
+              "ruta": "casa.ranaViva",
+              "tipo": "bool",
+              "texto": "La ranita del estanque se mueve"
+            },
+            {
+              "ruta": "casa.ventanasEditables",
+              "tipo": "bool",
+              "texto": "Editar las ventanas"
+            },
+            {
+              "ruta": "casa.objetosSpa",
+              "tipo": "bool",
+              "texto": "Repisa y toalla del spa"
+            },
+            {
+              "ruta": "casa.camaraLibre",
+              "tipo": "bool",
+              "texto": "🎥 Mover la cámara de la casita"
+            },
+            {
+              "ruta": "casa.lucesManuales",
+              "tipo": "bool",
+              "texto": "💡 Elegir la iluminación de la casita"
+            },
+            {
+              "ruta": "casa.fondosVentana",
+              "tipo": "bool",
+              "texto": "🏞️ Fondos en las ventanas"
+            },
+            {
+              "ruta": "casa.usanMuebles",
+              "tipo": "bool",
+              "texto": "Los compas usan la sauna, el baño y el garrafón"
+            },
+            {
+              "ruta": "casa.closet",
+              "tipo": "bool",
+              "texto": "👕 Clóset interactivo"
+            },
+            {
+              "ruta": "casa.menuCompa",
+              "tipo": "bool",
+              "texto": "🐾 Menú de cada compa en la casita"
+            },
+            {
+              "ruta": "casa.ropaEnCasa",
+              "tipo": "bool",
+              "texto": "🧣 Ver su ropa dentro de la casita"
+            },
+            {
+              "ruta": "casa.coloresCama",
+              "tipo": "bool",
+              "texto": "🛏️ Elegir el color de sábanas y almohadas"
+            },
+            {
+              "ruta": "casa.climatizacion",
+              "tipo": "bool",
+              "texto": "🌀 Ventiladores y minisplit que echan aire"
+            },
+            {
+              "ruta": "casa.jueguitos",
+              "tipo": "bool",
+              "texto": "🎮 Jueguitos en la tele y el monitor"
+            },
+            {
+              "ruta": "casa.galletasAuto",
+              "tipo": "bool",
+              "texto": "🍪 Los compas cosechan y hornean solos"
+            },
+            {
+              "ruta": "casa.herramientas",
+              "tipo": "bool",
+              "texto": "⛏️ Azada y trinche en el huerto"
+            },
+            {
+              "ruta": "casa.estaciones",
+              "tipo": "bool",
+              "texto": "🌷 Siembras de temporada en el huerto"
+            },
+            {
+              "ruta": "casa.recetas",
+              "tipo": "bool",
+              "texto": "🍳 Platillos con lo que cosechas"
+            },
+            {
+              "ruta": "casa.logros",
+              "tipo": "bool",
+              "texto": "🏆 Logros con premio"
+            },
+            {
+              "ruta": "casa.sinEncimar",
+              "tipo": "bool",
+              "texto": "Nada encima de ventanas ni puerta"
+            },
+            {
+              "ruta": "casa.camaraDeslizante",
+              "tipo": "bool",
+              "texto": "La cámara se desliza al cambiar de cuarto"
+            },
+            {
+              "ruta": "casa.salidaPorPuerta",
+              "tipo": "bool",
+              "texto": "Los compas salen y entran por la puerta de la casita"
+            },
+            {
+              "ruta": "casa.tiendaAtendida",
+              "tipo": "bool",
+              "texto": "Los vendedores atienden detrás del mostrador"
+            },
+            {
+              "ruta": "casa.salaRecuerdos",
+              "tipo": "bool",
+              "texto": "Sala de recuerdos"
+            },
+            {
+              "ruta": "casa.vecinosVivos",
+              "tipo": "bool",
+              "texto": "Se asoman los cuartos vecinos por la puerta"
+            },
+            {
+              "ruta": "casa.casaCompleta",
+              "tipo": "bool",
+              "texto": "Casa completa"
+            },
+            {
+              "ruta": "casa.comprarHablando",
+              "tipo": "bool",
+              "texto": "Comprar hablando con los vendedores de la Tienda (apagado: la lista de siempre)"
+            },
+            {
+              "ruta": "casa.pesca",
+              "tipo": "bool",
+              "texto": "🎣 Pesca tranquila (el estanque del jardín y la pestaña Juegos)"
+            },
+            {
+              "ruta": "casa.cuartoCompu",
+              "tipo": "bool",
+              "texto": "🖥️ Cuarto de la compu: los compas entran a arreglar la compu"
+            },
+            {
+              "ruta": "casa.salaCompas",
+              "tipo": "bool",
+              "texto": "Sala de compañeros: los compas salen y entran por su puerta"
+            },
+            {
+              "ruta": "casa.mensajero",
+              "tipo": "bool",
+              "texto": "📮 Un compa lleva las cartas al buzón de la casita"
+            },
+            {
+              "ruta": "sprites.parpadeo",
+              "tipo": "bool",
+              "texto": "David y Lizbeth (imagen) parpadean"
+            },
+            {
+              "ruta": "sprites.brazos",
+              "tipo": "bool",
+              "texto": "Brazos con balanceo al caminar (David y Lizbeth)"
+            }
+          ]
+        },
+        {
+          "titulo": "👋 Saludos",
+          "controles": [
+            {
+              "ruta": "general.saludos",
+              "tipo": "bool",
+              "texto": "Saludos según la hora"
+            }
+          ]
+        },
+        {
+          "titulo": "🕗 Rutinas del día",
+          "controles": [
+            {
+              "ruta": "rutinas.activo",
+              "tipo": "bool",
+              "texto": "Desayunan, toman siesta y se ponen la piyama a su hora"
+            },
+            {
+              "ruta": "rutinas.porHora",
+              "tipo": "bool",
+              "texto": "⏰ Cada compa con su horario"
+            },
+            {
+              "ruta": "rutinas.desayuno",
+              "tipo": "hora",
+              "texto": "☕ Desayuno"
+            },
+            {
+              "ruta": "rutinas.siesta",
+              "tipo": "hora",
+              "texto": "😴 Siesta"
+            },
+            {
+              "ruta": "rutinas.piyama",
+              "tipo": "hora",
+              "texto": "🌙 Piyama"
+            }
+          ]
+        },
+        {
+          "titulo": "⛅ Clima",
+          "controles": [
+            {
+              "ruta": "clima.activo",
+              "tipo": "bool",
+              "texto": "Se visten según el clima"
+            },
+            {
+              "ruta": "clima.atuendos",
+              "tipo": "bool",
+              "texto": "Atuendos por temperatura"
+            },
+            {
+              "ruta": "clima.sinLentes",
+              "tipo": "bool",
+              "texto": "Gorra, visera o sombrilla en vez de lentes de sol"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

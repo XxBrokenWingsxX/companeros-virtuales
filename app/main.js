@@ -15,7 +15,7 @@ const { iniciarMedios } = require('./src/medios');
 const { crearActualizador } = require('./src/actualizaciones');
 const { vigilarCPU, vigilarDescargas, vigilarPantallaCompleta } = require('./src/sistema');
 const salud = require('./src/salud');
-const cuartoCompu = require('./src/cuarto-compu'), zonaCuartoCompu = require('./src/zona-cuartocompu');
+const pantallaCompu = require('./src/pantalla'), cuartoCompu = require('./src/cuarto-compu'), zonaCuartoCompu = require('./src/zona-cuartocompu');
 const { ModoGaming, CLIENTES_JUEGO } = require('./src/gaming');
 const { buscarCiudad, vigilarClima } = require('./src/clima');
 const { Red } = require('./src/red');
@@ -1107,7 +1107,7 @@ function registrarIPC() {
     }
     ajustes.guardar(); avisarAjustes();
   });
-  ipcMain.handle('ajustes:poner', (_e, ruta, valor) => {
+  const ponerAjuste = (ruta, valor) => {
     ponerRuta(A(), ruta, valor);
     ajustes.guardar();
     if (ruta.startsWith('general.iniciarConWindows')) aplicarInicioConWindows();
@@ -1123,7 +1123,15 @@ function registrarIPC() {
     if (ruta === 'interfaz.mundo') { if (panel && !panel.isDestroyed()) setTimeout(() => panel && !panel.isDestroyed() && panel.close(), 300); avisarCuarto(); }
     avisarAjustes();
     return A();
-  });
+  };
+  ipcMain.handle('ajustes:poner', (_e, ruta, valor) => ponerAjuste(ruta, valor));
+  // 4.29 pantalla de la compu dentro de la casita (src/pantalla.js): solo ajustes de la lista, y limpiezas de la lista
+  ACCIONES_ZONA[pantallaCompu.ZONA] = {
+    async [pantallaCompu.ACCIONES.abrir]() { return { resumen: pantallaCompu.resumen(await salud.estado(true)), ajustes: pantallaCompu.ajustes(A()), iconos: pantallaCompu.PANT.iconos, titulo: pantallaCompu.PANT.titulo, frases: pantallaCompu.PANT.frases }; },
+    [pantallaCompu.ACCIONES.ajustes]() { return { ajustes: pantallaCompu.ajustes(A()) }; },
+    [pantallaCompu.ACCIONES.poner](ruta, valor) { const v = pantallaCompu.validar(ruta, valor); if (!v.ok) return { error: v.error }; ponerAjuste(String(ruta), v.valor); return { ok: true, valor: v.valor }; },
+    async [pantallaCompu.ACCIONES.limpiar](tipo) { if (!pantallaCompu.LIMPIEZAS.includes(tipo)) return { ok: false, error: 'Eso no se puede limpiar.' }; const r = await accionCompu(tipo); return { ...r, frase: pantallaCompu.frase(tipo, r) }; },
+  };
   ipcMain.handle('ajustes:nueva-mascota', (_e, kind, base) => {
     const nueva = nuevaMascota(kind);
     const m = { ...nueva, ...(base || {}), id: nueva.id, kind, activo: true };

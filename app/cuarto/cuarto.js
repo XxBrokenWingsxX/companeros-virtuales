@@ -17,6 +17,7 @@ import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
 import { crearMensajero } from './mensajero.js';
+import * as Pantalla from './pantalla.js';   // 4.29: pantalla de la compu dentro de la casita
 import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
 
 const app = window.app;
@@ -1276,7 +1277,7 @@ $('#btn-vender').onclick = async () => {
   if (!r.error) avisar(`Vendido 💰 +${r.ganado} 🍪`);
 };
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') cerrarMenuPuerta();
+  if (e.key === 'Escape') { cerrarMenuPuerta(); Pantalla.cerrar(); }
   if (!seleccion || e.target.tagName === 'SELECT') return;
   if (e.key === 'r' || e.key === 'R') $('#btn-girar').click();
   else if (e.key === 'Escape') elegir(null);
@@ -1412,14 +1413,16 @@ async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona 
     if (r?.error) avisar(r.error); else if (r?.elegir) sala().menu(o, r.elegir, o.accion === 'salir' ? '🚪 ¿Quién sale?' : '🔔 ¿A quién llamas?'); else if (r?.pasos) sala().correr(r); else if (r?.piezas) actualizar(r);
     return;
   }
+  if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { Pantalla.abrir(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
   app.accion('panel', o.pestana);
 }
+const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes' };   // pestaña → qué abre la pantalla
 // lista clásica de atajos: siempre a la mano en el mundo único (por si no encuentras el objeto)
 function pintarAtajos() {
   const n = $('#atajos'); if (!n) return;
   const si = estado.mundo === 'unico' && !visita;
   n.classList.toggle('oculto', !si); if (!si) return;
-  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => app.accion('panel', a.pestana); return b; }));
+  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => (PANTALLA[a.pestana] ? Pantalla.abrir(PANTALLA[a.pestana]) : app.accion('panel', a.pestana)); return b; }));
 }
 function pintarTodo() { ponerCuarto(); ponerZona(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
 // 4.14: tema de color por temporada (variables que manda el proceso principal; ver src/temas.js)
@@ -1451,6 +1454,7 @@ function actualizar(d) {
   $('#galletas').textContent = estado.galletas;
   pintarTodo(); ponerMascotas().then(() => { revisarSpa(); revisarHuerto(); if (d.mundo === 'unico') mensajero().revisar(); }); pedirCuadro();
 }
+Pantalla.vincular({ app, mascotas, THREE, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, pedirCuadro, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 ZonaCompu.vincular({ app, mascotas, estado: () => estado, actual: () => actual, rutaA, dejar, avisar, boton, pedirCuadro, zonaGrupo: () => zonaG, nombreDe: (id) => estado.mascotas.find((m) => m.id === id)?.nombre || 'Un compa' });
 app.cuarto.alCambiar(actualizar);
 actualizar(await app.cuarto.inicio());
