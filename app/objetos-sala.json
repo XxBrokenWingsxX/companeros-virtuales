@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "nota": "Objetos de la sala de compañeros que reemplazan botones de Legacy (4.30.0): la guirnalda (fiesta), la cajita (adoptar), el corcho (notas) y el baúl (juguetes). Lógica pura en src/objetos-sala.js; los dibuja cuarto/zona-objetos.js. IPC objetos:accion.",
+  "acciones": ["estado", "adoptar", "nota", "quitarNota", "juguete"],
+  "especies": ["capi", "tibu", "zana", "cala", "flan", "yemita", "bolita", "serpi", "murloc", "mailo", "capiScan", "capiScan2"],
+  "colores": ["#fff3a8", "#ffd1e0", "#c9f0d6", "#cfe4ff"],
+  "juguetes": { "pelota": "⚽ Pelota", "camita": "🛏️ Camita", "comedero": "🍽️ Platito de comida" },
+  "maxNotas": 12,
+  "maxTexto": 120
+}

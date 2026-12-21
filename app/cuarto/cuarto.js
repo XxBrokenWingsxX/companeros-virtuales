@@ -16,6 +16,7 @@ import { pintarAdornos } from '../adornos-dibujo.js';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
+import { crearObjetos } from './zona-objetos.js';   // 4.30: fiesta, adoptar, notas y juguetes como objetos
 import * as Edicion from '../src/edicion.mjs';
 import * as Barrita from '../src/barrita.mjs';   // 4.30: tira de abajo, no diegética   // 4.29: el menú lateral solo edita en el mundo único
 import { crearMensajero } from './mensajero.js';
@@ -1416,8 +1417,11 @@ function rotulo(o, g) {
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
 let _sala = null;   // 4.20 Sala de compañeros (cuarto/zona-salaCompas.js)
 const sala = () => (_sala ||= crearSala({ app, mascotas, estado: () => estado, zonaG: () => zonaG, dejar, rutaA, avisar, actualizar, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear }));
+let _objetos = null;
+const objetos = () => (_objetos ||= crearObjetos({ app, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear, avisar }));
 async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
   if (o.zona === 'tienda') { tienda.alTocar(o); return; }   // la Tienda se atiende dentro de la casita (cuarto/zona-tienda.js)
+  if (o.zona === 'salaCompas' && objetos().conoce(o.accion)) { objetos().tocar(o); return; }   // fiesta, adoptar, notas, juguetes
   if (o.accion) {
     const r = await app.zona(o.zona, o.accion, o.id);
     if (r?.error) avisar(r.error); else if (r?.elegir) sala().menu(o, r.elegir, o.accion === 'salir' ? '🚪 ¿Quién sale?' : '🔔 ¿A quién llamas?'); else if (r?.pasos) sala().correr(r); else if (r?.piezas) actualizar(r);

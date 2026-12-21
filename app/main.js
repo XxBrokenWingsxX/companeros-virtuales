@@ -10,6 +10,7 @@ const { iniciarRegistro, log } = require('./src/registro');
 const { crearVerificador } = require('./src/firma');
 // 1.1.1: se estrena la firma solo avisando; cuando se confirme en las dos compus pasa a 'exigir'
 const MODO_FIRMA = 'avisar';
+const objetosSala = require('./src/objetos-sala');
 const { Almacen, ajustesIniciales, vidaInicial, nuevaMascota, ACCESORIOS, CUERPO, PIES } = require('./src/ajustes');
 const { iniciarMedios } = require('./src/medios');
 const { crearActualizador } = require('./src/actualizaciones');
@@ -1129,6 +1130,13 @@ function registrarIPC() {
     const m = { ...nueva, ...(base || {}), id: nueva.id, kind, activo: true };
     A().mascotas.push(m); ajustes.guardar(); avisarAjustes();
     return m;
+  });
+  // 4.30: cajita de adopción, corcho de notas y baúl de juguetes de la sala (lógica en src/objetos-sala.js; lista de acciones en objetos-sala.json)
+  ipcMain.handle('objetos:accion', (_e, accion, args) => {
+    if (!objetosSala.D.acciones.includes(accion)) return { error: 'Ese objeto no sabe hacer eso.' };
+    const r = objetosSala.hacer(A(), accion, args, nuevaMascota);
+    if (r?.ok) { ajustes.guardar(); avisarAjustes(); avisarCuarto(); if (accion === 'adoptar') aplicarVisibilidad(); }
+    return r;
   });
   ipcMain.handle('estado', () => estadoApp());
   ipcMain.handle('habitat:estado', () => {
