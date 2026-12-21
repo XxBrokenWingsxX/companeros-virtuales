@@ -50,7 +50,7 @@ function ajustesIniciales() {
     casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true, galletasAuto: true, herramientas: true, estaciones: true, recetas: true, logros: true, sinEncimar: true, camaraDeslizante: true, salidaPorPuerta: true, tiendaAtendida: true, comprarHablando: true, vecinosVivos: true, casaCompleta: false, mensajero: true, cuartoCompu: true, salaRecuerdos: true, salaCompas: true, pesca: true, barrita: true },
     escritorio: { guardian: true, iconos: true, posar: true, posarTecla: true, concentracion: true, pantalla: true },
     sprites: { parpadeo: true, brazos: true },
-    interfaz: { tema: 'auto', mundo: 'clasico', adornos: true },   // mundo (4.18): unico | clasico (src/zonas.js); clásico hasta que se elija
+    interfaz: { tema: 'auto', mundo: 'unico', adornos: true },   // mundo (4.18): unico | clasico (= Legacy, la ventana de siempre; src/zonas.js). Desde 4.31 el mundo único es lo normal
     notas: [],
   };
 }

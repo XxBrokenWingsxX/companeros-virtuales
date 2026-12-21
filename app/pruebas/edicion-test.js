@@ -11,6 +11,6 @@ ok(E.menu(datos, { mundo: 'unico', comprarHablando: true }, 'estilo').actual ===
 m = E.menu(datos, { mundo: 'clasico', comprarHablando: true });
 ok(m.modo === 'clasico' && m.pestanas[0] === 'tienda' && m.actual === 'tienda' && !m.irTienda, 'mundo clásico: todo como siempre');
 ok(E.menu(datos, { mundo: 'unico', comprarHablando: false }).pestanas.includes('tienda'), 'comprarHablando apagado: la lista de siempre');
-ok(E.menu(datos, {}).modo === 'clasico', 'sin datos = clásico (la PC de la esposa no cambia)');
+ok(E.menu(datos, {}).modo === 'clasico', 'sin datos del mundo = menú de siempre');
 console.log(mal ? 'HAY FALLAS' : 'TODO BIEN'); process.exit(mal ? 1 : 0);
 })();
