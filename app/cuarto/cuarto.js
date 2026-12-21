@@ -1490,13 +1490,15 @@ function aplicarTema(t) {
   if (!t) return;
   temaAct = t; ponerAdornos();
   document.documentElement.dataset.quieto = t.quieto ? '1' : '';
-  if (t.id === document.documentElement.dataset.tema) return;
-  const r = document.documentElement;
+  const oscuro = matchMedia('(prefers-color-scheme: dark)').matches, clave = t.id + (oscuro ? '-o' : '');
+  if (clave === document.documentElement.dataset.tema) return;
+  const r = document.documentElement, v = (oscuro && Object.keys(t.cuartoOscuro || {}).length) ? t.cuartoOscuro : (t.cuarto || {});
   for (const k of temaPuesto) r.style.removeProperty(k);
-  temaPuesto = Object.keys(t.cuarto || {});
-  for (const k of temaPuesto) r.style.setProperty(k, t.cuarto[k]);
-  r.dataset.tema = t.id;
+  temaPuesto = Object.keys(v);
+  for (const k of temaPuesto) r.style.setProperty(k, v[k]);
+  r.dataset.tema = clave;
 }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => temaAct && aplicarTema(temaAct));   // 4.30: el tema sigue al modo claro/oscuro
 let _mensajero = null;   // S11 compa mensajero (cuarto/mensajero.js)
 const mensajero = () => (_mensajero ||= crearMensajero({ app, mascotas, zonaG: () => zonaG, dejar, rutaA, avisar }));
 function actualizar(d) {

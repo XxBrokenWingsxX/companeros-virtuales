@@ -1,17 +1,121 @@
 {
-  "v": 1,
-  "nota": "Temas de color por temporada. 'ahora' no tiene variables: deja los colores de siempre. Cada ventana lee su grupo (panel o cuarto). Lo revisa `cv tema`.",
-  "temas": {
-    "ahora": { "nombre": "Como ahora", "panel": {}, "cuarto": {} },
-    "otono": {
-      "nombre": "Otoño",
-      "panel": { "--fondo": "#FFF3E4", "--tarjeta": "#FFFAF3", "--tinta": "#4A3328", "--suave": "#7A5F50", "--borde": "#F0D2AE", "--rosa": "#B9561F", "--morado": "#8A4B1C", "--verde": "#4F7A33", "--menu": "#FBE0C0", "--boton": "#F6DFC3", "--foto": "#FBE0C0" },
-      "cuarto": { "--fondo": "#FFF3E4", "--tarjeta": "#FBE9D2", "--panel": "#FFFAF3", "--tinta": "#4A3328", "--suave": "#7A5F50", "--borde": "#F0D2AE", "--rosa": "#B9561F", "--galleta": "#8F4A14", "--boton": "#F6DFC3", "--esc1": "#FCE3C6", "--esc2": "#F8D3A8" }
-    },
-    "invierno": {
-      "nombre": "Invierno",
-      "panel": { "--fondo": "#EEF5FB", "--tarjeta": "#FFFFFF", "--tinta": "#2C3E55", "--suave": "#556A84", "--borde": "#C9DCEC", "--rosa": "#C03A57", "--morado": "#3E5FAE", "--verde": "#2F7A58", "--menu": "#DCEAF6", "--boton": "#E3ECF7", "--foto": "#DCEAF6" },
-      "cuarto": { "--fondo": "#EEF5FB", "--tarjeta": "#E4EEF8", "--panel": "#F8FBFE", "--tinta": "#2C3E55", "--suave": "#556A84", "--borde": "#C9DCEC", "--rosa": "#C03A57", "--galleta": "#8A5A00", "--boton": "#E3ECF7", "--esc1": "#E3EEF9", "--esc2": "#CFE0F1" }
-    }
+ "v": 1,
+ "nota": "Temas de color por temporada. 'ahora' no tiene variables: deja los colores de siempre. Cada ventana lee su grupo (panel o cuarto). Lo revisa `cv tema`.",
+ "temas": {
+  "ahora": {
+   "nombre": "Como ahora",
+   "panel": {},
+   "cuarto": {}
+  },
+  "otono": {
+   "nombre": "Otoño",
+   "panel": {
+    "--fondo": "#FFF3E4",
+    "--tarjeta": "#FFFAF3",
+    "--tinta": "#4A3328",
+    "--suave": "#7A5F50",
+    "--borde": "#F0D2AE",
+    "--rosa": "#B9561F",
+    "--morado": "#8A4B1C",
+    "--verde": "#4F7A33",
+    "--menu": "#FBE0C0",
+    "--boton": "#F6DFC3",
+    "--foto": "#FBE0C0"
+   },
+   "cuarto": {
+    "--fondo": "#FFF3E4",
+    "--tarjeta": "#FBE9D2",
+    "--panel": "#FFFAF3",
+    "--tinta": "#4A3328",
+    "--suave": "#7A5F50",
+    "--borde": "#F0D2AE",
+    "--rosa": "#B9561F",
+    "--galleta": "#8F4A14",
+    "--boton": "#F6DFC3",
+    "--esc1": "#FCE3C6",
+    "--esc2": "#F8D3A8"
+   },
+   "cuartoOscuro": {
+    "--fondo": "#2A1D16",
+    "--tarjeta": "#3A2A20",
+    "--panel": "#33241B",
+    "--tinta": "#F7E8D8",
+    "--suave": "#D2B79F",
+    "--borde": "#5A4030",
+    "--rosa": "#B9561F",
+    "--galleta": "#F0B36A",
+    "--boton": "#4A3426",
+    "--esc1": "#3A281D",
+    "--esc2": "#2A1D16"
+   },
+   "panelOscuro": {
+    "--fondo": "#2A1D16",
+    "--tarjeta": "#33241B",
+    "--tinta": "#F7E8D8",
+    "--suave": "#D2B79F",
+    "--borde": "#5A4030",
+    "--rosa": "#B9561F",
+    "--morado": "#F0A96B",
+    "--verde": "#9CCB7A",
+    "--menu": "#3A2A20",
+    "--boton": "#4A3426",
+    "--foto": "#3A2A20"
+   }
+  },
+  "invierno": {
+   "nombre": "Invierno",
+   "panel": {
+    "--fondo": "#EEF5FB",
+    "--tarjeta": "#FFFFFF",
+    "--tinta": "#2C3E55",
+    "--suave": "#556A84",
+    "--borde": "#C9DCEC",
+    "--rosa": "#C03A57",
+    "--morado": "#3E5FAE",
+    "--verde": "#2F7A58",
+    "--menu": "#DCEAF6",
+    "--boton": "#E3ECF7",
+    "--foto": "#DCEAF6"
+   },
+   "cuarto": {
+    "--fondo": "#EEF5FB",
+    "--tarjeta": "#E4EEF8",
+    "--panel": "#F8FBFE",
+    "--tinta": "#2C3E55",
+    "--suave": "#556A84",
+    "--borde": "#C9DCEC",
+    "--rosa": "#C03A57",
+    "--galleta": "#8A5A00",
+    "--boton": "#E3ECF7",
+    "--esc1": "#E3EEF9",
+    "--esc2": "#CFE0F1"
+   },
+   "cuartoOscuro": {
+    "--fondo": "#172230",
+    "--tarjeta": "#22344A",
+    "--panel": "#1D2B3D",
+    "--tinta": "#EAF1F9",
+    "--suave": "#A9BCD3",
+    "--borde": "#34506E",
+    "--rosa": "#C23F5B",
+    "--galleta": "#F0C16A",
+    "--boton": "#2B4260",
+    "--esc1": "#1E3047",
+    "--esc2": "#162538"
+   },
+   "panelOscuro": {
+    "--fondo": "#172230",
+    "--tarjeta": "#1D2B3D",
+    "--tinta": "#EAF1F9",
+    "--suave": "#A9BCD3",
+    "--borde": "#34506E",
+    "--rosa": "#C23F5B",
+    "--morado": "#9DB8F0",
+    "--verde": "#7FD1A8",
+    "--menu": "#22344A",
+    "--boton": "#2B4260",
+    "--foto": "#22344A"
+   }
   }
+ }
 }

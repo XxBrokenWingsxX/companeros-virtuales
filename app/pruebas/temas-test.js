@@ -11,5 +11,5 @@ ok('valor raro cae en auto', T.resolver('rosa', dia(10, 15), est, datos) === 'ot
 ok('"ahora" no pone variables', Object.keys(T.vista(datos, 'ahora').panel).length === 0);
 ok('vista trae panel y cuarto', Object.keys(T.vista(datos, 'otono').panel).length > 5 && Object.keys(T.vista(datos, 'otono').cuarto).length > 5);
 const pares = (v, w) => [[v['--tinta'], v['--fondo']], [v['--tinta'], v['--tarjeta'] || v['--panel']], [v['--suave'], v['--fondo']], [v['--suave'], v['--tarjeta'] || v['--panel']], ['#FFFFFF', v['--rosa']], ...(w === 'panel' ? [[v['--morado'], v['--fondo']]] : [[v['--galleta'], v['--panel']]])];
-for (const id of ['otono', 'invierno']) for (const w of ['panel', 'cuarto']) ok(`contraste ≥ 4.5 en ${id}/${w}`, pares(datos.temas[id][w], w).every(([a, b]) => T.contraste(a, b) >= 4.5));
+for (const id of ['otono', 'invierno']) for (const w of ['panel', 'cuarto', 'panelOscuro', 'cuartoOscuro']) ok(`contraste ≥ 4.5 en ${id}/${w}`, pares(datos.temas[id][w], w.replace('Oscuro', '')).every(([a, b]) => T.contraste(a, b) >= 4.5));
 process.exit(mal ? 1 : 0);
