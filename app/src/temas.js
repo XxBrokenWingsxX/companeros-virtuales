@@ -17,7 +17,7 @@ function resolver(ajuste, fecha, estaciones, datos) {
 }
 
 const variables = (datos, id, ventana) => ({ ...(datos.temas[id]?.[ventana] || {}) });
-const vista = (datos, id) => ({ id, nombre: datos.temas[id]?.nombre || id, panel: variables(datos, id, 'panel'), cuarto: variables(datos, id, 'cuarto') });
+const vista = (datos, id) => ({ id, nombre: datos.temas[id]?.nombre || id, panel: variables(datos, id, 'panel'), cuarto: variables(datos, id, 'cuarto'), panelOscuro: variables(datos, id, 'panelOscuro'), cuartoOscuro: variables(datos, id, 'cuartoOscuro') });
 
 // contraste WCAG entre dos colores #rrggbb
 function luz(hex) { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }

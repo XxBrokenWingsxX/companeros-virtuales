@@ -864,12 +864,15 @@ let temaPuesto = [];
 function aplicarTema(t) {
   const r = document.documentElement;
   for (const k of temaPuesto) r.style.removeProperty(k);
-  temaPuesto = Object.keys(t.panel || {});
-  for (const k of temaPuesto) r.style.setProperty(k, t.panel[k]);
+  const v = (matchMedia('(prefers-color-scheme: dark)').matches && Object.keys(t.panelOscuro || {}).length) ? t.panelOscuro : (t.panel || {});
+  temaPuesto = Object.keys(v);
+  for (const k of temaPuesto) r.style.setProperty(k, v[k]);
   r.dataset.tema = t.id; r.dataset.quieto = t.quieto ? '1' : '';
   pintarAdornos(document.getElementById('adorno'), t, 'panel');   // 4.25
 }
-app.tema().then(aplicarTema); app.on.tema(aplicarTema);
+let temaVisto = null; const aplicarTema2 = (t) => { temaVisto = t; aplicarTema(t); };
+app.tema().then(aplicarTema2); app.on.tema(aplicarTema2);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => temaVisto && aplicarTema(temaVisto));
 app.on.ajustes((a) => { A = a; pintarTodo(); });
 app.on.modelos((l) => ponerModelos(l));
 app.on.estado((e) => { estado = e; pintarRapidas(); });

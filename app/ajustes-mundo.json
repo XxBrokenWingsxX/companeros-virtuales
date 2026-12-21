@@ -536,7 +536,7 @@
             {
               "ruta": "casa.comprarHablando",
               "tipo": "bool",
-              "texto": "Comprar hablando con los vendedores de la Tienda (apagado: la lista de siempre)"
+              "texto": "Comprar hablando con los vendedores de la Tienda; el menú derecho solo edita (apagado: el menú de siempre, con tienda)"
             },
             {
               "ruta": "casa.pesca",
@@ -557,6 +557,11 @@
               "ruta": "casa.mensajero",
               "tipo": "bool",
               "texto": "📮 Un compa lleva las cartas al buzón de la casita"
+            },
+            {
+              "ruta": "casa.barrita",
+              "tipo": "bool",
+              "texto": "Barrita de abajo en la casita (esconder, no molestar, foto, galletas y mensajes)"
             },
             {
               "ruta": "sprites.parpadeo",
