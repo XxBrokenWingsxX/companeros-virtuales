@@ -6,3 +6,5 @@ app/vigilante/target/
 
 graphify-out/
 repomix-output.*
+prototipo-rust/target/
+prototipo-rust/cv-prototipo-medidas.txt

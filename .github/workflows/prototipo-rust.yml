@@ -1,0 +1,36 @@
+name: prototipo-rust
+# Arma el .exe de PRUEBA del prototipo F0 (Rust/Bevy) para Windows. No publica nada de la app.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-vmhhhb']
+    paths: ['prototipo-rust/**', '.github/workflows/prototipo-rust.yml']
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: prototipo-rust, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustc --version
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: prototipo-rust }
+      - run: cargo build --release
+      - name: Armar la carpeta de prueba
+        run: |
+          mkdir -p ../paquete/cv-prototipo/assets
+          cp target/release/cv-prototipo.exe ../paquete/cv-prototipo/
+          cp assets/* ../paquete/cv-prototipo/assets/
+          cp LEEME.md probar.bat ../paquete/cv-prototipo/
+          ls -la ../paquete/cv-prototipo
+      - uses: actions/upload-artifact@v4
+        with: { name: cv-prototipo-windows, path: paquete/cv-prototipo }
+      - name: Dejar el zip en una rama para bajarlo directo (el proxy no baja artifacts)
+        run: |
+          cd ../paquete && 7z a -tzip cv-prototipo.zip cv-prototipo >/dev/null
+          sha256sum cv-prototipo.zip > sha256.txt
+          rm -rf cv-prototipo
+          git init -q -b prototipo-rust-exe && git config user.name github-actions && git config user.email actions@users.noreply.github.com
+          git add . && git commit -q -m "Prototipo F0 ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" prototipo-rust-exe

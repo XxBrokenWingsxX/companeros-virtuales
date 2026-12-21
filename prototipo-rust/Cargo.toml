@@ -1,0 +1,29 @@
+[package]
+name = "cv-prototipo"
+version = "0.0.1"
+edition = "2024"
+description = "Prototipo F0: ¿se puede reemplazar Electron por Rust puro? Ventana transparente, click-through y compas GLB."
+publish = false
+
+[dependencies]
+bevy = { version = "0.20", default-features = false, features = [
+  "default_app", "std", "multi_threaded", "bevy_winit", "x11",
+  "3d_bevy_render", "scene", "jpeg",
+] }
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62"
+features = [
+  "Win32_Foundation",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
