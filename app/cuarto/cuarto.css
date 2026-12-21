@@ -101,3 +101,9 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 #charla .opciones button:first-child:not(:disabled) { background: var(--rosa); color: #fff; border-color: var(--rosa); }
 #charla .opciones button:disabled { opacity: .5; cursor: default; }
 #charla .cerrar { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--suave); }
+
+/* 4.30: barrita no diegética (abajo, chiquita; esconder, no molestar, foto, galletas, mensajes) */
+#barrita { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 5px 8px; background: var(--panel); border: 2px solid var(--borde); border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.15); z-index: 5; }
+#barrita button, #barrita .dato { font-size: 15px; padding: 3px 9px; border-radius: 999px; }
+#barrita .dato { font-weight: 700; color: var(--texto, inherit); }
+#barrita button.activa { background: var(--rosa); color: white; }

@@ -16,7 +16,8 @@ import { pintarAdornos } from '../adornos-dibujo.js';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
 import { crearZonaTienda } from './zona-tienda.js';
-import * as Edicion from '../src/edicion.mjs';   // 4.29: el menú lateral solo edita en el mundo único
+import * as Edicion from '../src/edicion.mjs';
+import * as Barrita from '../src/barrita.mjs';   // 4.30: tira de abajo, no diegética   // 4.29: el menú lateral solo edita en el mundo único
 import { crearMensajero } from './mensajero.js';
 import * as ZonaCompu from './zona-cuartocompu.js';   // 4.22: cuarto de la compu
 
@@ -25,6 +26,7 @@ const $ = (s) => document.querySelector(s);
 const CAT = await (await fetch('catalogo.json')).json();
 const PIEZAS = CAT.piezas, CUARTOS = CAT.cuartos;
 const EDICION = await (await fetch('edicion.json')).json();
+const BARRITA = await (await fetch('barrita.json')).json();
 let listaForzada = false;   // «lista clásica» desde la plática del vendedor: muestra la pestaña Tienda aunque el menú sea de edición
 const menuLateral = (act = pestana) => Edicion.menu(EDICION, { mundo: estado?.mundo, comprarHablando: listaForzada ? false : ((propio || estado)?.ajustesCasa || {}).comprarHablando }, act);
 const lienzo = $('#lienzo');
@@ -1430,7 +1432,20 @@ function pintarAtajos() {
   n.classList.toggle('oculto', !si); if (!si) return;
   n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => app.accion('panel', a.pestana); return b; }));
 }
-function pintarTodo() { ponerCuarto(); ponerZona(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); }
+function pintarBarrita() {
+  const n = $('#barrita'); if (!n) return;
+  const cfg = (propio || estado)?.ajustesCasa || {};
+  const si = Barrita.visible({ mundo: estado?.mundo, barrita: cfg.barrita, visita });
+  n.classList.toggle('oculto', !si); if (!si) return;
+  n.replaceChildren(...Barrita.items(BARRITA, estado).map((i) => {
+    if (i.tipo === 'dato') return Object.assign(document.createElement('span'), { className: 'dato', textContent: i.texto, title: i.titulo });
+    const b = Object.assign(document.createElement('button'), { textContent: i.texto, title: i.titulo, ariaLabel: i.titulo, className: i.activo ? 'activa' : '' });
+    b.dataset.barrita = i.id;
+    b.onclick = () => { if (i.abre) app.accion('panel', i.abre); else { app.accion(i.accion, i.valor); if (i.aviso) avisar(i.aviso); } };
+    return b;
+  }));
+}
+function pintarTodo() { ponerCuarto(); ponerZona(); pintarVisitas(); pintarPlano(); pintarTienda(); pintarBaul(); pintarEstilo(); pintarGalletas(); pintarPestanas(); pintarLetrero(); ponerPuerta(); ponerVentanas(); ponerMuebles(); pintarCamara(); pintarBarrita(); }
 // 4.14: tema de color por temporada (variables que manda el proceso principal; ver src/temas.js)
 let temaPuesto = [], temaAct = null;
 const ponerAdornos = () => pintarAdornos($('#adorno'), temaAct, actual, Math.round(($('#escena').clientWidth || innerWidth) / innerWidth * 100));   // 4.25: adornos animados de la zona (src/adornos.mjs)
