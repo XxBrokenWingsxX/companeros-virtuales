@@ -1441,7 +1441,7 @@ async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona 
     if (r?.error) avisar(r.error); else if (r?.elegir) sala().menu(o, r.elegir, o.accion === 'salir' ? '🚪 ¿Quién sale?' : '🔔 ¿A quién llamas?'); else if (r?.pasos) sala().correr(r); else if (r?.piezas) actualizar(r);
     return;
   }
-  if (estado.mundo === 'unico' && o.pestana === 'mascotas') { if (/closet|espejo/.test(o.id)) abrirCloset(null, null); else abrirPizarron(); return; }   // 4.29: los compas se ven y se visten dentro de la casita
+  if (estado.mundo === 'unico' && o.pestana === 'mascotas') { if (/closet|espejo/.test(o.id)) abrirCloset(null, null); else abrirPizarron().catch((e) => console.error('pizarrón: ' + e.message)); return; }   // 4.29: los compas se ven y se visten dentro de la casita
   if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { Pantalla.abrir(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
   app.accion('panel', o.pestana);
 }
