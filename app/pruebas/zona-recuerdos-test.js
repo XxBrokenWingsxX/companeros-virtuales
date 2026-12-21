@@ -4,7 +4,7 @@ let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(c ? '✔'
 ok('recuerdos: cumple el contrato de zonas', !Z.validar(datos, cat).length, Z.validar(datos, cat).join(' | '));
 ok('recuerdos: es un cuarto fijo y gratis', cat.cuartos['recuerdos']?.fijo === true && cat.cuartos['recuerdos'].precio === 0);
 const objs = Z.paraCasita(datos)['recuerdos'] || [];
-ok('recuerdos: trae sus 5 objetos ya puestos', objs.length === 5 && ['album', 'diario', 'recordatorios', 'red', 'recuerdos'].every((v) => objs.some((o) => o.vista === v)));
+ok('recuerdos: trae sus 6 objetos (con el teléfono) ya puestos', objs.length === 6 && ['album', 'diario', 'recordatorios', 'red', 'telefono', 'recuerdos'].every((v) => objs.some((o) => o.vista === v)));
 const dato = (campo) => datos.zonas.recuerdos.objetos.find((o) => o[campo]);
 ok('recuerdos: el buzón muestra sin leer y la cajita brilla', dato('insignia').insignia === 'sinLeer' && dato('brillo').brillo === 'hayRecuerdo');
 const hoy = new Date(2026, 11, 20, 10);

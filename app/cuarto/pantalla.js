@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let tel = null, tTel = 0, cal = null, juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -16,7 +16,8 @@ export async function abrir(a = 'escritorio') {
   p.replaceChildren(marco('💻 ' + (datos?.titulo || 'Mi compu'), el('p', { className: 'pant-carga', textContent: '🖥️ Encendiendo la compu…' })));
   ctx.pedirCuadro();
   if (a === 'juegos') { juegosL = (await ctx.app.zona(ZONA, 'juegos'))?.juegos || []; pintar(); return; }
-  if (a === 'recordatorios') { rec = await ctx.app.zona('recordatorios', 'abrir'); pintar(); return; }
+  if (a === 'telefono') { tel = await ctx.app.zona('telefono', 'lista'); pintar(); return; }
+  if (a === 'recordatorios') { rec = await ctx.app.zona('recordatorios', 'abrir'); cal = await ctx.app.zona('recordatorios', 'calendario'); pintar(); return; }
   if (a === 'diario') { diarioDatos = await ctx.app.zona('diario', 'lista'); foto = null; pintar(); return; }
   if (a === 'album') { fotos = (await ctx.app.zona('album', 'lista'))?.fotos || []; pintar(); return; }
   if (a === 'buzon') { const r = await ctx.app.zona('buzon', 'lista'); cartas = r?.cartas || []; pintar(); return; }
@@ -24,7 +25,7 @@ export async function abrir(a = 'escritorio') {
   if (r?.error || !r?.iconos) { cerrar(); ctx.avisar(r?.error || 'No pude prender la compu.'); return; }
   datos = r; pintar();
 }
-export function cerrar() { clearInterval(tPomo); $('#pantalla').classList.add('oculto'); ctx?.pedirCuadro(); }
+export function cerrar() { clearInterval(tPomo); clearInterval(tTel); $('#pantalla').classList.add('oculto'); ctx?.pedirCuadro(); }
 
 function marco(titulo, contenido, atras) {
   const barra = el('div', { className: 'pant-barra' }, ...(atras ? [el('button', { className: 'pant-atras', textContent: '←', title: 'Volver', onclick: () => { vista = raiz; pintar(); } })] : []),
@@ -34,7 +35,8 @@ function marco(titulo, contenido, atras) {
 
 function pintar() {
   const p = $('#pantalla');
-  clearInterval(tPomo);
+  clearInterval(tPomo); clearInterval(tTel);
+  if (vista === 'telefono') { p.replaceChildren(telefono()); ctx.pedirCuadro(); return; }
   if (vista === 'juegos') { p.replaceChildren(maquina()); ctx.pedirCuadro(); return; }
   if (vista === 'recordatorios') { p.replaceChildren(recordatorios()); ctx.pedirCuadro(); return; }
   if (vista === 'diario') { p.replaceChildren(diario()); ctx.pedirCuadro(); return; }
@@ -116,7 +118,7 @@ function buzon() {
   };
   const lista = cartas.length ? cartas.map(tarjeta) : [el('p', { className: 'pant-sub', textContent: 'No ha llegado nada todavía. Cuando alguien te mande algo, un compa lo deja aquí.' })];
   const todo = el('button', { textContent: '📭 Marcar todo como leído', disabled: !sin, onclick: async () => { cartas = (await ctx.app.zona('buzon', 'leer'))?.cartas || cartas; pintar(); } });
-  const mas = el('button', { textContent: '📞 Mandar cartas y visitas (lista clásica)', onclick: () => { cerrar(); ctx.app.accion('panel', 'red'); } });
+  const mas = el('button', { textContent: '📞 Mandar cartas y visitas', title: 'Se hace desde el teléfono', onclick: () => abrir('telefono') });
   const barra = el('div', { className: 'pant-barra' }, el('b', { textContent: `📬 Buzón${sin ? ` · ${sin} sin leer` : ''}` }), el('button', { className: 'pant-x', textContent: '✕', title: 'Cerrar', onclick: cerrar }));
   return el('div', { className: 'pant-monitor buzon-tabla', role: 'dialog', ariaLabel: 'Buzón' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, ...lista, el('div', { className: 'pant-fila-botones' }, todo, mas))));
 }
@@ -169,7 +171,8 @@ function album() {
     el('button', { className: 'chico', textContent: '🗑', title: 'Tirar esta foto', onclick: async () => { fotos = (await ctx.app.zona('album', 'borrar', f.nombre))?.fotos || []; pintar(); } }))) : [el('p', { className: 'pant-sub', textContent: 'Aún no hay fotos. ¡Tómales una!' })];
   const acciones = el('div', { className: 'pant-fila-botones' },
     el('button', { className: 'primario', textContent: '📸 Tomar foto ahora', onclick: () => { cerrar(); ctx.app.accion('foto'); ctx.avisar('📸 ¡Sonrían!'); } }),
-    el('button', { textContent: '📂 Abrir carpeta', onclick: () => ctx.app.zona('album', 'abrir') }));
+    el('button', { textContent: '📂 Abrir carpeta', onclick: () => ctx.app.zona('album', 'abrir') }),
+    el('button', { textContent: '✨ Stickers de mis compañeros', onclick: async () => { ctx.avisar('✨ Haciendo stickers…'); const r = await ctx.app.zona('album', 'stickers', await ctx.stickers()); ctx.avisar(r?.error || `✨ ${r.n} stickers listos en la carpeta del álbum`); } }));
   return el('div', { className: 'pant-monitor cuaderno', role: 'dialog', ariaLabel: 'Álbum' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, acciones, el('div', { className: 'polaroids' }, ...polaroids)), grande));
 }
 
@@ -178,6 +181,15 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const valorRec = (ruta) => ruta.split('.').reduce((o, k) => o?.[k], rec);
 const aplicar = (r) => { if (r?.error) { ctx.avisar(r.error); return false; } rec = r; pintar(); return true; };
 const llamar = async (accion, ...args) => aplicar(await ctx.app.zona('recordatorios', accion, ...args));
+function calendario() {
+  const url = el('input', { type: 'text', value: cal?.url || '', placeholder: 'Pega aquí la dirección secreta (formato iCal)', spellcheck: false, autocomplete: 'off', style: 'flex:1;min-width:200px' }); url.onkeydown = (e) => e.stopPropagation();
+  const c = cal?.estado || {}, texto = !cal?.activo ? 'Apagado.' : !cal.url ? 'Falta pegar la dirección de tu calendario.' : c.error ? `😕 ${c.error}` : c.ultimaBajada ? `✔ Conectado: ${c.cuantos} evento${c.cuantos === 1 ? '' : 's'}.` : 'Conectando…';
+  const prox = (cal?.activo && !c.error ? c.siguientes || [] : []).slice(0, 5);
+  return el('section', { className: 'nota azul ancha' }, el('h3', { textContent: '📅 Mi calendario de Google' }),
+    el('div', { className: 'pant-fila-botones' }, url, el('button', { textContent: '🔄 Probar', onclick: async () => { const r = await ctx.app.zona('recordatorios', 'calendarioProbar', url.value); if (r?.error) ctx.avisar(r.error); else { cal = r; pintar(); } } })),
+    el('p', { className: 'pant-sub', textContent: texto }),
+    el('ul', { className: 'pant-lista' }, ...prox.map((e) => el('li', { textContent: `${e.titulo} · ${new Date(e.cuando).toLocaleString('es-MX', e.todoElDia ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}` }))));
+}
 function recordatorios() {
   const ctl = (c) => control({ ...c, valor: valorRec(c.ruta) }, async (v) => { const r = await ctx.app.zona('recordatorios', 'poner', c.ruta, v); if (r?.error) ctx.avisar(r.error); else rec = r; });
   const caja = (t) => rec.catalogo.find((c) => c.titulo.includes(t));
@@ -207,9 +219,49 @@ function recordatorios() {
       el('div', { className: 'pant-fila-botones' }, '🎂 Mi cumple:', dD, dM, nom, el('button', { textContent: 'Guardar', onclick: () => llamar('guardarCumple', { dia: dD.value, mes: dM.value, nombre: nom.value }) })),
       el('div', { className: 'pant-fila-botones' }, '🎉 Otra fecha:', eD, eM, eT, el('button', { textContent: 'Agregar', onclick: () => llamar('agregarFecha', { dia: eD.value, mes: eM.value, texto: eT.value }) })),
       el('ul', { className: 'pant-lista' }, ...rec.fechas.especiales.map((x, i) => el('li', { textContent: `🎉 ${x.dia} de ${MESES[x.mes - 1]} · ${x.texto} ` }, el('button', { className: 'chico', textContent: 'Quitar', onclick: () => llamar('quitarFecha', i) }))))),
-    el('button', { className: 'pant-mas', textContent: '📅 Mi calendario de Google está en la lista clásica', onclick: () => { cerrar(); ctx.app.accion('panel', 'recordatorios'); } }),
+    calendario(),
   ].filter(Boolean);
   return el('div', { className: 'pant-monitor corcho', role: 'dialog', ariaLabel: 'Recordatorios' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, el('div', { className: 'notas' }, ...cuerpo))));
+}
+
+// ---------- Teléfono: otras compus (conectar, mandar carta, archivo o visita) sobre la mesita de la Sala de recuerdos ----------
+function telefono() {
+  const ul = el('ul', { className: 'pant-lista' }), para = el('select', { ariaLabel: '¿A qué compu?' }), quien = el('select', { ariaLabel: '¿Quién lo lleva?' });
+  const texto = el('textarea', { rows: 2, maxLength: 500, placeholder: 'Escribe una cartita…' }); texto.onkeydown = (e) => e.stopPropagation();
+  const minutos = el('select', { ariaLabel: 'Tiempo de visita' }, ...[[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora']].map(([v, t]) => el('option', { value: v, textContent: t, selected: v === 15 })));
+  const ip = el('input', { type: 'text', placeholder: 'ej. 192.168.1.20' }); ip.onkeydown = (e) => e.stopPropagation();
+  const nombre = el('input', { type: 'text', maxLength: 30, value: tel.opciones.nombreEquipo }); nombre.onkeydown = (e) => e.stopPropagation();
+  const dime = async (accion, ...args) => { const r = await ctx.app.zona('telefono', accion, ...args); if (r?.error) ctx.avisar(r.error); else if (r?.aviso) ctx.avisar(r.aviso); return r; };
+  const pintaEquipos = () => {
+    ul.replaceChildren(...(tel.equipos.length ? tel.equipos.map((e) => el('li', {}, el('b', { textContent: `${e.ocupado ? '🔕' : e.conectado ? '🟢' : '⚪'} ${e.nombre}` }), el('span', { className: 'pant-sub', textContent: !e.emparejado ? ' cerca, sin conectar' : e.ocupado ? ' en "no molestar"' : e.conectado ? ' conectada' : ' apagada o lejos' }),
+      e.emparejado ? el('button', { className: 'chico', textContent: 'Olvidar', onclick: async () => { tel = (await dime('olvidar', e.id)) || tel; pintar(); } }) : el('button', { className: 'primario chico', textContent: 'Conectar', onclick: () => dime('emparejar', e.id) })))
+      : [el('li', { className: 'pant-sub', textContent: 'Buscando otras compus con Compañeros virtuales… 🔎' })]));
+    const antes = para.value, antesQ = quien.value, listas = tel.equipos.filter((e) => e.emparejado);
+    para.replaceChildren(...listas.map((e) => el('option', { value: e.id, textContent: `${e.nombre}${e.conectado ? '' : ' (no conectada)'}` })));
+    quien.replaceChildren(...tel.compas.map((m) => el('option', { value: m.id, textContent: m.nombre })));
+    if (antes) para.value = antes; if (antesQ) quien.value = antesQ;
+  };
+  pintaEquipos();
+  tTel = setInterval(async () => { const r = await ctx.app.zona('telefono', 'lista'); if (r?.equipos) { tel = r; pintaEquipos(); } }, 4000);
+  const sw = (ruta, clave, t) => el('label', { className: 'pant-sw' }, el('input', { type: 'checkbox', checked: !!tel.opciones[clave], onchange: (e) => dime('opcion', ruta, e.target.checked) }), el('i'), ' ' + t);
+  const barra = el('div', { className: 'pant-barra' }, el('b', { textContent: '📞 Otras compus de la casa' }), el('button', { className: 'pant-x', textContent: '✕', title: 'Cerrar', onclick: cerrar }));
+  const cuerpo = el('div', {},
+    el('p', { className: 'pant-sub', textContent: 'Tus compas pueden llevar cartas, archivos y hasta irse de visita a otra compu de la casa que tenga Compañeros virtuales.' }),
+    el('section', { className: 'pant-caja' }, el('h3', { textContent: 'Compus' }), ul,
+      el('details', {}, el('summary', { textContent: '¿No aparece la otra compu?' }), el('p', { className: 'pant-sub', textContent: `Revisa que las dos estén en el mismo internet y con la app abierta. Si no sale, escribe aquí la dirección de la otra compu (la de esta es: ${tel.yo.ips?.join(', ') || 'sin red'}).` }),
+        el('div', { className: 'pant-fila-botones' }, ip, el('button', { textContent: 'Conectar', onclick: () => ip.value.trim() && dime('emparejar', ip.value.trim()) })))),
+    el('section', { className: 'pant-caja' }, el('h3', { textContent: 'Mandar algo' }),
+      el('div', { className: 'pant-fila-botones' }, '¿A qué compu?', para, '¿Quién lo lleva?', quien),
+      el('div', { className: 'pant-fila-botones' }, texto, el('button', { className: 'primario', textContent: '✉️ Mandar carta', onclick: async () => { const r = await dime('mensaje', para.value, quien.value, texto.value); if (r?.ok) texto.value = ''; } }),
+        ...(tel.cartitas ? [el('button', { textContent: '💌 Mandar cartitas sorpresa', onclick: () => dime('cartitas', para.value) })] : [])),
+      el('div', { className: 'pant-fila-botones' }, el('button', { textContent: '📦 Mandar un archivo…', onclick: () => dime('archivo', para.value, quien.value) }), 'o de visita por', minutos, el('button', { textContent: '🧳 Mandar de visita', onclick: () => dime('visita', para.value, quien.value, Number(minutos.value)) })),
+      el('p', { className: 'pant-sub', textContent: 'Lo que te manden llega al buzón (Descargas › Compañeros).' })),
+    el('section', { className: 'pant-caja' }, el('h3', { textContent: 'Opciones' }),
+      el('div', { className: 'pant-fila-ctl' }, 'Esta compu se llama', nombre, el('button', { textContent: 'Guardar', onclick: () => dime('opcion', 'red.nombreEquipo', nombre.value) })),
+      sw('red.portapapeles', 'portapapeles', 'Portapapeles compartido: lo que copies (texto) se puede pegar en la otra compu'),
+      sw('red.sincronizarProgreso', 'sincronizarProgreso', 'Sincronizar el progreso con mi celular (casita y galletas; no el diario ni las fotos)'),
+      sw('red.activo', 'activo', 'Usar la red de casa')));
+  return el('div', { className: 'pant-monitor telefono', role: 'dialog', ariaLabel: 'Otras compus' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, cuerpo)), el('div', { className: 'pant-pie' }));
 }
 
 // ---------- Juegos: la maquinita arcade, un botón luminoso por juego ----------
