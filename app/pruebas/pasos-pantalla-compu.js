@@ -15,9 +15,9 @@ module.exports = async (ctx) => {
   t.ok('no se abrió ninguna ventana nueva', BrowserWindow.getAllWindows().length === ventanasAntes);
   await C(`[...document.querySelectorAll('#pantalla .pant-icono')].find((b) => /Ajustes/.test(b.textContent)).click(); 0`);
   t.ok('el icono de Ajustes muestra los ajustes ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#pantalla .pant-sw').length > 3`), 5000));
-  const antes = await C(`(await app.zona('pantalla', 'ajustes')).ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.sonidos').valor`);
+  const antes = await C(`app.zona('pantalla', 'ajustes').then((r) => r.ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.sonidos').valor)`);
   await C(`document.querySelector('#pantalla .pant-sw input').click(); 0`); await espera(600);
-  const hab = await C(`(await app.zona('pantalla', 'ajustes')).ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.iniciarConWindows').valor`);
+  const hab = await C(`app.zona('pantalla', 'ajustes').then((r) => r.ajustes.flatMap((g) => g.cajas.flatMap((c) => c.controles)).find((c) => c.ruta === 'general.iniciarConWindows').valor)`);
   t.ok('un interruptor guarda solito', typeof hab === 'boolean' && typeof antes === 'boolean');
   t.ok('una ruta fuera de la lista se rechaza', (await C(`app.zona('pantalla', 'poner', 'red.activo', true)`)).error);
   t.ok('solo se puede limpiar lo de la lista', (await C(`app.zona('pantalla', 'limpiar', 'todo')`)).ok === false);
