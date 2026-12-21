@@ -1435,8 +1435,9 @@ function ponerZona() {
 // letrero flotante con el nombre de lo que abre: así se entiende sin leer un manual
 function rotulo(o, g) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;
-  const x = c.getContext('2d'); x.fillStyle = '#fffaf3'; x.strokeStyle = '#c98aa0'; x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
-  x.fillStyle = '#4a2c3a'; x.font = 'bold 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
+  const css = getComputedStyle(document.documentElement), v = (k, otro) => css.getPropertyValue(k).trim() || otro;   // 4.34: los rótulos usan los colores del tema
+  const x = c.getContext('2d'); x.fillStyle = v('--panel', '#fffaf3'); x.strokeStyle = v('--rosa', '#c98aa0'); x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
+  x.fillStyle = v('--tinta', '#4a2c3a'); x.font = 'bold 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
   const alto = new THREE.Box3().setFromObject(g).max.y;
@@ -1497,6 +1498,7 @@ function aplicarTema(t) {
   temaPuesto = Object.keys(v);
   for (const k of temaPuesto) r.style.setProperty(k, v[k]);
   r.dataset.tema = clave;
+  if (typeof ponerZona === 'function' && estado?.zonas) ponerZona();   // repinta los rótulos con los colores nuevos
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => temaAct && aplicarTema(temaAct));   // 4.30: el tema sigue al modo claro/oscuro
 let _mensajero = null;   // S11 compa mensajero (cuarto/mensajero.js)
