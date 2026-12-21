@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -15,6 +15,7 @@ export async function abrir(a = 'escritorio') {
   p.onpointerdown = (e) => { if (e.target === p) cerrar(); };
   p.replaceChildren(marco('💻 ' + (datos?.titulo || 'Mi compu'), el('p', { className: 'pant-carga', textContent: '🖥️ Encendiendo la compu…' })));
   ctx.pedirCuadro();
+  if (a === 'juegos') { juegosL = (await ctx.app.zona(ZONA, 'juegos'))?.juegos || []; pintar(); return; }
   if (a === 'recordatorios') { rec = await ctx.app.zona('recordatorios', 'abrir'); pintar(); return; }
   if (a === 'diario') { diarioDatos = await ctx.app.zona('diario', 'lista'); foto = null; pintar(); return; }
   if (a === 'album') { fotos = (await ctx.app.zona('album', 'lista'))?.fotos || []; pintar(); return; }
@@ -34,6 +35,7 @@ function marco(titulo, contenido, atras) {
 function pintar() {
   const p = $('#pantalla');
   clearInterval(tPomo);
+  if (vista === 'juegos') { p.replaceChildren(maquina()); ctx.pedirCuadro(); return; }
   if (vista === 'recordatorios') { p.replaceChildren(recordatorios()); ctx.pedirCuadro(); return; }
   if (vista === 'diario') { p.replaceChildren(diario()); ctx.pedirCuadro(); return; }
   if (vista === 'album') { p.replaceChildren(album()); ctx.pedirCuadro(); return; }
@@ -208,4 +210,12 @@ function recordatorios() {
     el('button', { className: 'pant-mas', textContent: '📅 Mi calendario de Google está en la lista clásica', onclick: () => { cerrar(); ctx.app.accion('panel', 'recordatorios'); } }),
   ].filter(Boolean);
   return el('div', { className: 'pant-monitor corcho', role: 'dialog', ariaLabel: 'Recordatorios' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, el('div', { className: 'notas' }, ...cuerpo))));
+}
+
+// ---------- Juegos: la maquinita arcade, un botón luminoso por juego ----------
+function maquina() {
+  const barra = el('div', { className: 'pant-barra' }, el('b', { textContent: '🕹️ Maquinita de juegos' }), el('button', { className: 'pant-x', textContent: '✕', title: 'Apagar la máquina', onclick: cerrar }));
+  const juegos = juegosL.map((j) => el('button', { className: 'ficha-juego', onclick: () => { cerrar(); ctx.app.accion(j.id); if (j.id === 'galleta') ctx.avisar('🍪 ¡Galleta para todos!'); } },
+    el('span', { className: 'e', textContent: j.emoji }), el('b', { textContent: j.nombre }), el('small', { textContent: j.texto }), el('i', { textContent: j.boton || 'Jugar' })));
+  return el('div', { className: 'pant-monitor arcade', role: 'dialog', ariaLabel: 'Juegos' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, el('div', { className: 'fichas' }, ...juegos))), el('div', { className: 'pant-pie' }));
 }

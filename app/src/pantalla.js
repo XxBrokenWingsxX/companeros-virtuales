@@ -4,6 +4,7 @@ const PANT = require('../pantalla.json'), MUNDO = require('../ajustes-mundo.json
 
 const ACCIONES = { abrir: 'abrir', ajustes: 'ajustes', poner: 'poner', limpiar: 'limpiar', guion: 'guion' };
 const ZONA = 'pantalla';
+const JUEGOS = PANT.juegos.map((j) => j.id);   // únicos juegos que se pueden arrancar desde la máquina
 const LIMPIEZAS = PANT.iconos.filter((i) => i.limpia).map((i) => i.limpia);   // únicas cosas que se pueden pedir
 
 const leer = (obj, ruta) => ruta.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
@@ -81,4 +82,4 @@ function cumple(d) {
   return diaMesOk(dia, mes) ? { ok: true, cumple: { dia, mes, nombre } } : { error: 'Ese día no existe 🙂' };
 }
 
-module.exports = { cita, fechaEspecial, cumple, diaMesOk, guion, PANT, ACCIONES, ZONA, LIMPIEZAS, ajustes, validar, frase, resumen, controles, buscar };
+module.exports = { JUEGOS, cita, fechaEspecial, cumple, diaMesOk, guion, PANT, ACCIONES, ZONA, LIMPIEZAS, ajustes, validar, frase, resumen, controles, buscar };

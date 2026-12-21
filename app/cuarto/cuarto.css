@@ -151,3 +151,9 @@ button:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
 .notas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .nota { padding: 10px 12px; border-radius: 3px; box-shadow: 0 3px 6px rgba(50, 30, 10, .35); transform: rotate(-.6deg); } .nota:nth-child(even) { transform: rotate(.7deg); } .nota.ancha { grid-column: 1 / -1; }
 .nota h3 { margin: 0 0 4px; } .nota.amarilla { background: #FFF3A8; } .nota.rosa { background: #FFD3E0; } .nota.verde { background: #D3F2C6; } .nota.azul { background: #CFE6FF; }
 .nota .pant-lista li { background: #fffb; } .nota input[type=text], .nota input[type=date], .nota input[type=time], .nota select { font: inherit; border: 1px solid #0003; border-radius: 8px; padding: 3px 6px; background: #fffc; user-select: text; }
+/* juegos: maquinita arcade */
+.arcade .pant-pantalla { background: linear-gradient(160deg, #2F2A5C, #5B3C88); border-color: #FF6B8B; color: #fff; } .arcade .pant-barra { background: #1d1a3e; color: #fff; } .arcade .pant-pie { background: #FF6B8B; }
+.fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.ficha-juego { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 10px 8px; background: #ffffff1c; color: #fff; border: 2px solid #ffffff33; border-radius: 14px; }
+.ficha-juego:hover { background: #ffffff33; box-shadow: 0 0 14px #FF6B8B; } .ficha-juego .e { font-size: 34px; } .ficha-juego small { color: #e5dcff; font-weight: 400; } .ficha-juego i { font-style: normal; margin-top: 4px; background: var(--rosa); padding: 2px 14px; border-radius: 10px; }
+#menu-puerta .fila input[type=range] { width: 100%; accent-color: var(--rosa); }

@@ -48,6 +48,18 @@ module.exports = async (ctx) => {
   t.ok('una cita se guarda', rr.recordatorios?.citas?.some((c) => c.texto === 'Cita de prueba'));
   t.ok('una fecha imposible se rechaza', (await C(`app.zona('recordatorios', 'agregarFecha', { dia: 31, mes: 2, texto: 'x' })`)).error);
   await C(`app.zona('recordatorios', 'quitarCita', ${JSON.stringify(rr.recordatorios.citas.find((c) => c.texto === 'Cita de prueba').id)})`);
+  // juegos: la maquinita lista los juegos y no abre la ventana vieja
+  await C(`__cuarto.abrirVista('zona-juegos'); 0`);
+  t.ok('el arcade abre SOLO los juegos (8 fichas)', await t.hasta(() => C(`document.querySelectorAll('#pantalla .ficha-juego').length === 8`), 8000));
+  // compañeros: el pizarrón lista a todos, "cómo es" cambia tamaño y despedirse pide confirmación
+  const lc = await C(`app.zona('compas', 'lista')`);
+  t.ok('la lista de compas trae a todos con su tamaño y personalidad', lc.compas?.length >= 1 && lc.compas.every((c) => c.tam && c.personalidad && c.zona));
+  const id0 = lc.compas[0].id;
+  await C(`app.cuarto.compa(${JSON.stringify(id0)}, { tam: 'grande', personalidad: 'dormilon' })`);
+  const lc2 = await C(`app.zona('compas', 'lista')`);
+  t.ok('cambiar tamaño y personalidad desde la casita se guarda', lc2.compas[0].tam === 'grande' && lc2.compas[0].personalidad === 'dormilon');
+  await C(`__cuarto.abrirVista('zona-pizarron'); 0`);
+  t.ok('el pizarrón abre SOLO la lista de compas, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#menu-puerta [data-compa]').length >= 1`), 8000));
   await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);
   await C(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`); await espera(300);
   t.ok('Escape apaga la pantalla', await C(`document.querySelector('#pantalla').classList.contains('oculto')`));

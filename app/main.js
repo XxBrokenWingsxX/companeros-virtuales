@@ -1127,6 +1127,7 @@ function registrarIPC() {
   ipcMain.handle('ajustes:poner', (_e, ruta, valor) => ponerAjuste(ruta, valor));
   // 4.29 pantalla de la compu dentro de la casita (src/pantalla.js): solo ajustes de la lista, y limpiezas de la lista
   ACCIONES_ZONA[pantallaCompu.ZONA] = {
+    juegos: () => ({ juegos: pantallaCompu.PANT.juegos }),
     async [pantallaCompu.ACCIONES.abrir]() { return { resumen: pantallaCompu.resumen(await salud.estado(true)), ajustes: pantallaCompu.ajustes(A()), iconos: pantallaCompu.PANT.iconos, titulo: pantallaCompu.PANT.titulo, frases: pantallaCompu.PANT.frases }; },
     [pantallaCompu.ACCIONES.ajustes]() { return { ajustes: pantallaCompu.ajustes(A()) }; },
     [pantallaCompu.ACCIONES.poner](ruta, valor) { const v = pantallaCompu.validar(ruta, valor); if (!v.ok) return { error: v.error }; ponerAjuste(String(ruta), v.valor); return { ok: true, valor: v.valor }; },
@@ -1137,6 +1138,12 @@ function registrarIPC() {
   ACCIONES_ZONA.buzon = {
     lista: () => ({ cartas: buzon.lista().slice(0, 80) }),
     leer(ids) { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return { cartas: buzon.lista().slice(0, 80) }; },
+  };
+  // 4.29 compañeros dentro de la casita (pizarrón de la sala y menú de cada compa): lista completa y despedirse
+  const listaCompas = () => ({ compas: A().mascotas.map((m) => ({ id: m.id, kind: m.kind, nombre: m.nombre, activo: !!m.activo, enCasa: m.enCasa ?? m.activo, tam: m.tam, personalidad: m.personalidad || 'normal', zona: m.zona || 'todo', volumen: m.volumen ?? 70, accesorio: m.accesorio, cuerpo: m.cuerpo, pies: m.pies, premio: m.premio, xp: vida.datos.pets?.[m.id]?.xp || 0 })) });
+  ACCIONES_ZONA.compas = {
+    lista: listaCompas,
+    despedir(id) { ponerAjuste('mascotas', A().mascotas.filter((m) => m.id !== String(id))); avisarCuarto(); return listaCompas(); },
   };
   // 4.29 recordatorios dentro de la casita (pizarrón del reloj): agua, estirarse, pomodoro, citas y fechas
   const datosRecordatorios = () => ({ recordatorios: A().recordatorios, pomodoro: A().pomodoro, pomodoroAhora: pomodoro && { fase: pomodoro.fase, fin: pomodoro.fin }, fechas: A().fechas, catalogo: require('./ajustes-mundo.json').recordatorios });
