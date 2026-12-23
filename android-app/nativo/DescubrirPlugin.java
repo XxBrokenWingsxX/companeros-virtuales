@@ -13,6 +13,13 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.Socket;
+import java.util.Collections;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,17 +33,18 @@ public class DescubrirPlugin extends Plugin {
     private final List<JSObject> hallados = new ArrayList<>();
     private final Queue<NsdServiceInfo> porResolver = new ArrayDeque<>();
     private boolean resolviendo = false;
+    private volatile String errorNsd = null;
 
     @PluginMethod public void buscar(final PluginCall c) {
         final Context ctx = getContext();
         nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
-        hallados.clear(); porResolver.clear(); resolviendo = false;
+        hallados.clear(); porResolver.clear(); resolviendo = false; errorNsd = null;
         escucha = new NsdManager.DiscoveryListener() {
             @Override public void onDiscoveryStarted(String t) { }
             @Override public void onServiceFound(NsdServiceInfo s) { synchronized (porResolver) { porResolver.add(s); } siguiente(); }
             @Override public void onServiceLost(NsdServiceInfo s) { }
             @Override public void onDiscoveryStopped(String t) { }
-            @Override public void onStartDiscoveryFailed(String t, int e) { }
+            @Override public void onStartDiscoveryFailed(String t, int e) { errorNsd = "NSD error " + e; }
             @Override public void onStopDiscoveryFailed(String t, int e) { }
         };
         try { nsd.discoverServices("_companeros._tcp", NsdManager.PROTOCOL_DNS_SD, escucha); }
@@ -46,7 +54,7 @@ public class DescubrirPlugin extends Plugin {
             try { nsd.stopServiceDiscovery(escucha); } catch (Exception ignorar) { }
             JSArray arr = new JSArray();
             synchronized (hallados) { for (JSObject o : hallados) arr.put(o); }
-            JSObject r = new JSObject(); r.put("equipos", arr); c.resolve(r);
+            JSObject r = new JSObject(); r.put("equipos", arr); if (errorNsd != null) r.put("error", errorNsd); c.resolve(r);
         }, 4000);
     }
 
@@ -67,5 +75,32 @@ public class DescubrirPlugin extends Plugin {
                 }
             });
         } catch (Exception e) { synchronized (porResolver) { resolviendo = false; } }
+    }
+
+    /** Plan B cuando mDNS no funciona (algunos Huawei/routers): prueba el puerto de la app en toda la red local (/24). */
+    @PluginMethod public void escanear(final PluginCall c) {
+        final int puerto = c.getInt("puerto", 47821);
+        new Thread(() -> {
+            JSArray arr = new JSArray(); String base = null;
+            try {
+                for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                    if (!ni.isUp() || ni.isLoopback()) continue;
+                    for (java.net.InterfaceAddress ia : ni.getInterfaceAddresses()) {
+                        java.net.InetAddress a = ia.getAddress();
+                        if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) { String ip = a.getHostAddress(); base = ip.substring(0, ip.lastIndexOf('.') + 1); }
+                    }
+                }
+                if (base == null) { JSObject r = new JSObject(); r.put("equipos", arr); r.put("error", "sin Wi-Fi"); c.resolve(r); return; }
+                ExecutorService ex = Executors.newFixedThreadPool(64);
+                final java.util.List<String> abiertos = Collections.synchronizedList(new ArrayList<String>());
+                for (int i = 1; i < 255; i++) {
+                    final String ip = base + i;
+                    ex.execute(() -> { try (Socket s = new Socket()) { s.connect(new InetSocketAddress(ip, puerto), 500); abiertos.add(ip); } catch (Exception ignorar) { } });
+                }
+                ex.shutdown(); ex.awaitTermination(15, TimeUnit.SECONDS);
+                for (String ip : abiertos) { JSObject o = new JSObject(); o.put("nombre", "PC"); o.put("host", ip); o.put("puerto", puerto); arr.put(o); }
+                JSObject r = new JSObject(); r.put("equipos", arr); r.put("red", base + "x"); c.resolve(r);
+            } catch (Exception e) { c.reject("No pude escanear: " + e.getMessage()); }
+        }).start();
     }
 }
