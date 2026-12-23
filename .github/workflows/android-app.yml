@@ -3,8 +3,8 @@ name: android-app
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/project-thread-l65u6m']
-    paths: ['android-app/**', 'app/cuarto/**', 'app/src/casa.js', 'app/src/visitas.js', 'app/src/cartitas.js', 'app/src/ajustes.js', 'app/src/novedades.js', 'app/novedades.json', 'app/renderer/**', 'app/panel/miniaturas.js', 'app/assets/**', '.github/workflows/android-app.yml']
+    branches: ['claude/project-thread-l65u6m', 'claude/project-thread-lfqim1']
+    paths: ['android-app/**', 'app/cuarto/**', 'app/src/casa.js', 'app/src/visitas.js', 'app/src/cartitas.js', 'app/src/ajustes.js', 'app/src/novedades.js', 'app/src/*.mjs', 'app/src/zonas.js', 'app/zonas.json', 'app/tema-adorno.css', 'app/adornos-dibujo.js', 'app/novedades.json', 'app/renderer/**', 'app/panel/miniaturas.js', 'app/assets/**', '.github/workflows/android-app.yml']
 permissions:
   contents: write
 jobs:
@@ -21,11 +21,22 @@ jobs:
       - run: node preparar.js
       - run: npx cap add android
       - run: node parchear.js
+      # versionCode sube con cada corrida (y versionName = versión de la PC): así Android lo acepta como actualización encima del anterior
+      - run: |
+          V=$(node -p "require('../app/package.json').version")
+          sed -i "s/versionCode 1/versionCode $((1000 + GITHUB_RUN_NUMBER))/; s/versionName \"1.0\"/versionName \"$V\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
       - run: npx cap sync android
       # misma llave de prueba siempre: así cada APK se instala encima del anterior sin desinstalar
       - run: mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: android-app/android
+      - name: Revisar que el APK quedó firmado con la llave fija (si no, no se instalaría encima)
+        run: |
+          ESPERADA=$(keytool -list -v -keystore debug.keystore -storepass android | grep 'SHA256:' | head -1)
+          REAL=$(keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep 'SHA256:' | head -1)
+          echo "esperada: $ESPERADA"; echo "real:     $REAL"
+          [ "$ESPERADA" = "$REAL" ] || { echo "::error::APK con llave distinta"; exit 1; }
       - name: Dejar el APK en una rama para bajarlo directo desde el cel
         run: |
           mkdir /tmp/apk && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/apk/cv-casita-debug.apk
