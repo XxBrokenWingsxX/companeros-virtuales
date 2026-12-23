@@ -115,8 +115,8 @@ module.exports = async (o) => {
           const barra = (css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;background:#000;z-index:99999;pointer-events:none;' + css; document.body.append(d); };
           if (safe.t) barra(`left:0;right:0;top:0;height:${safe.t}px`); if (safe.b) barra(`left:0;right:0;bottom:0;height:${safe.b}px`); if (safe.r) barra(`top:0;bottom:0;right:0;width:${safe.r}px`); if (safe.l) barra(`top:0;bottom:0;left:0;width:${safe.l}px`); });
       }, { safe: T.safe, tema });
-      const pausa = (ms) => p.waitForTimeout(ms), nueva = async () => { await p.goto(url); await pausa(4500); };
-      const irATienda = async () => { await p.evaluate(async () => { await window.app.cuarto.comprar('cojin', 'baul').catch(() => {}); }); await p.evaluate(() => [...document.querySelectorAll('#cuartos button')].find((b) => /Tienda/.test(b.textContent)).click()); await pausa(2500); };
+      const pausa = (ms) => p.waitForTimeout(ms), nueva = async (galletas = 60) => { await p.goto(url); await p.waitForURL(/cuarto\.html/); await p.evaluate((g) => localStorage.setItem('cv.vida', JSON.stringify({ galletas: g, pets: {}, amistad: {}, juegos: {} })), galletas); await p.reload(); await pausa(4500); };
+      const irATienda = async (compra = true) => { if (compra) await p.evaluate(async () => { await window.app.cuarto.comprar('cojin', 'baul').catch(() => {}); }); await p.evaluate(() => [...document.querySelectorAll('#cuartos button')].find((b) => /Tienda/.test(b.textContent)).click()); await pausa(2500); };
       const PANTALLAS = {
         mundo: async () => {},
         baul: async () => { await p.locator('#pestanas button[data-p="baul"]').click({ force: true }); },
@@ -126,14 +126,14 @@ module.exports = async (o) => {
         ajustes2: async () => { await p.evaluate(() => { window.cvAbrirAjustes(); const h = document.querySelector('#aj .aj-hoja'); h.scrollTop = h.scrollHeight * 0.45; }); },
         companeros: async () => { await p.evaluate(() => document.querySelector('#atajos button[data-vista="mascotas"]').click()); },
         tienda: async () => { await irATienda(); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); },
-        'tienda-faltan': async () => { await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('cv.vida') || '{}'); v.galletas = 12; localStorage.setItem('cv.vida', JSON.stringify(v)); }); await p.reload(); await pausa(4500); await p.evaluate(() => [...document.querySelectorAll('#cuartos button')].find((b) => /Tienda/.test(b.textContent)).click()); await pausa(2500); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); },
+        'tienda-faltan': async () => { await irATienda(false); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); },
         'tienda-sala': async () => { await irATienda(); },
         'tienda-destino': async () => { await irATienda(); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); await pausa(600); await p.locator('#charla .articulo:not(.no)').first().click(); },
         'tienda-confirmar': async () => { await irATienda(); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); await pausa(600); await p.locator('#charla .articulo:not(.no)').first().click(); await pausa(500); await p.locator('#charla .opciones button').first().click(); },
       };
       for (const [nombre, abrir] of Object.entries(PANTALLAS)) {
         if (quePantallas && !quePantallas.includes(nombre)) continue;
-        await nueva();
+        await nueva(nombre === 'tienda-faltan' ? 12 : 60);
         try { await abrir(); } catch (e) { console.log(`  ✘ ${orient}/${tema}/${nombre}: no se pudo abrir (${e.message.split('\n')[0]})`); fallas++; continue; }
         await pausa(1500);
         const f = path.join(salida, `${orient}-${tema}-${nombre}.png`); await p.screenshot({ path: f }); (hojas[`${orient}-${tema}`] ||= []).push(f);
