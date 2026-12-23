@@ -110,12 +110,12 @@ module.exports = async (o) => {
       const T = TAMANOS[orient], ctx = await b.newContext({ viewport: { width: T.w, height: T.h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
       const p = await ctx.newPage(), errores = []; p.on('pageerror', (e) => errores.push(e.message));
       await p.addInitScript(({ safe, tema }) => {
-        localStorage.setItem('cv.movil', JSON.stringify({ tema, novedades: false })); if (!localStorage.getItem('cv.vida')) localStorage.setItem('cv.vida', JSON.stringify({ galletas: 30, pets: {}, amistad: {}, juegos: {} }));
+        localStorage.setItem('cv.movil', JSON.stringify({ tema, novedades: false })); const sem = sessionStorage.getItem('cvSemilla'), v = localStorage.getItem('cv.vida'); if (sem && v) { const o = JSON.parse(v); o.galletas = Number(sem); localStorage.setItem('cv.vida', JSON.stringify(o)); }   // galletas de cada pantalla (la app guarda su vida en memoria y pisaría un cambio hecho después de cargar)
         document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.id = 'sim-barras'; s.textContent = `:root{--safe-area-inset-top:${safe.t}px;--safe-area-inset-bottom:${safe.b}px;--safe-area-inset-left:${safe.l}px;--safe-area-inset-right:${safe.r}px}`; document.head.append(s);
           const barra = (css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;background:#000;z-index:99999;pointer-events:none;' + css; document.body.append(d); };
           if (safe.t) barra(`left:0;right:0;top:0;height:${safe.t}px`); if (safe.b) barra(`left:0;right:0;bottom:0;height:${safe.b}px`); if (safe.r) barra(`top:0;bottom:0;right:0;width:${safe.r}px`); if (safe.l) barra(`top:0;bottom:0;left:0;width:${safe.l}px`); });
       }, { safe: T.safe, tema });
-      const pausa = (ms) => p.waitForTimeout(ms), nueva = async (galletas = 60) => { await p.goto(url); await p.waitForURL(/cuarto\.html/); await p.evaluate((g) => localStorage.setItem('cv.vida', JSON.stringify({ galletas: g, pets: {}, amistad: {}, juegos: {} })), galletas); await p.reload(); await pausa(4500); };
+      const pausa = (ms) => p.waitForTimeout(ms), nueva = async (galletas = 60) => { await p.goto(url); await p.waitForURL(/cuarto\.html/); await p.evaluate((g) => sessionStorage.setItem('cvSemilla', String(g)), galletas); await p.reload(); await pausa(4500); };
       const irATienda = async (compra = true) => { if (compra) await p.evaluate(async () => { await window.app.cuarto.comprar('cojin', 'baul').catch(() => {}); }); await p.evaluate(() => [...document.querySelectorAll('#cuartos button')].find((b) => /Tienda/.test(b.textContent)).click()); await pausa(2500); };
       const PANTALLAS = {
         mundo: async () => {},
