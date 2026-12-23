@@ -149,9 +149,9 @@ const OPCIONES = [
 ];
 function menuAjustes() {
   const css = document.createElement('style');
-  css.textContent = `#aj-btn{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)}
+  css.textContent = `#aj-btn{position:fixed;right:10px;top:calc(var(--sa-t,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)}
 #aj{position:fixed;inset:0;z-index:30;display:none;background:rgba(58,46,57,.45);align-items:flex-end;justify-content:center}#aj.abierto{display:flex}
-#aj .hoja{background:var(--panel,#FFFDFB);color:var(--tinta,#3A2E39);width:min(520px,100%);max-height:88%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#aj-x{position:sticky;top:0;float:right;z-index:2;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;background:var(--panel,#fff);box-shadow:0 2px 10px rgba(90,50,60,.25);margin:-6px -6px 0 0}#aj .hoja{background:var(--panel,#FFFDFB);color:var(--tinta,#3A2E39);width:min(520px,100%);max-height:calc(100dvh - var(--sa-t,0px) - 12px);overflow-y:auto;border-radius:20px 20px 0 0;position:relative;padding:16px 16px calc(var(--sa-b,0px) + 18px)}
 #aj h2{margin:0 0 4px;font-size:20px;text-transform:none;letter-spacing:0}#aj label{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0E2D6}
 #aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
   document.head.append(css);
@@ -225,6 +225,7 @@ function menuAjustes() {
   const cierraAj = () => hoja.classList.remove('abierto');
   const cerrarAj = () => { cierraAj(); capaCerrada(cierraAj); };
   btn.onclick = () => { hoja.classList.add('abierto'); abrirCapa(cierraAj); };
+  { const x = Object.assign(document.createElement('button'), { id: 'aj-x', textContent: '✕', title: 'Cerrar', ariaLabel: 'Cerrar ajustes' }); x.onclick = () => cerrarAj(); hoja.querySelector('.hoja').prepend(x); }   // ✕ siempre a la vista (la hoja es larga)
   window.cvAbrirAjustes = () => btn.onclick();   // los objetos de ajustes de la casita abren esta hoja (ver abrirPant en cuarto.js)
   hoja.querySelector('#aj-cerrar').onclick = cerrarAj;
   hoja.onclick = (e) => { if (e.target === hoja) cerrarAj(); };
@@ -352,7 +353,7 @@ async function buscarActualizacion(manual) {
 function avisoActualizacion() {
   if (document.getElementById('upd')) return;
   const d = document.createElement('div'); d.id = 'upd';
-  d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 100px);z-index:25;background:var(--panel,#fff);color:var(--tinta,#333);border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center';
+  d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(var(--sa-t,0px) + 100px);z-index:25;background:var(--panel,#fff);color:var(--tinta,#333);border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center';
   d.innerHTML = '<span style="flex:1">✨ Hay una versión nueva</span><button class="primario" id="upd-ir">Bajar</button><button id="upd-no">Luego</button>';
   document.body.append(d);
   d.querySelector('#upd-ir').onclick = () => { location.href = APK; };
@@ -496,8 +497,8 @@ async function visitarPC(id) {
 
 // ---------- botones para girar la vista, ajustes extra y cartitas ----------
 function botonesGiro() {
-  const caja = document.createElement('div');
-  caja.style.cssText = 'position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:20;display:flex;gap:6px';
+  const caja = document.createElement('div'); caja.className = 'giro-botones';
+  caja.style.cssText = 'position:fixed;left:10px;bottom:calc(var(--sa-b,0px) + var(--barra,58px) + 70px);z-index:20;display:flex;flex-direction:column;gap:8px';
   for (const [txt, d, tt] of [['⟲', -0.2, 'Girar a la izquierda'], ['⟳', 0.2, 'Girar a la derecha']]) {
     const b = Object.assign(document.createElement('button'), { textContent: txt, title: tt }); b.style.cssText = 'width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)';
     b.onclick = () => window.cvGiro?.(d); caja.append(b);
