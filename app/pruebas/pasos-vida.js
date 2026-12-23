@@ -2,28 +2,30 @@
 module.exports = async ({ ventanas, foto, js, espera }) => {
   await espera(1500);
   const { overlay, panel } = ventanas(); const P = (c) => js(panel, c), O = (c) => js(overlay, c);
+  // espera a que la ventana de los compas termine de rehacerlos (con la máquina cargada tardaba más de los 4 s fijos y la prueba seguía con la lista vieja)
+  const esperaCompas = async (n) => { const t = Date.now(); while (Date.now() - t < 40000 && (await js(overlay, '__mascotas.pets.length')) !== n) await espera(300); await espera(1500); };
   const res = []; const ok = (n, c, x = '') => { res.push(!!c); console.log(c ? 'OK   ' : 'FALLA', n, x); };
   for (let i = 0; i < 4; i++) { await P(`document.querySelector('.bienvenida .primario')?.click()`); await espera(150); }
   await P(`app.poner('fechas.disfraces', false).then(() => 0)`); await O(`(__mascotas.disfraz = null, 0)`);  // sin disfraz de temporada (en diciembre tapa premios/ropa)
   // 5 mascotas, sin juguetes que estorben
   await P(`(async () => { const d = await app.inicio(); await app.poner('mascotas', d.ajustes.mascotas.map((m, i) => ({ ...m, activo: i < 5 }))); await app.poner('juguetes', { pelota: false, camita: false, comedero: false, pos: {} }); })(); 0`);
-  await espera(4000);
+  await esperaCompas(5);
   const reloj = (hhmm) => O(`(() => { const [h, m] = '${hhmm}'.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); __mascotas.relojExtra = d - Date.now(); return 0; })()`);
-  const esperarQue = async (cond, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await O(cond)) return true; await espera(400); } return false; };
+  const esperarQue = async (cond, ms = 45000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await O(cond)) return true; await espera(400); } return false; };
   const libres = `__mascotas.pets.forEach(p => { p.ocupada = false; if (p.state === 'sleep') p.wake(); p.setState('idle', 1); p.cooldown = 999; })`;
 
   // ---------- rutinas en un día simulado ----------
   await reloj('08:05'); await O(libres + '; 0');
-  ok('desayuno: alguna desayuna con tacita', await esperarQue(`__mascotas.pets.some(p => p.carga === '☕' && p.state === 'comer')`));
+  ok('desayuno: alguna desayuna con tacita', await esperarQue(`__mascotas.pets.some(p => p.carga === '☕' && p.state === 'comer')`, 45000));
   ok('el desayuno se anota (una vez al día)', await O(`Object.values(__mascotas.vida.pets).some(v => v.rutinas?.desayuno === __mascotas.ahora().toDateString())`));
   await reloj('15:10'); await O(libres + '; 0');
   ok('siesta: alguna se duerme a su hora', await esperarQue(`__mascotas.pets.some(p => p.state === 'sleep' && p.siestaHasta > Date.now())`));
   await reloj('22:10'); await espera(1500);
-  ok('piyama: de noche todas traen gorro de dormir', await O(`__mascotas.piyama && __mascotas.pets.every(p => p.ropa().includes('gorroDormir'))`));
+  ok('piyama: de noche todas traen gorro de dormir', await esperarQue(`__mascotas.piyama && __mascotas.pets.every(p => p.ropa().includes('gorroDormir'))`));
   await O(libres + '; 0');
   ok('piyama: alguna avisa que ya se la puso', await esperarQue(`Object.values(__mascotas.vida.pets).some(v => v.rutinas?.piyama === __mascotas.ahora().toDateString())`));
   await reloj('11:00'); await espera(1500);
-  ok('de día ya no hay piyama', await O(`!__mascotas.piyama && __mascotas.pets.filter(p => p.state !== 'sleep').every(p => !p.ropa().includes('gorroDormir'))`));
+  ok('de día ya no hay piyama', await esperarQue(`!__mascotas.piyama && __mascotas.pets.filter(p => p.state !== 'sleep').every(p => !p.ropa().includes('gorroDormir'))`));
   await O(libres + '; 0');
 
   // ---------- niveles ----------
@@ -43,7 +45,7 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   // ---------- premios en todas las especies ----------
   const todas = await P(`app.inicio().then(d => d.ajustes.mascotas.map(m => m.id))`);
   await P(`(async () => { const d = await app.inicio(); await app.poner('mascotas', d.ajustes.mascotas.map(m => ({ ...m, activo: true }))); })(); 0`);
-  await espera(4000);
+  await esperaCompas(todas.length);
   await reloj('12:00');
   const fila = `(() => { const w = __mascotas; w.pets.forEach((p, i) => { p.x = 110 + i * 190; p.y = w.ground; p.air = false; p.vx = 0; p.setState('espera', 999); p.ocupada = true; p.dir = 1; p.bubble = null; }); return 0; })()`;
   for (const premio of ['corona', 'capita', 'alitas', 'aureola']) {
