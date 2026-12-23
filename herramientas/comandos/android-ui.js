@@ -92,6 +92,13 @@ const REVISAR = () => {
   }
   // 5. la fila de cuartos se desliza: tiene que haber indicador
   if (vis(cuartos) && cuartos.scrollWidth - cuartos.clientWidth - cuartos.scrollLeft > 6 && !vis(document.querySelector('#cuartos-sig'))) mal.push('la fila de cuartos se corta y no hay indicador de que se desliza');
+  // 6. letreros de las zonas (tienda sin panel abierto): legibles, dentro de la pantalla y sin encimarse
+  const ls = !panelAbierto && !modal && window.__cuarto?.letreros ? window.__cuarto.letreros() : [];
+  for (const l of ls) {
+    if (l.h < 28 || l.w < 120) mal.push(`letrero «${l.texto}» muy chico (${Math.round(l.w)}×${Math.round(l.h)} px)`);
+    if (l.x - l.w / 2 < -1 || l.x + l.w / 2 > innerWidth + 1 || l.y - l.h / 2 < -1 || l.y + l.h / 2 > innerHeight + 1) mal.push(`letrero «${l.texto}» cortado por el borde`);
+  }
+  for (const [i, j] of window.__cuarto?.rotulosEncimados?.(ls) || []) mal.push(`letreros «${ls[i].texto}» y «${ls[j].texto}» encimados`);
   return mal;
 };
 

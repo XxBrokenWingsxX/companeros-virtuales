@@ -12,6 +12,7 @@ import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 import { direccion } from '../src/plano.mjs';
+import { acomodar as acomodarRotulos, encimados as rotulosEncimados } from '../src/rotulos.mjs';
 import { pintarAdornos } from '../adornos-dibujo.js';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
@@ -97,6 +98,7 @@ function cuadro(t) {
   marchar();
   for (const g of muebles.values()) if (g.userData.animar) { g.userData.animar(t, { ranaViva: ((propio || estado)?.ajustesCasa || {}).ranaViva !== false }); if (g.userData.enMarcha !== false && !g.userData.quieto) animados = true; }
   for (const [id, g] of muebles) if (g.userData.abrir) { g.userData.abrir(id === closetAbierto && !$('#menu-puerta').classList.contains('oculto')); if (g.userData.paso(dt)) animados = true; }
+  letrerosChicos();
   renderer.render(scene, camara);
   if ((visibles().length || animados) && !document.hidden) setTimeout(pedirCuadro, 66);
 }
@@ -130,7 +132,7 @@ function zumbar() {
 setInterval(zumbar, 500);
 document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
-  pedirCuadro: () => pedirCuadro(),
+  pedirCuadro: () => pedirCuadro(), letreros: () => { letrerosChicos(); return (zonaG?.children || []).filter((c) => c.userData.chico?.px).map((c) => ({ texto: c.userData.zona?.rotulo, ...c.userData.chico.px })); }, rotulosEncimados,
   get tienda() { return tienda; },
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
@@ -1438,14 +1440,29 @@ function rotulo(o, g, k = 0) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;
   const css = getComputedStyle(document.documentElement), v = (k, otro) => css.getPropertyValue(k).trim() || otro;   // 4.34: los rótulos usan los colores del tema
   const x = c.getContext('2d'); x.fillStyle = v('--panel', '#fffaf3'); x.strokeStyle = v('--rosa', '#c98aa0'); x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
-  x.fillStyle = v('--tinta', '#4a2c3a'); x.font = 'bold 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
+  x.fillStyle = v('--tinta', '#4a2c3a'); let ft = 38; x.font = `bold ${ft}px sans-serif`; while (x.measureText(o.rotulo).width > 286 && ft > 20) x.font = `bold ${--ft}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
   const alto = new THREE.Box3().setFromObject(g).max.y;
-  const chico = matchMedia('(max-width: 800px), (max-height: 520px)').matches;   // pantalla de teléfono: letreros más chicos y escalonados para que no se encimen
-  s.scale.set(chico ? 1.55 : 2.3, chico ? .35 : .52, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35) + (chico ? (k % 3) * .38 : 0), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  const chico = matchMedia('(max-width: 800px), (max-height: 520px)').matches;   // pantalla de teléfono: letreros de tamaño fijo en pantalla y separados (letrerosChicos)
+  s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  if (chico) { s.material.sizeAttenuation = false; s.userData.chico = { y0: s.position.y, x0: s.position.x, w: 138, h: 31 }; } else s.scale.set(2.3, .52, 1);
   return s;
 }
+// letreros de teléfono: mismo tamaño en pantalla (se leen) y subidos lo justo para no encimarse; también lo usa cv android-ui
+const pxLetreros = () => { const A = lienzo.clientHeight || innerHeight; return { A, k: 2 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) / A }; };
+function letrerosChicos() {
+  if (!zonaG?.visible) return;
+  const ls = zonaG.children.filter((c) => c.userData.chico); if (!ls.length) return;
+  const { A, k } = pxLetreros(), W = lienzo.clientWidth || innerWidth, v = new THREE.Vector3();
+  camara.updateMatrixWorld();
+  for (const l of ls) { const c = l.userData.chico; l.scale.set(c.w * k, c.h * k, 1); l.position.y = c.y0; l.position.x = c.x0; }
+  const pts = ls.map((l) => { v.copy(l.position).project(camara); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * A, w: l.userData.chico.w, h: l.userData.chico.h, z: v.z }; });
+  const dx = pts.map((p) => { const nx = Math.min(Math.max(p.x, p.w / 2 + 3), W - p.w / 2 - 3), d = nx - p.x; p.x = nx; return d; });   // que no se corten por el borde
+  const sube = acomodarRotulos(pts, { alto: A }), der = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0);
+  ls.forEach((l, i) => { l.userData.chico.px = { x: pts[i].x, y: pts[i].y - sube[i], w: pts[i].w, h: pts[i].h }; const m = k * distancia(l); l.position.y = l.userData.chico.y0 + sube[i] * m; l.position.addScaledVector(der, dx[i] * m); });
+}
+const distancia = (l) => camara.position.distanceTo(l.position);
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
 let _sala = null;   // 4.20 Sala de compañeros (cuarto/zona-salaCompas.js)
 const sala = () => (_sala ||= crearSala({ app, mascotas, estado: () => estado, zonaG: () => zonaG, dejar, rutaA, avisar, actualizar, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear }));
