@@ -10,6 +10,7 @@ import { entradas, sinVer } from '../../app/src/novedades.js';
 import NOVEDADES from '../../app/novedades.json';
 import ZONAS from '../../app/src/zonas.js';
 import ZONAS_DATOS from '../../app/zonas.json';
+import TEMAS_JSON from '../temas-movil.json';
 
 // Mundo único en el cel: solo las zonas que funcionan sin la PC (tienda con su mostrador y estantes). Las que dependen de Windows
 // (compu, recuerdos, sala de compañeros) no se dibujan aquí; apagable: MOVIL.mundoUnico
@@ -21,7 +22,7 @@ const SOLO_PC = ['cuartocompu', 'recuerdos'];
 const zonasMovil = () => {
   const D = JSON.parse(ZONAS_DATOS), zonas = {};
   for (const [k, f] of Object.entries(OBJETOS_MOVIL)) zonas[k] = { ...D.zonas[k], objetos: D.zonas[k].objetos.filter((o) => (Array.isArray(f) ? f.includes(o.id) : f?.fuera ? !f.fuera.includes(o.id) : true)) };
-  return { objetos: ZONAS.paraCasita({ ...D, zonas }), atajos: ZONAS.atajos(D).filter((a) => ['mascotas', 'ajustes'].includes(a.id)) };
+  return { objetos: ZONAS.paraCasita({ ...D, zonas }), atajos: ZONAS.atajos(D).filter((a) => a.id === 'mascotas') };
 };
 
 const LLAVE = 'cv.vida';
@@ -34,9 +35,21 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { mundoUnico: true, ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', sonidos: true, tiernos: true, volumen: 60, girar: true, visitas: true, cartitas: true, compas: ['capi', 'tibu', 'zana'] };
+const MOVIL = { tema: 'auto', mundoUnico: true, ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', sonidos: true, tiernos: true, volumen: 60, girar: true, visitas: true, cartitas: true, compas: ['capi', 'tibu', 'zana'] };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
+// ---------- colores: claro / intermedio / oscuro (android-app/temas-movil.json); 'auto' sigue el modo oscuro del teléfono ----------
+const TEMAS = JSON.parse(TEMAS_JSON).temas;
+const temaId = () => (TEMAS[MOVIL.tema] ? MOVIL.tema : matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+const temaVista = () => { const id = temaId(), t = TEMAS[id]; return { id: 'movil-' + id, nombre: t.nombre, cuarto: t.vars, cuartoOscuro: {}, panel: t.vars, panelOscuro: {}, quieto: false, adornos: false, adornosDatos: {} }; };
+function aplicarColores() {
+  const t = TEMAS[temaId()], r = document.documentElement;
+  for (const [k, v] of Object.entries(t.vars)) r.style.setProperty(k, v);
+  r.style.colorScheme = t.oscuro ? 'dark' : 'light'; r.dataset.temaMovil = temaId();
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.vars['--fondo']);
+}
+aplicarColores();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!TEMAS[MOVIL.tema]) { aplicarColores(); setTimeout(() => avisarTodos(), 0); } });
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
 const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, galletasAuto: true, herramientas: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
@@ -55,7 +68,7 @@ function datos(extra = {}) {
   const v = casa.vista();
   const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
   const cuartos = MOVIL.mundoUnico === false ? v.cuartos : Object.fromEntries(Object.entries(v.cuartos).map(([k, c]) => [k, SOLO_PC.includes(k) ? { ...c, abierto: false, oculto: true } : c]));
-  return { ...v, cuartos, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...(MOVIL.mundoUnico === false ? {} : { mundo: 'unico', zonas: { ...zonasMovil(), datos: { salaCompas: { encendida: false, filas: [], cojines: {} } } } }), ...extra };
+  return { ...v, cuartos, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, tema: temaVista(), tiendaClara: true, ...(MOVIL.mundoUnico === false ? {} : { mundo: 'unico', zonas: { ...zonasMovil(), datos: { salaCompas: { encendida: false, filas: [], cojines: {} } } } }), ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
 const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
@@ -98,7 +111,7 @@ window.app = {
   visitas: { lista: async () => (MOVIL.visitas === false ? [] : red.emparejados().map((e) => ({ id: e.id, nombre: e.nombre, conectada: true }))), pedir: (id) => visitarPC(String(id)) },
   loadModel: async (cual) => new Uint8Array(await (await fetch(cual === 'nuevo' ? '../assets/capi-nuevo.glb' : '../assets/capi.glb')).arrayBuffer()),
   accion: () => {},
-  zona: async () => ({ error: 'Eso solo está en la compu' }),
+  zona: async (z, a) => (z === 'compas' && a === 'lista' ? { compas: mascotas().map((m) => ({ id: m.id, kind: m.kind, nombre: m.nombre, accesorio: m.accesorio || 'ninguno', xp: m.xp || 0, activo: false })) } : { error: 'Eso solo está en la compu' }),
   mensajero: { pide: async () => null, entregadas: async () => ({}) },
 };
 // ---------- sonidos tiernos (los mismos soniditos y voces de Windows; WebAudio, sin archivos). Apagable: MOVIL.sonidos ----------
@@ -151,12 +164,13 @@ function menuAjustes() {
   const css = document.createElement('style');
   css.textContent = `#aj-btn{position:fixed;right:10px;top:calc(var(--sa-t,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)}
 #aj{position:fixed;inset:0;z-index:30;display:none;background:rgba(58,46,57,.45);align-items:flex-end;justify-content:center}#aj.abierto{display:flex}
-#aj-x{position:sticky;top:0;float:right;z-index:2;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;background:var(--panel,#fff);box-shadow:0 2px 10px rgba(90,50,60,.25);margin:-6px -6px 0 0}#aj .hoja{background:var(--panel,#FFFDFB);color:var(--tinta,#3A2E39);width:min(520px,100%);max-height:calc(100dvh - var(--sa-t,0px) - 12px);overflow-y:auto;border-radius:20px 20px 0 0;position:relative;padding:16px 16px calc(var(--sa-b,0px) + 18px)}
-#aj h2{margin:0 0 4px;font-size:20px;text-transform:none;letter-spacing:0}#aj label{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0E2D6}
-#aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
+@media (orientation:landscape) and (max-height:520px){#aj{align-items:center;padding:calc(var(--sa-t,0px) + 8px) calc(var(--sa-r,0px) + 8px) calc(var(--sa-b,0px) + 8px) calc(var(--sa-l,0px) + 8px)}#aj .aj-hoja{border-radius:22px;max-height:100%}}
+#aj .aj-cab{position:sticky;top:-16px;z-index:3;display:flex;align-items:center;justify-content:space-between;background:var(--panel,#fff);margin:-16px -16px 6px;padding:12px 12px 8px 16px;border-bottom:1px solid var(--borde)}#aj .aj-cab h2{margin:0}#aj-x{flex:none;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;display:grid;place-items:center;background:var(--boton);color:var(--tinta);border:1px solid var(--borde)}#aj .aj-hoja{background:var(--panel,#FFFDFB);color:var(--tinta,#3A2E39);width:min(520px,100%);max-height:calc(100dvh - var(--sa-t,0px) - 12px);overflow-y:auto;border-radius:20px 20px 0 0;position:relative;padding:16px 16px calc(var(--sa-b,0px) + 18px)}
+#aj h2{margin:0 0 4px;font-size:20px;text-transform:none;letter-spacing:0}#aj label{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--borde,#EBD5C6)}#aj label:last-child{border-bottom:0}#aj h3.aj-sec{margin:6px 0 8px;font-size:15px}.aj-tema{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.aj-tema button{flex:1 1 auto;min-height:44px;border:2px solid var(--borde);border-radius:14px;background:var(--boton);color:var(--tinta);font-size:15px}.aj-tema button.on{border-color:var(--rosa);background:var(--rosa);color:#fff!important;font-weight:700}
+#aj label span{flex:1}#aj small{display:block;color:var(--suave,#6B5A6E)}#aj input[type=checkbox]{accent-color:var(--rosa);border-radius:8px}#aj select,#aj input[type=text]{background:var(--boton);color:var(--tinta);border:2px solid var(--borde);border-radius:12px;padding:6px 10px;min-height:40px}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
   document.head.append(css);
   const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
-  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🏠 Quién vive en la casita</h2><div id="aj-compas"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="aj-hoja"><h2>⚙️ Ajustes</h2><h3 class="aj-sec">🎨 Colores</h3><div id="aj-tema" class="aj-tema" role="radiogroup" aria-label="Colores de la interfaz"></div><div id="aj-lista"></div><h2 style="margin-top:14px">🏠 Quién vive en la casita</h2><div id="aj-compas"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
 <label><span>Mostrar un compa sobre otras apps<small id="aj-b-txt">Se arrastra con el dedo y un toque abre la app. Apagado por omisión.</small></span><input type="checkbox" id="aj-b"></label>
 <label><span>¿Cuál compa?</span><select id="aj-b-kind"></select></label>
 <div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
@@ -225,7 +239,13 @@ function menuAjustes() {
   const cierraAj = () => hoja.classList.remove('abierto');
   const cerrarAj = () => { cierraAj(); capaCerrada(cierraAj); };
   btn.onclick = () => { hoja.classList.add('abierto'); abrirCapa(cierraAj); };
-  { const x = Object.assign(document.createElement('button'), { id: 'aj-x', textContent: '✕', title: 'Cerrar', ariaLabel: 'Cerrar ajustes' }); x.onclick = () => cerrarAj(); hoja.querySelector('.hoja').prepend(x); }   // ✕ siempre a la vista (la hoja es larga)
+  { const x = Object.assign(document.createElement('button'), { id: 'aj-x', textContent: '✕', title: 'Cerrar', ariaLabel: 'Cerrar ajustes' }); x.onclick = () => cerrarAj(); { const h = hoja.querySelector('.aj-hoja'), titulo = h.querySelector('h2'), cab = Object.assign(document.createElement('div'), { className: 'aj-cab' }); cab.append(titulo, x); h.prepend(cab); } }   // ✕ siempre a la vista (la hoja es larga)
+  { // selector de colores: Automático / Claro / Intermedio / Oscuro (se guarda en MOVIL.tema y se aplica a todo al instante)
+    const caja = hoja.querySelector('#aj-tema'), op = [['auto', '📱 Automático'], ...Object.entries(TEMAS).map(([k, t]) => [k, ({ claro: '☀️', medio: '🌤️', oscuro: '🌙' }[k] || '🎨') + ' ' + t.nombre])];
+    const pinta = () => { for (const b of caja.children) { const on = b.dataset.t === (TEMAS[MOVIL.tema] ? MOVIL.tema : 'auto'); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); } };
+    for (const [k, txt] of op) caja.append(Object.assign(document.createElement('button'), { textContent: txt, role: 'radio', onclick: () => { MOVIL.tema = k; guardarMovil(); aplicarColores(); avisarTodos(); pinta(); } })), (caja.lastChild.dataset.t = k);
+    pinta();
+  }
   window.cvAbrirAjustes = () => btn.onclick();   // los objetos de ajustes de la casita abren esta hoja (ver abrirPant en cuarto.js)
   hoja.querySelector('#aj-cerrar').onclick = cerrarAj;
   hoja.onclick = (e) => { if (e.target === hoja) cerrarAj(); };

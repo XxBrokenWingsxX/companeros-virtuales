@@ -1,45 +1,120 @@
-/* Móvil primero: la casita ocupa toda la pantalla; abajo una barra de pestañas; la tienda/baúl/etc. salen como hoja deslizable */
+/* Móvil primero. Verticales: la casita ocupa toda la pantalla, abajo una barra de pestañas y los menús suben como hoja.
+   Horizontales: la casita sigue a pantalla completa y los menús salen como panel a la derecha (el 3D no se aplasta).
+   Colores: todo sale de las variables del tema (android-app/temas-movil.json: claro / intermedio / oscuro). Lo revisa `cv android-ui`. */
+
 /* espacio de las barras de Android: lo da el sistema (env) o, si el WebView no lo pasa, la variable --safe-area-inset-* de Capacitor */
-:root { --sa-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); --sa-b: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); }
+:root {
+  --sa-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sa-b: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --sa-l: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --sa-r: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --radio: 16px; --sombra: 0 6px 20px rgba(40, 20, 50, .22);
+}
+html { background: var(--fondo); }
+/* el tema manda también cuando el teléfono está en modo oscuro (la hoja de la PC pinta la escena oscura por su cuenta) */
+#escena { background: linear-gradient(var(--esc1), var(--esc2)) !important; }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--rosa); }
+button { border-radius: 14px; }
+button:not(.primario):not(.activa):not(.actual) { color: var(--tinta); }
+button.primario, #pestanas button.activa, #chips button.activa, #cuartos button.actual { background: var(--rosa) !important; color: #fff !important; }
+li, .carta, .lugar { border-radius: var(--radio); }
+li { border: 1px solid var(--borde); }
+
 @media (max-width: 800px), (max-height: 520px) {
   :root { --barra: 58px; }
-  body { display: block; font-size: 16px; height: 100dvh; }
-  #escena { position: fixed; inset: 0 0 calc(var(--barra) + var(--sa-b)) 0; overflow: hidden; flex: none; }
+  body { display: block; font-size: 16px; height: 100dvh; background: var(--fondo); }
+  #escena { position: fixed; inset: 0 var(--sa-r) calc(var(--barra) + var(--sa-b)) var(--sa-l); overflow: hidden; flex: none; }
   #lienzo { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #cuartos { position: absolute; left: 8px; right: 62px; top: calc(8px + var(--sa-t)); max-width: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; z-index: 3; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
-  #cuartos button { white-space: nowrap; flex: 0 0 auto; padding: 6px 12px; }
-  #m-galletas { position: absolute; left: 8px; top: calc(54px + var(--sa-t)); z-index: 3; background: var(--panel); color: var(--tinta); border-radius: 14px; padding: 4px 12px; font-weight: 700; box-shadow: 0 4px 14px rgba(90,50,60,.18); }
+  #cuartos { position: absolute; left: 8px; right: 62px; top: calc(8px + var(--sa-t)); max-width: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; z-index: 3; padding-right: 24px; -webkit-mask-image: linear-gradient(to right, #000 90%, transparent); mask-image: linear-gradient(to right, #000 90%, transparent); }
+  #cuartos button { white-space: nowrap; flex: 0 0 auto; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--borde); color: var(--tinta); }
+  #cuartos button.actual { border-color: var(--rosa); }
+  #m-galletas { position: absolute; left: 8px; top: calc(54px + var(--sa-t)); z-index: 3; background: var(--panel); color: var(--tinta); border: 1px solid var(--borde); border-radius: 999px; padding: 4px 12px; font-weight: 700; box-shadow: var(--sombra); }
+  body:has(#barrita:not(.oculto)) #m-galletas { display: none; }   /* las galletas ya salen en la barrita */
   #letrero { top: calc(96px + var(--sa-t)); max-width: 92%; }
   #herramientas { bottom: 10px; max-width: 96%; justify-content: center; }
   #herramientas button { min-height: 44px; min-width: 44px; }
   #ayuda { display: none !important; }
-  /* el panel pasa a ser una hoja que sube desde la barra de pestañas */
-  aside { position: fixed; left: 0; right: 0; bottom: calc(var(--barra) + var(--sa-b)); width: auto; height: 62dvh; z-index: 10; border: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 28px rgba(60,30,40,.25); transform: translateY(calc(100% + var(--barra) + var(--sa-b))); transition: transform .22s ease; padding: 6px 14px 16px; }
+  /* el panel (Baúl, Estilo, Galletas) pasa a ser una hoja que sube desde la barra de pestañas */
+  aside { position: fixed; left: 0; right: 0; bottom: calc(var(--barra) + var(--sa-b)); width: auto; height: 62dvh; z-index: 10; border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 28px rgba(20, 10, 30, .28); transform: translateY(calc(100% + var(--barra) + var(--sa-b))); transition: transform .22s ease; padding: 6px 14px 16px; background: var(--panel); color: var(--tinta); }
   aside.abierta { transform: none; }
   aside h1, aside .galletas, #plano, #visitas { display: none; }
   #asa { display: block; width: 52px; height: 6px; border-radius: 3px; background: var(--borde); margin: 4px auto 10px; }
-  #pestanas { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--barra) + var(--sa-b)); box-sizing: border-box; z-index: 11; display: flex; gap: 4px; margin: 0; padding: 6px 8px calc(6px + var(--sa-b)); background: var(--panel); border-top: 2px solid var(--borde); }
-  #pestanas button { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.1; padding: 4px 2px; border-radius: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pestanas { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--barra) + var(--sa-b)); box-sizing: border-box; z-index: 11; display: flex; gap: 6px; margin: 0; padding: 7px calc(8px + var(--sa-r)) calc(7px + var(--sa-b)) calc(8px + var(--sa-l)); background: var(--panel); border-top: 1px solid var(--borde); }
+  #pestanas button { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.1; padding: 4px 2px; border-radius: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--boton); color: var(--tinta); }
   #chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   #chips button { white-space: nowrap; flex: 0 0 auto; min-height: 36px; }
   li button { min-height: 40px; }
-  #aj-btn { top: calc(8px + var(--sa-t)) !important; right: 8px !important; }
-  /* menús de la casita (tienda, clóset, vestir…): hoja que sube desde abajo, pegada a la barra, con ✕ grande; los botones flotantes se esconden */
-  #menu-puerta, #menu-puerta.lado { align-items: flex-end; justify-content: center; padding: calc(var(--sa-t) + 52px) 0 0; box-sizing: border-box; }
-  #menu-puerta .caja, #menu-puerta.lado .caja { width: 100%; max-height: 100%; box-sizing: border-box; border-radius: 22px 22px 0 0; padding: 14px 14px 18px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-  #menu-puerta .cerrar { position: sticky; top: 0; float: right; z-index: 3; width: 44px; height: 44px; padding: 0; font-size: 20px; border-radius: 50%; margin: -4px -4px 0 8px; box-shadow: 0 2px 10px rgba(90,50,60,.25); }
+  #aj-btn { top: calc(8px + var(--sa-t)) !important; right: calc(8px + var(--sa-r)) !important; background: var(--panel) !important; border: 1px solid var(--borde) !important; box-shadow: var(--sombra) !important; }
+  #atajos { right: 8px; }
+  #atajos button { display: grid; place-items: center; padding: 0; line-height: 1; font-size: 20px; width: 44px; height: 44px; border-radius: 14px; }
+  .giro-botones { left: calc(10px + var(--sa-l)) !important; }
+  .giro-botones button { border: 1px solid var(--borde); color: var(--tinta); display: grid; place-items: center; line-height: 1; }
+
+  /* menús de la casita (tienda, clóset, vestir…): hoja desde abajo con ✕ grande */
+  #menu-puerta, #menu-puerta.lado { align-items: flex-end; justify-content: center; padding: calc(var(--sa-t) + 52px) 0 0; box-sizing: border-box; background: rgba(20, 12, 30, .38); }
+  #menu-puerta .caja, #menu-puerta.lado .caja { width: 100%; max-height: 100%; box-sizing: border-box; border-radius: 24px 24px 0 0; padding: 14px 14px 18px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--panel); color: var(--tinta); border: 1px solid var(--borde); }
+  #menu-puerta .cerrar, #charla .cerrar { position: sticky; top: 0; float: right; z-index: 3; width: 44px; height: 44px; padding: 0; font-size: 20px; border-radius: 50%; margin: -4px -4px 0 8px; background: var(--boton); color: var(--tinta); border: 1px solid var(--borde); box-shadow: 0 2px 10px rgba(20, 10, 30, .22); display: grid; place-items: center; }
   #menu-puerta .fila { justify-content: flex-start; }
   #menu-puerta .fila button, #menu-puerta .lista button { min-height: 44px; }
   #menu-puerta .fila > button { flex: 1 1 calc(50% - 6px); min-width: 0; }
   #menu-puerta .fila > input, #menu-puerta .fila > select { flex: 1 1 100%; min-height: 44px; }
-  /* charla del mostrador/estantes de la tienda: también hoja desde abajo */
-  #charla { left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-height: 72%; overflow-y: auto; box-sizing: border-box; border-radius: 22px 22px 0 0; border-width: 2px 0 0; padding: 14px 14px 18px; z-index: 6; overscroll-behavior: contain; }
+  #menu-puerta .lista { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  #menu-puerta .lista.ropero { grid-template-columns: repeat(3, 1fr); }
+  #menu-puerta .lugar { border: 1px solid var(--borde); }
+
+  /* charla de la tienda: hoja desde abajo */
+  #charla { left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-height: 72%; overflow-y: auto; box-sizing: border-box; border-radius: 24px 24px 0 0; border-width: 1px 0 0; padding: 14px 14px 18px; z-index: 6; overscroll-behavior: contain; background: var(--panel); color: var(--tinta); }
+  #charla b { color: var(--tinta); }
   #charla .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  #charla .opciones button { min-height: 46px; min-width: 0; }
-  #charla .cerrar { width: 44px; height: 44px; font-size: 20px; right: 6px; top: 4px; border-radius: 50%; background: var(--panel); }
-  body:has(#charla:not(.oculto)) #barrita, body:has(#charla:not(.oculto)) .giro-botones, body:has(#charla:not(.oculto)) #aj-btn { display: none !important; }
-  body:has(#menu-puerta:not(.oculto)) #barrita, body:has(#menu-puerta:not(.oculto)) .giro-botones, body:has(#menu-puerta:not(.oculto)) #aj-btn, body:has(#menu-puerta:not(.oculto)) #herramientas { display: none !important; }
+  #charla .opciones button { min-height: 46px; min-width: 0; border-radius: 14px; }
+
+  body:has(#menu-puerta:not(.oculto)) #barrita, body:has(#menu-puerta:not(.oculto)) .giro-botones, body:has(#menu-puerta:not(.oculto)) #aj-btn, body:has(#menu-puerta:not(.oculto)) #herramientas,
+  body:has(#charla:not(.oculto)) #barrita, body:has(#charla:not(.oculto)) .giro-botones, body:has(#charla:not(.oculto)) #aj-btn,
+  body:has(aside.abierta) .giro-botones { display: none !important; }
 }
+
+/* ---------- horizontal: el 3D sigue entero y los menús salen como panel a la derecha ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --barra: 0px; }
+  #escena { inset: 0 var(--sa-r) 0 var(--sa-l); }
+  #cuartos { top: calc(8px + var(--sa-t)); right: calc(62px + var(--sa-r)); }
+  #aj-btn { right: calc(8px + var(--sa-r)) !important; }
+  #atajos { right: calc(8px + var(--sa-r)); }
+  #m-galletas { top: calc(54px + var(--sa-t)); }
+  /* pestañas: una píldora flotante abajo a la izquierda (no se come el alto) */
+  #pestanas { left: calc(8px + var(--sa-l)); right: auto; bottom: calc(8px + var(--sa-b)); height: 48px; width: auto; padding: 4px; gap: 4px; border: 1px solid var(--borde); border-radius: 999px; box-shadow: var(--sombra); }
+  #pestanas button { flex: 0 0 auto; padding: 4px 14px; min-height: 40px; border-radius: 999px; }
+  .giro-botones { bottom: calc(var(--sa-b) + 66px) !important; flex-direction: row !important; }
+  #barrita { bottom: calc(8px + var(--sa-b)); }
+  /* el panel y los menús: columna a la derecha, de arriba a abajo */
+  aside { left: auto; right: var(--sa-r); top: 0; bottom: 0; width: min(400px, 46vw); height: auto; border-radius: 24px 0 0 24px; padding: calc(10px + var(--sa-t)) 14px calc(14px + var(--sa-b)); transform: translateX(105%); box-shadow: -8px 0 28px rgba(20, 10, 30, .28); }
+  aside.abierta { transform: none; }
+  body:has(aside.abierta) #aj-btn, body:has(aside.abierta) #atajos { display: none !important; }
+  #asa { display: none; }
+  #menu-puerta, #menu-puerta.lado { align-items: stretch; justify-content: flex-end; padding: calc(var(--sa-t) + 8px) calc(var(--sa-r) + 8px) calc(var(--sa-b) + 8px) 8px; background: transparent; pointer-events: none; }
+  #menu-puerta .caja, #menu-puerta.lado .caja { pointer-events: auto; width: min(460px, 54vw); max-height: 100%; border-radius: 22px; box-shadow: var(--sombra); }
+  #charla { left: auto; right: calc(var(--sa-r) + 8px); bottom: calc(var(--sa-b) + 8px); width: min(460px, 54vw); max-height: calc(100% - 16px - var(--sa-t) - var(--sa-b)); border-radius: 22px; border-width: 1px; box-shadow: var(--sombra); }
+  #menu-puerta .lista.ropero { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------- tienda clara: tarjetas con precio y estado, compra con confirmación ---------- */
+#charla.clara .articulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+#charla.clara .articulo { display: grid; justify-items: start; gap: 2px; text-align: left; padding: 10px 12px; min-height: 96px; background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--borde); border-radius: 16px; }
+#charla.clara .articulo .e { font-size: 26px; line-height: 1.1; }
+#charla.clara .articulo .n { font-weight: 700; font-size: 15px; }
+#charla.clara .articulo .pr { font-weight: 800; color: var(--galleta); font-size: 15px; }
+#charla.clara .articulo .es { font-size: 12.5px; color: var(--suave); font-weight: 600; }
+#charla.clara .articulo.no { opacity: 1; border-style: dashed; }
+#charla.clara .articulo.no .n { color: var(--suave); }
+#charla.clara .articulo:not(.no):active { border-color: var(--rosa); }
+#charla.clara .otro { background: transparent; border: 1px solid var(--borde); color: var(--tinta); min-height: 44px; }
+#charla.clara .resumen { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 10px 14px; margin: 6px 0 10px; }
+#charla.clara .resumen .e { grid-row: span 2; font-size: 34px; }
+#charla.clara .resumen .n { font-weight: 800; }
+#charla.clara .resumen .pr { color: var(--suave); font-weight: 600; }
+#charla.clara .opciones button:first-child:not(:disabled) { background: var(--boton); color: var(--tinta); border-color: var(--borde); }   /* nada sale rosa como si ya estuviera elegido */
+#charla.clara .opciones button.confirmar { background: var(--rosa); color: #fff; border-color: var(--rosa); grid-column: 1 / -1; }
+#charla.clara p { margin-top: 6px; }
 
 /* pulido táctil: sin resaltado azul, sin menú de copiar al mantener pulsado, sin rebote al llegar al borde */
 html, body { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; overscroll-behavior: none; }

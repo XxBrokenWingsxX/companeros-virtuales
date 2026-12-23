@@ -1,0 +1,17 @@
+{
+ "_": "Temas de color del cel (Ajustes > Colores). Mismas variables que app/temas.json (grupo cuarto). 'auto' = claro u oscuro según el teléfono. Lo revisa `cv android-ui` (contraste de cada texto).",
+ "temas": {
+  "claro": {
+   "nombre": "Claro", "oscuro": false,
+   "vars": { "--fondo": "#FFF8F1", "--tarjeta": "#FFEFE4", "--panel": "#FFFDFB", "--tinta": "#3A2E39", "--suave": "#6B5A6E", "--borde": "#EBD5C6", "--rosa": "#C93F66", "--galleta": "#8F4F10", "--boton": "#F3E6F3", "--esc1": "#FFF1E6", "--esc2": "#FFDCC6" }
+  },
+  "medio": {
+   "nombre": "Intermedio", "oscuro": false,
+   "vars": { "--fondo": "#D8D0E2", "--tarjeta": "#CFC5DC", "--panel": "#E6E0EE", "--tinta": "#2A2133", "--suave": "#4F4260", "--borde": "#B3A5C6", "--rosa": "#B5305A", "--galleta": "#7A3F08", "--boton": "#D6CCE3", "--esc1": "#CFC4DD", "--esc2": "#B8A9CC" }
+  },
+  "oscuro": {
+   "nombre": "Oscuro", "oscuro": true,
+   "vars": { "--fondo": "#1F1926", "--tarjeta": "#322A3C", "--panel": "#2A2333", "--tinta": "#F6ECF7", "--suave": "#C6B8CD", "--borde": "#4D4160", "--rosa": "#B8335B", "--galleta": "#F3B76E", "--boton": "#3F3550", "--esc1": "#3A3047", "--esc2": "#251E2E" }
+  }
+ }
+}
