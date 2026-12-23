@@ -13,10 +13,16 @@ import ZONAS_DATOS from '../../app/zonas.json';
 
 // Mundo único en el cel: solo las zonas que funcionan sin la PC (tienda con su mostrador y estantes). Las que dependen de Windows
 // (compu, recuerdos, sala de compañeros) no se dibujan aquí; apagable: MOVIL.mundoUnico
-const ZONAS_MOVIL = ['tienda'];
+// De cada zona, solo los objetos que funcionan sin la PC. Fuera: los juegos (son ventanas de Windows), la puerta y el timbre de la sala
+// (mueven compas entre escritorio y casita), guirnalda/cajita/corcho/baúl (actúan sobre el escritorio de Windows).
+const OBJETOS_MOVIL = { tienda: null, gestion: ['ajustes'], salaCompas: { fuera: ['puerta', 'timbre', 'guirnalda', 'cajita', 'corcho', 'bauljuguetes'] } };
 // cuartos fijos que dependen de Windows: no se muestran en el cel
-const SOLO_PC = ['gestion', 'salaCompas', 'cuartocompu', 'recuerdos'];
-const zonasMovil = () => { const D = JSON.parse(ZONAS_DATOS); return ZONAS.paraCasita({ ...D, zonas: Object.fromEntries(Object.entries(D.zonas).filter(([k]) => ZONAS_MOVIL.includes(k))) }); };
+const SOLO_PC = ['cuartocompu', 'recuerdos'];
+const zonasMovil = () => {
+  const D = JSON.parse(ZONAS_DATOS), zonas = {};
+  for (const [k, f] of Object.entries(OBJETOS_MOVIL)) zonas[k] = { ...D.zonas[k], objetos: D.zonas[k].objetos.filter((o) => (Array.isArray(f) ? f.includes(o.id) : f?.fuera ? !f.fuera.includes(o.id) : true)) };
+  return { objetos: ZONAS.paraCasita({ ...D, zonas }), atajos: ZONAS.atajos(D).filter((a) => ['mascotas', 'ajustes'].includes(a.id)) };
+};
 
 const LLAVE = 'cv.vida';
 const INSTALACION_NUEVA = !localStorage.getItem(LLAVE);   // antes de que la casita guarde nada
@@ -49,7 +55,7 @@ function datos(extra = {}) {
   const v = casa.vista();
   const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
   const cuartos = MOVIL.mundoUnico === false ? v.cuartos : Object.fromEntries(Object.entries(v.cuartos).map(([k, c]) => [k, SOLO_PC.includes(k) ? { ...c, abierto: false, oculto: true } : c]));
-  return { ...v, cuartos, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...(MOVIL.mundoUnico === false ? {} : { mundo: 'unico', zonas: { objetos: zonasMovil(), atajos: [], datos: {} } }), ...extra };
+  return { ...v, cuartos, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...(MOVIL.mundoUnico === false ? {} : { mundo: 'unico', zonas: { ...zonasMovil(), datos: { salaCompas: { encendida: false, filas: [], cojines: {} } } } }), ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
 const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
@@ -219,6 +225,7 @@ function menuAjustes() {
   const cierraAj = () => hoja.classList.remove('abierto');
   const cerrarAj = () => { cierraAj(); capaCerrada(cierraAj); };
   btn.onclick = () => { hoja.classList.add('abierto'); abrirCapa(cierraAj); };
+  window.cvAbrirAjustes = () => btn.onclick();   // los objetos de ajustes de la casita abren esta hoja (ver abrirPant en cuarto.js)
   hoja.querySelector('#aj-cerrar').onclick = cerrarAj;
   hoja.onclick = (e) => { if (e.target === hoja) cerrarAj(); };
   hoja.querySelector('#aj-borrar').onclick = (e) => {

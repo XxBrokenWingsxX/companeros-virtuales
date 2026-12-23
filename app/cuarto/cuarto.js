@@ -1449,6 +1449,8 @@ let _sala = null;   // 4.20 Sala de compañeros (cuarto/zona-salaCompas.js)
 const sala = () => (_sala ||= crearSala({ app, mascotas, estado: () => estado, zonaG: () => zonaG, dejar, rutaA, avisar, actualizar, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear }));
 let _objetos = null;
 const objetos = () => (_objetos ||= crearObjetos({ app, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear, avisar }));
+// en el cel los ajustes son la hoja propia de Android (window.cvAbrirAjustes, la pone puente.js); en la PC no existe y se usa la pantalla de la compu
+const abrirPant = (p) => (p === 'ajustes' && window.cvAbrirAjustes ? window.cvAbrirAjustes() : Pantalla.abrir(p));
 async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
   if (o.zona === 'tienda') { tienda.alTocar(o); return; }   // la Tienda se atiende dentro de la casita (cuarto/zona-tienda.js)
   if (o.zona === 'salaCompas' && objetos().conoce(o.accion)) { objetos().tocar(o); return; }   // fiesta, adoptar, notas, juguetes
@@ -1458,7 +1460,7 @@ async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona 
     return;
   }
   if (estado.mundo === 'unico' && o.pestana === 'mascotas') { if (/closet|espejo/.test(o.id)) abrirCloset(null, null); else abrirPizarron().catch((e) => console.error('pizarrón: ' + e.message)); return; }   // 4.29: los compas se ven y se visten dentro de la casita
-  if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { Pantalla.abrir(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
+  if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { abrirPant(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
   app.accion('panel', o.pestana);
 }
 const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes', red: 'buzon', telefono: 'telefono', diario: 'diario', album: 'album', recordatorios: 'recordatorios', juegos: 'juegos' };   // pestaña → qué abre la pantalla
@@ -1467,7 +1469,7 @@ function pintarAtajos() {
   const n = $('#atajos'); if (!n) return;
   const si = estado.mundo === 'unico' && !visita;
   n.classList.toggle('oculto', !si); if (!si) return;
-  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => (a.pestana === 'mascotas' && abrirPizarron) ? abrirPizarron() : (PANTALLA[a.pestana] ? Pantalla.abrir(PANTALLA[a.pestana]) : app.accion('panel', a.pestana)); return b; }));
+  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => (a.pestana === 'mascotas' && abrirPizarron) ? abrirPizarron() : (PANTALLA[a.pestana] ? abrirPant(PANTALLA[a.pestana]) : app.accion('panel', a.pestana)); return b; }));
 }
 function pintarBarrita() {
   const n = $('#barrita'); if (!n) return;
