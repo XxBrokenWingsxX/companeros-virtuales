@@ -132,7 +132,7 @@ function zumbar() {
 setInterval(zumbar, 500);
 document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
-  pedirCuadro: () => pedirCuadro(), letreros: () => { letrerosChicos(); return (zonaG?.children || []).filter((c) => c.userData.chico?.px).map((c) => ({ texto: c.userData.zona?.rotulo, ...c.userData.chico.px })); }, rotulosEncimados,
+  pedirCuadro: () => pedirCuadro(), letreros: () => { letrerosChicos(); return (zonaG?.children || []).filter((c) => c.userData.chico?.px).map((c) => ({ texto: c.userData.zona?.rotulo, ...c.userData.chico.px })); }, rotulosEncimados, controlesFijos,
   get tienda() { return tienda; },
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
@@ -1451,6 +1451,12 @@ function rotulo(o, g, k = 0) {
 }
 // letreros de teléfono: mismo tamaño en pantalla (se leen) y subidos lo justo para no encimarse; también lo usa cv android-ui
 const pxLetreros = () => { const A = lienzo.clientHeight || innerHeight; return { A, k: 2 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) / A }; };
+const CONTROLES_FIJOS = ['#cuartos', '#cuartos-sig', '#aj-btn', '#atajos', '.giro-botones', '#pestanas', '#barrita', '#m-galletas', '#herramientas'];
+function controlesFijos() {   // rectángulos (centro y tamaño, en px) de los controles que flotan sobre la escena: los letreros no se les ponen encima
+  const r = [];
+  for (const q of CONTROLES_FIJOS) for (const e of document.querySelectorAll(q)) { const b = e.getBoundingClientRect(), c = getComputedStyle(e); if (b.width > 1 && b.height > 1 && c.display !== 'none' && c.visibility !== 'hidden') r.push({ x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }); }
+  return r;
+}
 function letrerosChicos() {
   if (!zonaG?.visible) return;
   const ls = zonaG.children.filter((c) => c.userData.chico); if (!ls.length) return;
@@ -1459,7 +1465,7 @@ function letrerosChicos() {
   for (const l of ls) { const c = l.userData.chico; l.scale.set(c.w * k, c.h * k, 1); l.position.y = c.y0; l.position.x = c.x0; }
   const pts = ls.map((l) => { v.copy(l.position).project(camara); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * A, w: l.userData.chico.w, h: l.userData.chico.h, z: v.z }; });
   const dx = pts.map((p) => { const nx = Math.min(Math.max(p.x, p.w / 2 + 3), W - p.w / 2 - 3), d = nx - p.x; p.x = nx; return d; });   // que no se corten por el borde
-  const sube = acomodarRotulos(pts, { alto: A }), der = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0);
+  const sube = acomodarRotulos(pts, { alto: A, bloqueos: controlesFijos() }), der = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0);
   ls.forEach((l, i) => { l.userData.chico.px = { x: pts[i].x, y: pts[i].y - sube[i], w: pts[i].w, h: pts[i].h }; const m = k * distancia(l); l.position.y = l.userData.chico.y0 + sube[i] * m; l.position.addScaledVector(der, dx[i] * m); });
 }
 const distancia = (l) => camara.position.distanceTo(l.position);

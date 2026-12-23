@@ -98,6 +98,8 @@ const REVISAR = () => {
     if (l.h < 28 || l.w < 120) mal.push(`letrero «${l.texto}» muy chico (${Math.round(l.w)}×${Math.round(l.h)} px)`);
     if (l.x - l.w / 2 < -1 || l.x + l.w / 2 > innerWidth + 1 || l.y - l.h / 2 < -1 || l.y + l.h / 2 > innerHeight + 1) mal.push(`letrero «${l.texto}» cortado por el borde`);
   }
+  const fijos = ls.length ? window.__cuarto.controlesFijos() : [];
+  for (const l of ls) for (const f of fijos) if (window.__cuarto.rotulosEncimados([l, f]).length) mal.push(`letrero «${l.texto}» tapado por un control fijo`);
   for (const [i, j] of window.__cuarto?.rotulosEncimados?.(ls) || []) mal.push(`letreros «${ls[i].texto}» y «${ls[j].texto}» encimados`);
   return mal;
 };
