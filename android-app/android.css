@@ -16,8 +16,13 @@ html { background: var(--fondo); }
 input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--rosa); }
 button { border-radius: 14px; }
 button:not(.primario):not(.activa):not(.actual) { color: var(--tinta); }
-button.primario, #pestanas button.activa, #chips button.activa, #cuartos button.actual { background: var(--rosa) !important; color: #fff !important; }
+button.primario, #chips button.activa, #cuartos button.actual { background: var(--rosa) !important; color: #fff !important; }
+/* la pestaña solo se marca si su panel está abierto (la clase 'activa' de la PC siempre guarda cuál es la actual) */
+body:has(aside.abierta) #pestanas button.activa { background: var(--rosa) !important; color: #fff !important; }
+#pestanas button.activa { background: var(--boton) !important; color: var(--tinta) !important; }
+body:has(aside.abierta) #pestanas button.activa { background: var(--rosa) !important; color: #fff !important; }
 li, .carta, .lugar { border-radius: var(--radio); }
+select { appearance: none; -webkit-appearance: none; font: inherit; color: var(--tinta); background: var(--boton) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center; border: 2px solid var(--borde); border-radius: 12px; padding: 8px 34px 8px 12px; min-height: 44px; max-width: 100%; }
 li { border: 1px solid var(--borde); }
 
 @media (max-width: 800px), (max-height: 520px) {
@@ -38,6 +43,12 @@ li { border: 1px solid var(--borde); }
   aside { position: fixed; left: 0; right: 0; bottom: calc(var(--barra) + var(--sa-b)); width: auto; height: 62dvh; z-index: 10; border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 28px rgba(20, 10, 30, .28); transform: translateY(calc(100% + var(--barra) + var(--sa-b))); transition: transform .22s ease; padding: 6px 14px 16px; background: var(--panel); color: var(--tinta); }
   aside.abierta { transform: none; }
   aside h1, aside .galletas, #plano, #visitas { display: none; }
+  #aside-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -6px; z-index: 3; background: var(--panel); margin: 0 -14px 8px; padding: 4px 12px 6px 16px; border-bottom: 1px solid var(--borde); }
+  #aside-tit { font-size: 18px; color: var(--tinta); }
+  #aside-x { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 20px; display: grid; place-items: center; background: var(--boton); color: var(--tinta); border: 1px solid var(--borde); }
+  #cuartos-sig { position: absolute; top: calc(8px + var(--sa-t)); right: calc(58px + var(--sa-r)); z-index: 4; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; display: grid; place-items: center; background: var(--panel); color: var(--tinta); border: 1px solid var(--borde); box-shadow: var(--sombra); }
+  #cuartos { right: calc(100px + var(--sa-r)); }
+  #barrita .dato, #barrita button { white-space: nowrap; }
   #asa { display: block; width: 52px; height: 6px; border-radius: 3px; background: var(--borde); margin: 4px auto 10px; }
   #pestanas { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--barra) + var(--sa-b)); box-sizing: border-box; z-index: 11; display: flex; gap: 6px; margin: 0; padding: 7px calc(8px + var(--sa-r)) calc(7px + var(--sa-b)) calc(8px + var(--sa-l)); background: var(--panel); border-top: 1px solid var(--borde); }
   #pestanas button { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.1; padding: 4px 2px; border-radius: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--boton); color: var(--tinta); }
@@ -68,6 +79,7 @@ li { border: 1px solid var(--borde); }
   #charla .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #charla .opciones button { min-height: 46px; min-width: 0; border-radius: 14px; }
 
+  body:has(#menu-puerta:not(.oculto)) #atajos, body:has(#charla:not(.oculto)) #atajos, body:has(aside.abierta) #atajos, body:has(aside.abierta) #barrita,
   body:has(#menu-puerta:not(.oculto)) #barrita, body:has(#menu-puerta:not(.oculto)) .giro-botones, body:has(#menu-puerta:not(.oculto)) #aj-btn, body:has(#menu-puerta:not(.oculto)) #herramientas,
   body:has(#charla:not(.oculto)) #barrita, body:has(#charla:not(.oculto)) .giro-botones, body:has(#charla:not(.oculto)) #aj-btn,
   body:has(aside.abierta) .giro-botones { display: none !important; }
@@ -77,7 +89,7 @@ li { border: 1px solid var(--borde); }
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --barra: 0px; }
   #escena { inset: 0 var(--sa-r) 0 var(--sa-l); }
-  #cuartos { top: calc(8px + var(--sa-t)); right: calc(62px + var(--sa-r)); }
+  #cuartos { top: calc(8px + var(--sa-t)); right: calc(100px + var(--sa-r)); }
   #aj-btn { right: calc(8px + var(--sa-r)) !important; }
   #atajos { right: calc(8px + var(--sa-r)); }
   #m-galletas { top: calc(54px + var(--sa-t)); }
@@ -89,12 +101,17 @@ li { border: 1px solid var(--borde); }
   /* el panel y los menús: columna a la derecha, de arriba a abajo */
   aside { left: auto; right: var(--sa-r); top: 0; bottom: 0; width: min(400px, 46vw); height: auto; border-radius: 24px 0 0 24px; padding: calc(10px + var(--sa-t)) 14px calc(14px + var(--sa-b)); transform: translateX(105%); box-shadow: -8px 0 28px rgba(20, 10, 30, .28); }
   aside.abierta { transform: none; }
-  body:has(aside.abierta) #aj-btn, body:has(aside.abierta) #atajos { display: none !important; }
+  body:has(aside.abierta) #aj-btn, body:has(aside.abierta) #atajos, body:has(aside.abierta) #barrita { display: none !important; }
+  body:has(aside.abierta) #cuartos-sig { right: calc(var(--sa-r) + 12px + min(400px, 46vw)); }
+  body:has(aside.abierta) #cuartos { right: calc(var(--sa-r) + 54px + min(400px, 46vw)); }
   #asa { display: none; }
   #menu-puerta, #menu-puerta.lado { align-items: stretch; justify-content: flex-end; padding: calc(var(--sa-t) + 8px) calc(var(--sa-r) + 8px) calc(var(--sa-b) + 8px) 8px; background: transparent; pointer-events: none; }
   #menu-puerta .caja, #menu-puerta.lado .caja { pointer-events: auto; width: min(460px, 54vw); max-height: 100%; border-radius: 22px; box-shadow: var(--sombra); }
   #charla { left: auto; right: calc(var(--sa-r) + 8px); bottom: calc(var(--sa-b) + 8px); width: min(460px, 54vw); max-height: calc(100% - 16px - var(--sa-t) - var(--sa-b)); border-radius: 22px; border-width: 1px; box-shadow: var(--sombra); }
   #menu-puerta .lista.ropero { grid-template-columns: repeat(3, 1fr); }
+  /* con un menú o la charla a la derecha, la fila de cuartos se acorta para no quedar debajo */
+  body:has(#menu-puerta:not(.oculto)) #cuartos, body:has(#charla:not(.oculto)) #cuartos { right: calc(var(--sa-r) + 54px + min(460px, 54vw)); }
+  body:has(#menu-puerta:not(.oculto)) #cuartos-sig, body:has(#charla:not(.oculto)) #cuartos-sig { right: calc(var(--sa-r) + 12px + min(460px, 54vw)); }
 }
 
 /* ---------- tienda clara: tarjetas con precio y estado, compra con confirmación ---------- */

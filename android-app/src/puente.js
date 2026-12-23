@@ -270,13 +270,35 @@ function interfazMovil() {
   poner(); new MutationObserver(poner).observe(fuente, { childList: true, characterData: true, subtree: true });
   const cierraHoja = () => aside.classList.remove('abierta');
   const cerrar = () => { cierraHoja(); capaCerrada(cierraHoja); };
-  asa.onclick = cerrar; esc.addEventListener('pointerdown', () => { if (aside.classList.contains('abierta')) cerrar(); });
+  const cab = Object.assign(document.createElement('div'), { id: 'aside-cab' }), tit = Object.assign(document.createElement('b'), { id: 'aside-tit' }), equis = Object.assign(document.createElement('button'), { id: 'aside-x', textContent: '✕', title: 'Cerrar', ariaLabel: 'Cerrar' });
+  cab.append(tit, equis); aside.prepend(cab); asa.after?.(cab); aside.prepend(asa);
+  asa.onclick = cerrar; equis.onclick = cerrar; esc.addEventListener('pointerdown', () => { if (aside.classList.contains('abierta')) cerrar(); });
   pest.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (aside.classList.contains('abierta') && b.dataset.p === pest.dataset.ult) { cerrar(); pest.dataset.ult = ''; return; }
-    pest.dataset.ult = b.dataset.p; aside.classList.add('abierta'); abrirCapa(cierraHoja);
+    pest.dataset.ult = b.dataset.p; tit.textContent = b.textContent.trim(); aside.classList.add('abierta'); abrirCapa(cierraHoja);
   }, true);
 }
+// la fila de cuartos se desliza: botón › que lo dice y la pestaña del cuarto actual siempre a la vista
+function filaCuartos() {
+  const fila = document.getElementById('cuartos'); if (!fila || document.getElementById('cuartos-sig')) return;
+  const sig = Object.assign(document.createElement('button'), { id: 'cuartos-sig', textContent: '›', title: 'Más cuartos', ariaLabel: 'Más cuartos' });
+  sig.onclick = () => fila.scrollBy({ left: fila.clientWidth * .6, behavior: 'smooth' });
+  fila.parentElement.append(sig);
+  const ver = () => { const hay = fila.scrollWidth - fila.clientWidth - fila.scrollLeft > 6; sig.style.display = hay ? '' : 'none'; fila.classList.toggle('con-mas', hay); };
+  fila.addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver);
+  new MutationObserver(() => { fila.querySelector('.actual')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); ver(); }).observe(fila, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  ver();
+}
+// con un menú o la charla de la tienda abiertos, los letreros 3D de los objetos se esconden (no se encimen ni queden bajo el panel)
+function rotulosConMenu() {
+  const vigila = ['menu-puerta', 'charla'].map((id) => document.getElementById(id)).filter(Boolean), aside = document.querySelector('aside');
+  const f = () => { const zg = window.__cuarto?.zonaG; if (!zg) return; const abierto = vigila.some((e) => !e.classList.contains('oculto')) || aside?.classList.contains('abierta'); if (zg.visible === abierto) { zg.visible = !abierto; window.__cuarto?.pedirCuadro?.(); } };
+  const mo = new MutationObserver(f); for (const e of [...vigila, aside].filter(Boolean)) mo.observe(e, { attributes: true, attributeFilter: ['class'] });
+  setInterval(f, 700);
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { filaCuartos(); rotulosConMenu(); }, 100));
+if (document.readyState !== 'loading') setTimeout(() => { filaCuartos(); rotulosConMenu(); }, 100);
 document.addEventListener('DOMContentLoaded', () => setTimeout(interfazMovil, 0));
 if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
 

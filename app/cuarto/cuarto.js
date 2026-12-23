@@ -130,6 +130,7 @@ function zumbar() {
 setInterval(zumbar, 500);
 document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
+  pedirCuadro: () => pedirCuadro(),
   get tienda() { return tienda; },
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
@@ -1422,18 +1423,18 @@ function ponerZona() {
   if (llave === llaveZona) return;
   llaveZona = llave;
   if (zonaG) { scene.remove(zonaG); liberar(zonaG); }
-  zonaG = new THREE.Group();
+  zonaG = new THREE.Group(); let kRot = 0;
   for (const o of lista) {
     if (!PIEZAS[o.tipo]) continue;
     const g = crearMueble(o.tipo, o.estante ? { color: tienda.tintaDe(o.estante) } : {}); colocar(g, o);
     const brilla = o.brillo && dz(o)[o.brillo], n = o.insignia ? Number(dz(o)[o.insignia]) || 0 : 0;
     g.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.userData.zona = o; if (brilla && x.material?.emissive) { x.material = x.material.clone(); x.material.emissive.set(0xffe08a); x.material.emissiveIntensity = .45; } } });
-    zonaG.add(g); if (o.rotulo) zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g));
+    zonaG.add(g); if (o.rotulo) zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g, kRot++));
   }
   scene.add(zonaG); pedirCuadro();
 }
 // letrero flotante con el nombre de lo que abre: así se entiende sin leer un manual
-function rotulo(o, g) {
+function rotulo(o, g, k = 0) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;
   const css = getComputedStyle(document.documentElement), v = (k, otro) => css.getPropertyValue(k).trim() || otro;   // 4.34: los rótulos usan los colores del tema
   const x = c.getContext('2d'); x.fillStyle = v('--panel', '#fffaf3'); x.strokeStyle = v('--rosa', '#c98aa0'); x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
@@ -1441,7 +1442,8 @@ function rotulo(o, g) {
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
   const alto = new THREE.Box3().setFromObject(g).max.y;
-  s.scale.set(2.3, .52, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  const chico = matchMedia('(max-width: 800px), (max-height: 520px)').matches;   // pantalla de teléfono: letreros más chicos y escalonados para que no se encimen
+  s.scale.set(chico ? 1.55 : 2.3, chico ? .35 : .52, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35) + (chico ? (k % 3) * .38 : 0), g.position.z); s.userData.zona = o; s.renderOrder = 5;
   return s;
 }
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }

@@ -60,7 +60,7 @@ export function crearZonaTienda(ctx) {
       const falta = i.precio - (d.galletas || 0), b = document.createElement('button');
       b.className = 'articulo' + (i.fuera || falta > 0 ? ' no' : ''); b.disabled = !!i.fuera;
       const n = tienes(i.tipo);
-      const estado = i.fuera ? `🔒 Llega en ${i.temporada}` : falta > 0 ? `Te faltan ${falta} 🍪` : n ? `Ya tienes ${n}` : 'Toca para ver';
+      const estado = i.fuera ? `🔒 Llega en ${i.temporada}` : falta > 0 ? `Te faltan ${falta} 🍪` : n ? `Ya tienes ${n} · toca para comprar otro` : 'Toca para comprar';
       b.innerHTML = '<span class="e"></span><span class="n"></span><span class="pr"></span><span class="es"></span>';
       b.querySelector('.e').textContent = i.emoji; b.querySelector('.n').textContent = i.nombre; b.querySelector('.pr').textContent = `🍪 ${i.precio}`; b.querySelector('.es').textContent = estado;
       b.onclick = () => hacer(accion); return b;

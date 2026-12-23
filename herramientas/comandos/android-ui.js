@@ -1,8 +1,9 @@
 // cv android-ui [--temas claro,medio,oscuro] [--orient vertical,horizontal] [--pantallas a,b] [--salida carpeta] [--etiqueta texto] [--min 4.5] [--sin-armar]
 // Revisión de la UI del cel (android-app/): arma www/, la abre en Chromium con el tamaño de un teléfono (con barras de Android
 // simuladas), saca las 8 pantallas de la queja de David por tema y orientación, y mide el contraste de cada texto visible con código.
-// Sale con error si algún texto baja de --min (4.5 por omisión). Capturas en --salida (por omisión /mnt/project-files/capturas/android-ui/<etiqueta>/).
-// Pantallas: mundo, baul, estilo, galletas, ajustes, ajustes2, companeros, tienda. Temas: ver android-app/temas-movil.json.
+// Sale con error si algún texto baja de --min (4.5 por omisión) o si la estructura falla: menú abierto sin ✕ tocable, controles encimados, tapados o cortados,
+// pestaña marcada sin panel, texto partido en renglones, fila de cuartos sin indicador de deslizar. Capturas en --salida (por omisión /mnt/project-files/capturas/android-ui/<etiqueta>/).
+// Pantallas: mundo, baul, estilo, galletas, ajustes, ajustes2, companeros, tienda, tienda-sala, tienda-destino, tienda-confirmar. Temas: ver android-app/temas-movil.json.
 const L = require('../lib');
 const { fs, path } = L;
 const http = require('http'), { execFileSync } = require('child_process');
@@ -48,6 +49,52 @@ const MEDIR = () => {
   return malos;
 };
 
+// revisión de estructura (lo que el contraste no ve): ✕ en cada menú abierto, controles encimados / tapados / cortados, pestaña marcada sin panel,
+// texto partido en renglones y la fila de cuartos con indicador de deslizar. Corre dentro de la página.
+const REVISAR = () => {
+  const mal = [], vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.display !== 'none' && c.visibility !== 'hidden' && !e.closest('.oculto'); };
+  const nombre = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ')[0] : '')) + (e.textContent?.trim() ? ` «${e.textContent.trim().slice(0, 16)}»` : '');
+  const modal = document.querySelector('#aj.abierto') != null;   // ajustes tapa todo a propósito: lo de abajo no se exige
+  const tapable = (e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (e === t || e.contains(t) || t.contains(e) || t.id === 'menu-puerta'); };
+  const panelAbierto = !!document.querySelector('aside.abierta');
+  // 1. ✕ en cada menú abierto
+  const abiertos = [[panelAbierto, '#aside-x', 'panel'], [vis(document.querySelector('#menu-puerta')), '#menu-puerta .cerrar', 'menú'], [vis(document.querySelector('#charla')), '#charla .cerrar', 'charla de la tienda'], [document.querySelector('#aj.abierto') != null, '#aj-x', 'ajustes']];
+  for (const [abierto, sel, que] of abiertos) {
+    if (!abierto) continue; const x = document.querySelector(sel);
+    if (!x || !vis(x)) { mal.push(`${que} abierto sin ✕ visible`); continue; }
+    const r = x.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40) mal.push(`${que}: ✕ de ${Math.round(r.width)}×${Math.round(r.height)} px (mínimo 40)`);
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) mal.push(`${que}: ✕ cortada por el borde`);
+    if (!tapable(x)) mal.push(`${que}: ✕ tapada por otro control`);
+  }
+  // 2. controles flotantes: tapados, cortados o encimados
+  const flot = ['#barrita', '.giro-botones', '#pestanas', '#aj-btn', '#atajos', '#m-galletas', '#cuartos-sig', '#herramientas'].map((q) => document.querySelector(q)).filter(vis);
+  const cuartos = document.querySelector('#cuartos'); if (vis(cuartos)) flot.push(cuartos);
+  for (const e of flot) {
+    const r = e.getBoundingClientRect();
+    if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) mal.push(`${nombre(e)} cortado por el borde de la pantalla`);
+    if (!modal && !tapable(e)) { const q = e.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); mal.push(`${nombre(e)} tapado por ${t ? nombre(t) : 'nada'}`); }
+  }
+  for (let i = 0; i < flot.length; i++) for (let j = i + 1; j < flot.length; j++) {
+    const a = flot[i].getBoundingClientRect(), b = flot[j].getBoundingClientRect(), w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (w > 3 && h > 3) mal.push(`${nombre(flot[i])} encimado con ${nombre(flot[j])} (${Math.round(w)}×${Math.round(h)} px)`);
+  }
+  // 3. pestaña marcada (rosa) sin panel abierto
+  const rosa = getComputedStyle(document.documentElement).getPropertyValue('--rosa').trim();
+  const aRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; };
+  if (!panelAbierto) for (const b of document.querySelectorAll('#pestanas button')) if (vis(b) && rosa && getComputedStyle(b).backgroundColor === aRgb(rosa)) mal.push(`pestaña ${nombre(b)} marcada sin panel abierto`);
+  // 4. texto partido o recortado en botones de una sola línea
+  for (const e of document.querySelectorAll('#barrita .dato, #barrita button, #pestanas button, #cuartos button, #atajos button, #m-galletas')) {
+    if (!vis(e)) continue;
+    const r = document.createRange(); r.selectNodeContents(e); const lineas = new Set([...r.getClientRects()].filter((q) => q.width > 1).map((q) => Math.round(q.top / 6)));
+    if (lineas.size > 1) mal.push(`${nombre(e)} se parte en ${lineas.size} renglones`);
+    if (e.closest('#pestanas') && e.scrollWidth > e.clientWidth + 1) mal.push(`${nombre(e)} con el texto recortado`);
+  }
+  // 5. la fila de cuartos se desliza: tiene que haber indicador
+  if (vis(cuartos) && cuartos.scrollWidth - cuartos.clientWidth - cuartos.scrollLeft > 6 && !vis(document.querySelector('#cuartos-sig'))) mal.push('la fila de cuartos se corta y no hay indicador de que se desliza');
+  return mal;
+};
+
 module.exports = async (o) => {
   let playwright; try { playwright = require('playwright'); } catch { playwright = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'); }
   const temas = String(o.temas || 'claro,medio,oscuro').split(','), orients = String(o.orient || 'vertical,horizontal').split(',');
@@ -63,12 +110,13 @@ module.exports = async (o) => {
       const T = TAMANOS[orient], ctx = await b.newContext({ viewport: { width: T.w, height: T.h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
       const p = await ctx.newPage(), errores = []; p.on('pageerror', (e) => errores.push(e.message));
       await p.addInitScript(({ safe, tema }) => {
-        localStorage.setItem('cv.movil', JSON.stringify({ tema }));
+        localStorage.setItem('cv.movil', JSON.stringify({ tema, novedades: false })); if (!localStorage.getItem('cv.vida')) localStorage.setItem('cv.vida', JSON.stringify({ galletas: 30, pets: {}, amistad: {}, juegos: {} }));
         document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.id = 'sim-barras'; s.textContent = `:root{--safe-area-inset-top:${safe.t}px;--safe-area-inset-bottom:${safe.b}px;--safe-area-inset-left:${safe.l}px;--safe-area-inset-right:${safe.r}px}`; document.head.append(s);
           const barra = (css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;background:#000;z-index:99999;pointer-events:none;' + css; document.body.append(d); };
           if (safe.t) barra(`left:0;right:0;top:0;height:${safe.t}px`); if (safe.b) barra(`left:0;right:0;bottom:0;height:${safe.b}px`); if (safe.r) barra(`top:0;bottom:0;right:0;width:${safe.r}px`); if (safe.l) barra(`top:0;bottom:0;left:0;width:${safe.l}px`); });
       }, { safe: T.safe, tema });
       const pausa = (ms) => p.waitForTimeout(ms), nueva = async () => { await p.goto(url); await pausa(4500); };
+      const irATienda = async () => { await p.evaluate(async () => { await window.app.cuarto.comprar('cojin', 'baul').catch(() => {}); }); await p.evaluate(() => [...document.querySelectorAll('#cuartos button')].find((b) => /Tienda/.test(b.textContent)).click()); await pausa(2500); };
       const PANTALLAS = {
         mundo: async () => {},
         baul: async () => { await p.locator('#pestanas button[data-p="baul"]').click({ force: true }); },
@@ -77,7 +125,11 @@ module.exports = async (o) => {
         ajustes: async () => { await p.evaluate(() => window.cvAbrirAjustes()); },
         ajustes2: async () => { await p.evaluate(() => { window.cvAbrirAjustes(); const h = document.querySelector('#aj .aj-hoja'); h.scrollTop = h.scrollHeight * 0.45; }); },
         companeros: async () => { await p.evaluate(() => document.querySelector('#atajos button[data-vista="mascotas"]').click()); },
-        tienda: async () => { await p.getByText('Tienda', { exact: false }).first().click({ force: true }); await pausa(2500); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); },
+        tienda: async () => { await irATienda(); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); },
+        'tienda-faltan': async () => { await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('cv.vida') || '{}'); v.galletas = 12; localStorage.setItem('cv.vida', JSON.stringify(v)); }); await p.reload(); await pausa(4500); await p.evaluate(() => [...document.querySelectorAll('#cuartos button')].find((b) => /Tienda/.test(b.textContent)).click()); await pausa(2500); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); },
+        'tienda-sala': async () => { await irATienda(); },
+        'tienda-destino': async () => { await irATienda(); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); await pausa(600); await p.locator('#charla .articulo:not(.no)').first().click(); },
+        'tienda-confirmar': async () => { await irATienda(); await p.evaluate(() => window.__cuarto.abrirVista('zona-estante-descanso')); await pausa(600); await p.locator('#charla .articulo:not(.no)').first().click(); await pausa(500); await p.locator('#charla .opciones button').first().click(); },
       };
       for (const [nombre, abrir] of Object.entries(PANTALLAS)) {
         if (quePantallas && !quePantallas.includes(nombre)) continue;
@@ -85,9 +137,10 @@ module.exports = async (o) => {
         try { await abrir(); } catch (e) { console.log(`  ✘ ${orient}/${tema}/${nombre}: no se pudo abrir (${e.message.split('\n')[0]})`); fallas++; continue; }
         await pausa(1500);
         const f = path.join(salida, `${orient}-${tema}-${nombre}.png`); await p.screenshot({ path: f }); (hojas[`${orient}-${tema}`] ||= []).push(f);
-        const malos = await p.evaluate(MEDIR); total++;
-        if (malos.length) { fallas += malos.length; console.log(`  ✘ ${orient}/${tema}/${nombre}: ${malos.length} texto(s) con poco contraste`); for (const m of malos.slice(0, 6)) console.log(`      ${m.ratio} < ${min}  <${m.el}> «${m.texto}»`); }
-        else console.log(`  ✔ ${orient}/${tema}/${nombre}`);
+        const malos = await p.evaluate(MEDIR), estructura = await p.evaluate(REVISAR); total++;
+        if (estructura.length) { fallas += estructura.length; console.log(`  ✘ ${orient}/${tema}/${nombre}: ${estructura.length} problema(s) de estructura`); for (const m of estructura.slice(0, 8)) console.log(`      ${m}`); }
+        if (!estructura.length && !malos.length) console.log(`  ✔ ${orient}/${tema}/${nombre}`);
+        else if (malos.length) { fallas += malos.length; console.log(`  ✘ ${orient}/${tema}/${nombre}: ${malos.length} texto(s) con poco contraste`); for (const m of malos.slice(0, 6)) console.log(`      ${m.ratio} < ${min}  <${m.el}> «${m.texto}»`); }
       }
       if (errores.length) { console.log(`  ✘ ${orient}/${tema}: errores de JS: ${[...new Set(errores)].slice(0, 3).join(' | ')}`); fallas++; }
       await ctx.close();
