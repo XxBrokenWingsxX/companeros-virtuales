@@ -3,8 +3,8 @@ name: android-app
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/project-thread-l65u6m']
-    paths: ['android-app/**', 'app/cuarto/**', 'app/src/casa.js', 'app/src/visitas.js', 'app/src/cartitas.js', 'app/src/ajustes.js', 'app/src/novedades.js', 'app/novedades.json', 'app/renderer/**', 'app/panel/miniaturas.js', 'app/assets/**', '.github/workflows/android-app.yml']
+    branches: ['claude/project-thread-l65u6m', 'claude/project-thread-lfqim1']
+    paths: ['android-app/**', 'app/cuarto/**', 'app/src/casa.js', 'app/src/visitas.js', 'app/src/cartitas.js', 'app/src/ajustes.js', 'app/src/novedades.js', 'app/src/*.mjs', 'app/src/zonas.js', 'app/zonas.json', 'app/tema-adorno.css', 'app/adornos-dibujo.js', 'app/novedades.json', 'app/renderer/**', 'app/panel/miniaturas.js', 'app/assets/**', '.github/workflows/android-app.yml']
 permissions:
   contents: write
 jobs:
@@ -21,6 +21,11 @@ jobs:
       - run: node preparar.js
       - run: npx cap add android
       - run: node parchear.js
+      # versionCode sube con cada corrida (y versionName = versión de la PC): así Android lo acepta como actualización encima del anterior
+      - run: |
+          V=$(node -p "require('../app/package.json').version")
+          sed -i "s/versionCode 1/versionCode $((1000 + GITHUB_RUN_NUMBER))/; s/versionName \"1.0\"/versionName \"$V\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
       - run: npx cap sync android
       # misma llave de prueba siempre: así cada APK se instala encima del anterior sin desinstalar
       - run: mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore

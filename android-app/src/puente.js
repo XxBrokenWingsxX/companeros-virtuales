@@ -8,6 +8,15 @@ import { crearSonidos } from '../../app/renderer/sonidos.js';
 import { elegir as elegirCartita } from '../../app/src/cartitas.js';
 import { entradas, sinVer } from '../../app/src/novedades.js';
 import NOVEDADES from '../../app/novedades.json';
+import ZONAS from '../../app/src/zonas.js';
+import ZONAS_DATOS from '../../app/zonas.json';
+
+// Mundo único en el cel: solo las zonas que funcionan sin la PC (tienda con su mostrador y estantes). Las que dependen de Windows
+// (compu, recuerdos, sala de compañeros) no se dibujan aquí; apagable: MOVIL.mundoUnico
+const ZONAS_MOVIL = ['tienda'];
+// cuartos fijos que dependen de Windows: no se muestran en el cel
+const SOLO_PC = ['gestion', 'salaCompas', 'cuartocompu', 'recuerdos'];
+const zonasMovil = () => { const D = JSON.parse(ZONAS_DATOS); return ZONAS.paraCasita({ ...D, zonas: Object.fromEntries(Object.entries(D.zonas).filter(([k]) => ZONAS_MOVIL.includes(k))) }); };
 
 const LLAVE = 'cv.vida';
 const INSTALACION_NUEVA = !localStorage.getItem(LLAVE);   // antes de que la casita guarde nada
@@ -19,7 +28,7 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', sonidos: true, tiernos: true, volumen: 60, girar: true, visitas: true, cartitas: true, compas: ['capi', 'tibu', 'zana'] };
+const MOVIL = { mundoUnico: true, ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', sonidos: true, tiernos: true, volumen: 60, girar: true, visitas: true, cartitas: true, compas: ['capi', 'tibu', 'zana'] };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
@@ -39,7 +48,8 @@ const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; 
 function datos(extra = {}) {
   const v = casa.vista();
   const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
-  return { ...v, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...extra };
+  const cuartos = MOVIL.mundoUnico === false ? v.cuartos : Object.fromEntries(Object.entries(v.cuartos).map(([k, c]) => [k, SOLO_PC.includes(k) ? { ...c, abierto: false, oculto: true } : c]));
+  return { ...v, cuartos, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...(MOVIL.mundoUnico === false ? {} : { mundo: 'unico', zonas: { objetos: zonasMovil(), atajos: [], datos: {} } }), ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
 const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
@@ -82,6 +92,8 @@ window.app = {
   visitas: { lista: async () => (MOVIL.visitas === false ? [] : red.emparejados().map((e) => ({ id: e.id, nombre: e.nombre, conectada: true }))), pedir: (id) => visitarPC(String(id)) },
   loadModel: async (cual) => new Uint8Array(await (await fetch(cual === 'nuevo' ? '../assets/capi-nuevo.glb' : '../assets/capi.glb')).arrayBuffer()),
   accion: () => {},
+  zona: async () => ({ error: 'Eso solo está en la compu' }),
+  mensajero: { pide: async () => null, entregadas: async () => ({}) },
 };
 // ---------- sonidos tiernos (los mismos soniditos y voces de Windows; WebAudio, sin archivos). Apagable: MOVIL.sonidos ----------
 const mundoSonido = { get general() { return { sonidos: MOVIL.sonidos !== false, sonidosTiernos: MOVIL.tiernos !== false, balbuceo: MOVIL.sonidos !== false, volumen: MOVIL.volumen ?? 60, balbuceoVol: 60 }; }, dnd: false, protector: false };

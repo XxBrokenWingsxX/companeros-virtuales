@@ -751,7 +751,7 @@ function fila(emo, nom, extra, ...botones) {
 function pintarPlano() {
   const p = $('#plano'), gente = {};
   for (const o of mascotas.values()) gente[o.cuarto] = (gente[o.cuarto] || '') + (EMOJI[o.kind] || '🐾');
-  const orden = Object.keys(CUARTOS);
+  const orden = Object.keys(CUARTOS).filter((id) => !estado.cuartos[id].oculto);   // oculto: el cel no muestra los cuartos que dependen de la PC
   p.replaceChildren(...orden.map((id) => {
     const c = CUARTOS[id], abierto = estado.cuartos[id].abierto;
     const b = document.createElement('button'); b.className = id === actual ? 'actual' : '';
@@ -1072,7 +1072,7 @@ function accionBtn(texto, fn, clave) { const b = crear('button', { textContent: 
 function abrirMenuPuerta() {
   const m = $('#menu-puerta'), gente = {};
   for (const o of mascotas.values()) gente[o.cuarto] = (gente[o.cuarto] || '') + (EMOJI[o.kind] || '🐾');
-  const lugares = Object.keys(CUARTOS).filter((id) => id !== actual).map((id) => {
+  const lugares = Object.keys(CUARTOS).filter((id) => id !== actual && !estado.cuartos[id].oculto).map((id) => {
     const c = CUARTOS[id], abierto = estado.cuartos[id].abierto, b = document.createElement('button');
     b.className = 'lugar'; b.dataset.cuarto = id;
     b.innerHTML = '<span class="emo"></span><span class="n"></span><span class="gente"></span>';
