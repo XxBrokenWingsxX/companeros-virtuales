@@ -40,3 +40,12 @@ fs.writeFileSync(f, st);
 fs.mkdirSync(path.join(res, 'values-night'), { recursive: true });
 fs.writeFileSync(path.join(res, 'values-night', 'styles.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">\n        <item name="windowActionBar">false</item>\n        <item name="windowNoTitle">true</item>\n        <item name="android:background">@null</item>\n${extra}${barras(false)}    </style>\n</resources>\n`);
 console.log('icono y barras listos');
+
+// ---------- firma: SIEMPRE la llave fija de android-app/debug.keystore (si no, cada APK sale con llave nueva y no se instala encima del anterior) ----------
+{
+  let g2 = fs.readFileSync(bg, 'utf8');
+  const llave = path.join(__dirname, 'debug.keystore').replace(/\\/g, '/');
+  if (!g2.includes('cv-llave-fija')) g2 = g2.replace(/android \{/, `android {\n    // cv-llave-fija\n    signingConfigs { debug { storeFile file('${llave}'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }`);
+  fs.writeFileSync(bg, g2);
+  console.log('firma fija lista');
+}

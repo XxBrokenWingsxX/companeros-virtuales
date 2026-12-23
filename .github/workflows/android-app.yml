@@ -31,6 +31,12 @@ jobs:
       - run: mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: android-app/android
+      - name: Revisar que el APK quedó firmado con la llave fija (si no, no se instalaría encima)
+        run: |
+          ESPERADA=$(keytool -list -v -keystore debug.keystore -storepass android | grep 'SHA256:' | head -1)
+          REAL=$(keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep 'SHA256:' | head -1)
+          echo "esperada: $ESPERADA"; echo "real:     $REAL"
+          [ "$ESPERADA" = "$REAL" ] || { echo "::error::APK con llave distinta"; exit 1; }
       - name: Dejar el APK en una rama para bajarlo directo desde el cel
         run: |
           mkdir /tmp/apk && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/apk/cv-casita-debug.apk
