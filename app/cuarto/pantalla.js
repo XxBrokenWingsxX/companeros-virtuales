@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let desc = null, guar = null, gam = null, tel = null, tTel = 0, cal = null, juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let nov = [], anual = null, desc = null, guar = null, gam = null, tel = null, tTel = 0, cal = null, juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -19,7 +19,7 @@ export async function abrir(a = 'escritorio') {
   if (a === 'telefono') { tel = await ctx.app.zona('telefono', 'lista'); pintar(); return; }
   if (a === 'recordatorios') { rec = await ctx.app.zona('recordatorios', 'abrir'); cal = await ctx.app.zona('recordatorios', 'calendario'); pintar(); return; }
   if (a === 'diario') { diarioDatos = await ctx.app.zona('diario', 'lista'); foto = null; pintar(); return; }
-  if (a === 'album') { fotos = (await ctx.app.zona('album', 'lista'))?.fotos || []; pintar(); return; }
+  if (a === 'album') { fotos = (await ctx.app.zona('album', 'lista'))?.fotos || []; anual = await ctx.app.zona('album', 'anual').catch(() => null); pintar(); return; }
   if (a === 'buzon') { const r = await ctx.app.zona('buzon', 'lista'); cartas = r?.cartas || []; pintar(); return; }
   const r = await ctx.app.zona(ZONA, 'abrir');
   if (r?.error || !r?.iconos) { cerrar(); ctx.avisar(r?.error || 'No pude prender la compu.'); return; }
@@ -42,7 +42,7 @@ function pintar() {
   if (vista === 'diario') { p.replaceChildren(diario()); ctx.pedirCuadro(); return; }
   if (vista === 'album') { p.replaceChildren(album()); ctx.pedirCuadro(); return; }
   if (vista === 'buzon') { p.replaceChildren(buzon()); ctx.pedirCuadro(); return; }
-  const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : vista === 'descargas' ? descargas() : vista === 'gaming' ? gaming() : vista === 'semana' ? semana() : escritorio();
+  const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : vista === 'descargas' ? descargas() : vista === 'gaming' ? gaming() : vista === 'semana' ? semana() : vista === 'novedades' ? novedades() : escritorio();
   p.replaceChildren(marco(r.titulo, r.nodo, vista !== raiz)); ctx.pedirCuadro();
 }
 
@@ -57,6 +57,7 @@ async function alIcono(i) {
   if (i.limpia) return limpiarConMonito(i);   // tocar "Vaciar papelera" ya es el sí: la pantalla se cierra y se ve al compa trabajar
   vista = i.vista; guar = null;
   if (i.vista === 'descargas') desc = await ctx.app.zona('descargas', 'plan');
+  if (i.vista === 'novedades') nov = (await ctx.app.zona('novedades', 'lista')) || [];
   if (i.vista === 'gaming' || i.vista === 'semana') gam = await ctx.app.zona('gaming', 'lista');
   pintar();
 }
@@ -176,7 +177,26 @@ function album() {
     el('button', { className: 'primario', textContent: '📸 Tomar foto ahora', onclick: () => { cerrar(); ctx.app.accion('foto'); ctx.avisar('📸 ¡Sonrían!'); } }),
     el('button', { textContent: '📂 Abrir carpeta', onclick: () => ctx.app.zona('album', 'abrir') }),
     el('button', { textContent: '✨ Stickers de mis compañeros', onclick: async () => { ctx.avisar('✨ Haciendo stickers…'); const r = await ctx.app.zona('album', 'stickers', await ctx.stickers()); ctx.avisar(r?.error || `✨ ${r.n} stickers listos en la carpeta del álbum`); } }));
-  return el('div', { className: 'pant-monitor cuaderno', role: 'dialog', ariaLabel: 'Álbum' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, acciones, el('div', { className: 'polaroids' }, ...polaroids)), grande));
+  return el('div', { className: 'pant-monitor cuaderno', role: 'dialog', ariaLabel: 'Álbum' }, el('div', { className: 'pant-pantalla' }, barra, el('div', { className: 'pant-cuerpo' }, acciones, ...tuAnio(), el('div', { className: 'polaroids' }, ...polaroids)), grande));
+}
+
+// "Tu año con los compas" (resumen de diciembre; ajuste fechas.albumAnual): una hoja pegada arriba del álbum
+function tuAnio() {
+  const r = anual; if (!r || r.apagado || r.error) return [];
+  const horas = r.minutosJugados >= 60 ? `${Math.round(r.minutosJugados / 6) / 10} h` : `${r.minutosJugados} min`;
+  const dato = (e, n, t) => el('li', { textContent: `${e} ${n} · ${t}` });
+  return [el('section', { className: 'pant-caja' }, el('h3', { textContent: `📖 Tu año ${r.anio} con los compas` }), r.hayDatos ? el('ul', { className: 'pant-lista' },
+    dato('🍪', r.galletas, 'galletas ganadas'), dato('🖥️', r.diasEncendida, 'días con los compas en tu compu'), dato('🎮', r.minijuegos, 'veces que jugaron contigo'), dato('⏱️', horas, 'de juegos en la compu'), dato('🔥', r.racha, 'días seguidos, tu mejor racha'),
+    ...(r.mejorMes ? [dato('🌟', r.mejorMes.mes, `tu mejor mes (${r.mejorMes.galletas} 🍪)`)] : []), ...r.top.map((t, i) => dato(['🥇', '🥈', '🥉'][i], t.nombre, `+${t.n} 🍪`)),
+    ...(r.compas.length ? [el('li', { className: 'pant-sub', textContent: `Compas: ${r.compas.map((c) => c.nombre).join(', ')}` })] : []))
+    : el('p', { className: 'pant-sub', textContent: 'Todavía no hay mucho que contar: vuelve en unos días 🙂' }))];
+}
+
+// ---------- Novedades de la versión (antes una ventanita del panel): el periódico de la compu ----------
+function novedades() {
+  const l = Array.isArray(nov) ? nov : [];
+  return { titulo: '📰 ¿Qué hay de nuevo?', nodo: el('div', {}, ...(l.length ? l.map((n) => el('section', { className: 'pant-caja' }, el('h3', { textContent: `${n.titulo} · v${n.version}` }), el('ul', { className: 'pant-lista' }, ...n.cambios.map((c) => el('li', { textContent: c }))),
+    ...(n.probar ? [el('button', { textContent: n.probar.texto, onclick: async () => { const r = await ctx.app.zona(ZONA, 'poner', n.probar.ruta, n.probar.valor); ctx.avisar(r?.error || '✨ Listo'); } })] : []))) : [el('p', { className: 'pant-sub', textContent: 'No hay novedades guardadas.' })])) };
 }
 
 // ---------- Recordatorios: el pizarrón de corcho del reloj (agua, estirarse, pomodoro, citas, fechas) ----------

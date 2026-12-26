@@ -83,6 +83,13 @@
       "pista": "Cuánto jugaste esta semana."
     },
     {
+      "id": "novedades",
+      "emoji": "📰",
+      "nombre": "¿Qué hay de nuevo?",
+      "vista": "novedades",
+      "pista": "Lo que cambió en cada versión."
+    },
+    {
       "id": "salud",
       "emoji": "💖",
       "nombre": "Cómo anda",
