@@ -1,4 +1,11 @@
 {
+  "4.38.0": {
+    "titulo": "auditoría de Legacy",
+    "cambios": [
+      "Auditoría de Legacy: nuevo `cv auditoria-legacy` lista todo lo que aún puede abrir la ventana vieja y qué pantalla de la casita lo reemplaza.",
+      "Los avisos de la compu, las novedades y el buzón de la barrita ahora abren su pantalla dentro de la casita, no la ventana vieja."
+    ]
+  },
   "4.37.0": {
     "titulo": "Lo que faltaba del Legacy",
     "cambios": [
