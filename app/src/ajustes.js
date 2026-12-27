@@ -50,7 +50,7 @@ function ajustesIniciales() {
     casa: { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, camaraLibre: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, climatizacion: true, jueguitos: true, galletasAuto: true, herramientas: true, estaciones: true, recetas: true, logros: true, sinEncimar: true, camaraDeslizante: true, salidaPorPuerta: true, tiendaAtendida: true, comprarHablando: true, vecinosVivos: true, casaCompleta: false, mensajero: true, cuartoCompu: true, salaRecuerdos: true, salaCompas: true, pesca: true, barrita: true },
     escritorio: { guardian: true, iconos: true, posar: true, posarTecla: true, concentracion: true, pantalla: true },
     sprites: { parpadeo: true, brazos: true },
-    interfaz: { tema: 'auto', mundo: 'unico', adornos: true },   // mundo (4.18): unico | clasico (= Legacy, la ventana de siempre; src/zonas.js). Desde 4.31 el mundo único es lo normal
+    interfaz: { tema: 'auto', mundo: 'unico', adornos: true, clasicoVisible: false },   // mundo (4.18): unico | clasico (= Legacy, la ventana de siempre; src/zonas.js). Desde 4.31 el mundo único es lo normal. clasicoVisible (5.0.0): respaldo ESCONDIDO que devuelve atajos, botón y selector del modo clásico (sin control en el panel; se quita en 5.1.0)
     notas: [],
   };
 }
