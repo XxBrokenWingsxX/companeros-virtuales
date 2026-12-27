@@ -918,6 +918,7 @@ function iniciarRed() {
   red.on('equipos', (l) => aPanel('red:equipos', l));
   red.on('aviso', (t) => { send('aviso', t); aPanel('aviso', t); });
   // 4.38: emparejar se confirma DENTRO de la casita (el código de 6 cifras); panel.html solo si la casita no es el mundo
+  global.__red = red;   // para las pruebas
   red.on('emparejar', (d) => { if (mundoUnico()) enCasita({ emparejar: d }); else { abrirPanel('red', true); setTimeout(() => aPanel('red:emparejar', d), 600); } });
   red.on('emparejado', (d) => { if (mundoUnico()) { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto({ emparejado: d })); } else aPanel('red:emparejado', d); send('aviso', d.ok ? `¡Ya somos amigos de ${d.nombre}! 🤝` : 'No se emparejaron.'); });
   // 4.14: el mensaje se guarda en el buzón apenas llega (también con "no molestar"); no se repite si la otra compu lo reintenta

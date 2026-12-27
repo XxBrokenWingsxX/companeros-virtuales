@@ -17,6 +17,9 @@ module.exports = async (ctx) => {
   await C(`__cuarto.abrirVista('zona-computadora')`);
   t.ok('el escritorio abre la pantalla de la compu DENTRO de la casita (4.29), sin panel.html', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto')`), 15000) && !ventana('panel.html')?.getParentWindow());
   await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
+  global.__red.emit('emparejar', { nombre: 'Compu de prueba', codigo: '123456', pidio: true });   // 4.38: emparejar se confirma dentro de la casita
+  t.ok('emparejar muestra el código DENTRO de la casita, sin panel.html', await t.hasta(() => C(`document.querySelector('#pantalla .codigo')?.textContent === '123456'`), 8000) && !ventana('panel.html'));
+  await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
   await C(`app.accion('panel', 'juegos'); 0`); await espera(1500);   // 4.38: pedir juegos desde cualquier lado abre la máquina DENTRO de la casita
   t.ok('juegos se abre dentro de la casita, sin panel.html', await C(`!document.querySelector('#pantalla').classList.contains('oculto')`) && !ventana('panel.html'));
   await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
