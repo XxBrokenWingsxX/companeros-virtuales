@@ -2,8 +2,8 @@
 const P = require('../src/pantalla'), M = require('../ajustes-mundo.json'), fs = require('fs'), path = require('path');
 let mal = 0; const ok = (n, c, x = '') => { if (!c) mal++; console.log(c ? '✔' : '✘', n, x); };
 const html = fs.readFileSync(path.join(__dirname, '../panel/panel.html'), 'utf8');
-const { leer, leerRecordatorios } = require('../src/leer-ajustes-panel');
-ok('ajustes-mundo.json está al día con panel.html (cv ajustes-mundo)', JSON.stringify(leer(html)) === JSON.stringify(M.grupos) && JSON.stringify(leerRecordatorios(html)) === JSON.stringify(M.recordatorios));
+const { leer, leerRecordatorios, leerCompu } = require('../src/leer-ajustes-panel');
+ok('ajustes-mundo.json está al día con panel.html (cv ajustes-mundo)', JSON.stringify([...leer(html), ...leerCompu(html)]) === JSON.stringify(M.grupos) && JSON.stringify(leerRecordatorios(html)) === JSON.stringify(M.recordatorios));
 ok('todo ajuste del catálogo existe en el panel', P.controles().every((c) => html.includes(`data-ruta="${c.ruta}"`)));
 const A = { general: { sonidos: true, volumen: 40 }, habitat: {} };
 const lista = P.ajustes(A);

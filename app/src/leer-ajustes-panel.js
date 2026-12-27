@@ -14,6 +14,9 @@ function cajasDe(trozo, saltar = () => false) {
       else if (/<select/.test(h)) controles.push({ ruta, tipo: 'opciones', texto, numero: /data-num/.test(h), opciones: [...h.matchAll(/<option(?: value="([^"]*)")?>([^<]*)<\/option>/g)].map((o) => ({ v: o[1] ?? o[2], t: o[2] })) });
       else if (/type="time"/.test(h)) controles.push({ ruta, tipo: 'hora', texto: limpiar(h) || ruta });
     }
+    // horas sueltas (fuera de un <label>), como "de [..] a [..]" del no molestar
+    const sinLabels = c.replace(/<label[\s\S]*?<\/label>/g, '');
+    for (const m of sinLabels.matchAll(/<input[^>]*type="time"[^>]*data-ruta="([\w.]+)"/g)) controles.push({ ruta: m[1], tipo: 'hora', texto: /desde$/.test(m[1]) ? 'Desde' : /hasta$/.test(m[1]) ? 'Hasta' : m[1] });
     if (controles.length) cajas.push({ titulo, controles });
   }
   return cajas;
@@ -25,13 +28,15 @@ function leer(html) {
   const chips = {}; for (const m of tab.matchAll(/<button data-grupo="(\w+)"[^>]*>([^<]+)<\/button>/g)) chips[m[1]] = m[2].trim();
   const grupos = [];
   for (const g of tab.split('<div class="grupo').slice(1)) {
-    const id = /data-grupo="(\w+)"/.exec(g)?.[1]; if (!id || id === 'acerca') continue;
+    const id = /data-grupo="(\w+)"/.exec(g)?.[1]; if (!id) continue;
     const cajas = cajasDe(g);
     if (cajas.length) grupos.push({ id, nombre: chips[id] || id, cajas });
   }
   return grupos;
 }
+// la pestaña Mi compu: escritorio con vida y ordenar Descargas (el modo gaming tiene su propia pantalla)
+const leerCompu = (html) => { const cajas = cajasDe(pestana(html, 'compu'), (t) => /gaming/i.test(t)); return cajas.length ? [{ id: 'escritorio', nombre: '🖥️ Escritorio con vida', cajas }] : []; };
 // la pestaña Recordatorios: agua, estirar, pomodoro y las casillas de fechas (el calendario de Google lleva una dirección: sigue en la lista clásica)
 const leerRecordatorios = (html) => cajasDe(pestana(html, 'recordatorios'), (t) => /Google/.test(t));
 
-module.exports = { leer, leerRecordatorios };
+module.exports = { leer, leerRecordatorios, leerCompu };

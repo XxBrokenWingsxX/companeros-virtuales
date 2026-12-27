@@ -337,6 +337,16 @@
               "ruta": "noMolestar.horario.activo",
               "tipo": "bool",
               "texto": "Todos los días"
+            },
+            {
+              "ruta": "noMolestar.horario.desde",
+              "tipo": "hora",
+              "texto": "Desde"
+            },
+            {
+              "ruta": "noMolestar.horario.hasta",
+              "tipo": "hora",
+              "texto": "Hasta"
             }
           ]
         },
@@ -632,6 +642,103 @@
               "ruta": "clima.sinLentes",
               "tipo": "bool",
               "texto": "Gorra, visera o sombrilla en vez de lentes de sol"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acerca",
+      "nombre": "ℹ️ Acerca de",
+      "cajas": [
+        {
+          "titulo": "Acerca de",
+          "controles": [
+            {
+              "ruta": "general.novedades",
+              "tipo": "bool",
+              "texto": "✨ Contarme las novedades al actualizar"
+            },
+            {
+              "ruta": "general.amistades",
+              "tipo": "bool",
+              "texto": "💞 Los mejores amigos se juntan"
+            },
+            {
+              "ruta": "general.vidaSocial",
+              "tipo": "bool",
+              "texto": "Amistades, peleítas y antojos"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "escritorio",
+      "nombre": "🖥️ Escritorio con vida",
+      "cajas": [
+        {
+          "titulo": "💖 Salud general",
+          "controles": [
+            {
+              "ruta": "sistema.avisosCompu",
+              "tipo": "bool",
+              "texto": "Que mis compañeros me avisen si algo anda mal (disco lleno, mucho calor, poca memoria)"
+            }
+          ]
+        },
+        {
+          "titulo": "📥 Descargas",
+          "controles": [
+            {
+              "ruta": "sistema.ofrecerOrdenar",
+              "tipo": "bool",
+              "texto": "Que me ofrezcan ordenar cuando se junten muchas descargas"
+            }
+          ]
+        },
+        {
+          "titulo": "🖥️ Escritorio con vida",
+          "controles": [
+            {
+              "ruta": "escritorio.guardian",
+              "tipo": "bool",
+              "texto": "Que me avisen de duplicados e instaladores viejos en Descargas"
+            },
+            {
+              "ruta": "escritorio.iconos",
+              "tipo": "bool",
+              "texto": "Que jueguen con los íconos del escritorio"
+            },
+            {
+              "ruta": "escritorio.posar",
+              "tipo": "bool",
+              "texto": "Que posen cuando saques una captura de pantalla"
+            },
+            {
+              "ruta": "escritorio.posarTecla",
+              "tipo": "bool",
+              "texto": "Posar al instante al apretar ImprPant o Win+Mayús+S"
+            },
+            {
+              "ruta": "escritorio.concentracion",
+              "tipo": "bool",
+              "texto": "Modo concentración: si trabajas un rato en Word, Excel o código, se sientan a \"trabajar\" y te recuerdan tomar agua y descansar"
+            },
+            {
+              "ruta": "escritorio.pantalla",
+              "tipo": "bool",
+              "texto": "Reaccionar a lo que ves: aplauden con videos de cocina, bailan reggaetón y se asustan con terror"
+            }
+          ]
+        },
+        {
+          "titulo": "📊 Mi semana jugando",
+          "controles": [
+            {
+              "ruta": "gaming.lol",
+              "tipo": "bool",
+              "texto": "🏆 Festejar mis partidas de League of Legends (leen el resultado del cliente de LoL de esta compu, sin internet)"
             }
           ]
         }
