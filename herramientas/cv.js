@@ -27,6 +27,7 @@ const comandos = {
   'probar-pr': 'Imprime cómo correr y medir la rama de un PR en Windows con datos temporales (sin instalador, sin ImprPant)',
   'liberar-pr': 'En la rama de un PR de versión: notas desde novedades.json → armar → preparar → commit y push (no mergea)',
   'ajustes-mundo': 'Genera app/ajustes-mundo.json (ajustes dentro de la casita) desde panel.html; --revisar solo comprueba',
+  'datos-viejos': 'Genera los datos guardados de cada versión vieja (4.0→última) desde el git, para probar la actualización de datos',
   tema: 'Revisa los temas de color por temporada (contraste de cada par; --sueltos cuenta colores fuera de las variables)',
   rendimiento: 'Mide la casita por cuarto con muchos muebles (dibujados, triángulos, luces, ms) y compara con --etiqueta antes',
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',

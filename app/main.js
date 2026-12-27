@@ -54,20 +54,18 @@ iniciarRegistro(CARPETA);
 process.on('uncaughtException', (e) => log('ERROR no atrapado', e));
 process.on('unhandledRejection', (e) => log('ERROR promesa', e));
 
+// 5.0 S6 (src/partida.js): primero una restauración pendiente, luego la copia de seguridad si la versión cambió; todo ANTES de leer los datos
+const PARTIDA = require('./src/partida');
+try { PARTIDA.aplicarPendiente(CARPETA, { version: require('./package.json').version, log }); PARTIDA.respaldarSiCambioVersion(CARPETA, require('./package.json').version); } catch (e) { log('partida al arrancar:', e.message); }
 const ajustes = new Almacen(path.join(CARPETA, 'ajustes.json'), ajustesIniciales);
 const vida = new Almacen(path.join(CARPETA, 'vida.json'), vidaInicial);
 const A = () => ajustes.datos;
 const { Modelos } = require('./src/modelos');
 const modelos = new Modelos(CARPETA, log);   // .glb propios: viven solo en esta compu
 const estadisticas = crearEstadisticas(path.join(CARPETA, 'juegos.json'));
-// ajustes nuevos de versiones posteriores
-A().gaming = { activo: true, energia: true, prioridad: true, onedrive: true, sincronizadores: true, saludo: true, lol: true, juegos: [], ...(A().gaming || {}) };
-// 3.4.0: lo que había elegido antes (batería, CPU, estirarse) pasa a las opciones nuevas, una sola vez
-if (habitat.migrar(A())) ajustes.guardar();
-if (ZONAS.migrarMundo(A())) ajustes.guardar();
+// ajustes de versiones anteriores (3.x, 4.x) al día: src/datos-al-dia.js
+if (require('./src/datos-al-dia').datosAlDia(A())) ajustes.guardar();
 if (process.env.CV_PRUEBAS_LEGACY) A().interfaz = { ...A().interfaz, mundo: 'clasico', mundoMigrado: true };   // solo pruebas: las suites de siempre arrancan en Legacy (la ventana de siempre)   // 4.31: el mundo único (la casita) es lo normal; Legacy sigue en Ajustes
-// mascotas nuevas que salieron después de instalar (como Serpi): aparecen apagaditas en la lista
-for (const k of ['serpi', 'mailo']) if (!A().mascotas.some((m) => m.kind === k)) { A().mascotas.push(nuevaMascota(k, { activo: false })); ajustes.guardar(); }
 
 // Estrategia para esconder/mostrar la ventana de los compas (archivo opcional estrategia-ventana.txt en la carpeta de datos):
 //  'opacidad' (por defecto): la ventana NUNCA se esconde de verdad; se pone transparente y sin ratón. Evita el bug de Windows
@@ -1249,6 +1247,33 @@ function registrarIPC() {
   ipcMain.handle('diario:borrar', (_e, id) => diarioBorrar(id));
   // 4.29 diario y álbum dentro de la casita (cuarto/pantalla.js)
   ACCIONES_ZONA.diario = { lista: () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), firma: A().diario?.firma || '' }), agregar: diarioAgregar, borrar: diarioBorrar };
+  // 5.0 S6 guardar y restaurar la partida dentro de la casita (src/partida.js). Restaurar deja la partida pendiente y reinicia: se aplica al arrancar.
+  const reiniciarApp = () => setTimeout(() => { app.relaunch(); app.quit(); }, 600);
+  const leerResumen = (ruta) => { const r = PARTIDA.leerArchivo(String(ruta)); return r.ok ? { ok: true, ruta: String(ruta), resumen: PARTIDA.resumen(r.partida) } : { error: r.error }; };
+  ACCIONES_ZONA[PARTIDA.ZONA] = {
+    [PARTIDA.ACCIONES.lista]() { return { copias: PARTIDA.listarRespaldos(CARPETA) }; },
+    async [PARTIDA.ACCIONES.guardar]() {
+      ajustes.guardar(true); vida.guardar(true);
+      const r = await dialog.showSaveDialog(cuartoWin || undefined, { title: 'Guardar mi partida', defaultPath: path.join(app.getPath('documents'), PARTIDA.nombreSugerido()), filters: [{ name: 'Partida de Compañeros virtuales', extensions: ['json'] }] });
+      if (r.canceled || !r.filePath) return { cancelado: true };
+      const g = PARTIDA.guardarArchivo(CARPETA, r.filePath, { version: require('./package.json').version });
+      log('partida guardada en archivo:', g.ok ? g.archivos.join(', ') : g.error);
+      return g.ok ? { ok: true, ruta: r.filePath, archivos: g.archivos } : { error: g.error };
+    },
+    async [PARTIDA.ACCIONES.elegir]() {
+      const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: 'Elige tu partida guardada', filters: [{ name: 'Partida de Compañeros virtuales', extensions: ['json'] }], properties: ['openFile'] });
+      return r.canceled || !r.filePaths[0] ? { cancelado: true } : leerResumen(r.filePaths[0]);
+    },
+    [PARTIDA.ACCIONES.restaurarArchivo](ruta) {
+      const l = PARTIDA.leerArchivo(String(ruta)); if (!l.ok) return { error: l.error };
+      const r = PARTIDA.programarRestauracion(CARPETA, l.partida); if (!r.ok) return { error: r.error };
+      log('partida: restaurando desde archivo, reiniciando'); reiniciarApp(); return { ok: true };
+    },
+    [PARTIDA.ACCIONES.restaurarCopia](nombre) {
+      const r = PARTIDA.restaurarRespaldo(CARPETA, nombre); if (!r.ok) return { error: r.error };
+      log('partida: restaurando copia', nombre, ', reiniciando'); reiniciarApp(); return { ok: true };
+    },
+  };
   ACCIONES_ZONA.novedades = { lista: () => novedades.entradas(require('./novedades.json'), require('./package.json').version) };   // 4.37 las novedades se leen en la compu de la casita
   ACCIONES_ZONA.album = {
     lista: () => ({ fotos: listaAlbum() }),

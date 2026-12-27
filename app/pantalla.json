@@ -90,6 +90,13 @@
       "pista": "Lo que cambió en cada versión."
     },
     {
+      "id": "partida",
+      "emoji": "💾",
+      "nombre": "Mi partida",
+      "vista": "partida",
+      "pista": "Guardar todo en un archivo, devolverlo, o volver a una copia de antes de actualizar."
+    },
+    {
       "id": "salud",
       "emoji": "💖",
       "nombre": "Cómo anda",
