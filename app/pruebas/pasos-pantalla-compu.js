@@ -12,7 +12,7 @@ module.exports = async (ctx) => {
   await irA('cuartocompu');
   const ventanasAntes = BrowserWindow.getAllWindows().length;
   t.ok('el objeto de la compu existe en el cuarto de la compu', await C(`__cuarto.abrirVista('zona-computadora')`));
-  t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 8`), 15000));
+  t.ok('se abre la pantalla de la compu en la casita', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto') && document.querySelectorAll('#pantalla .pant-icono').length === 9`), 15000));
   t.ok('no se abrió ninguna ventana nueva', BrowserWindow.getAllWindows().length === ventanasAntes);
   t.ok('la compu abre SOLO lo de la compu (sin Ajustes ni lista clásica)', await C(`![...document.querySelectorAll('#pantalla .pant-icono')].some((b) => /Ajustes|clásica/.test(b.textContent))`));
   await C(`[...document.querySelectorAll('#pantalla .pant-icono')].find((b) => /papelera/i.test(b.textContent)).click(); 0`);

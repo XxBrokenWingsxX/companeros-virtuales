@@ -3,7 +3,7 @@
 // cuarto.js la vincula con Pantalla.vincular({...}) y llama Pantalla.abrir('escritorio'|'ajustes'|'salud').
 import { correr as animar } from './efectos-limpieza.js';
 const ZONA = 'pantalla';
-let nov = [], anual = null, desc = null, guar = null, gam = null, tel = null, tTel = 0, cal = null, juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
+let par = {}, parSeguro = null, nov = [], anual = null, desc = null, guar = null, gam = null, tel = null, tTel = 0, cal = null, juegosL = [], rec = null, tPomo = 0, cartas = [], diarioDatos = null, fotos = [], foto = null, ctx = null, vista = 'escritorio', raiz = 'escritorio', datos = null, grupo = null, ocupado = false;   // raíz = lo que abrió el objeto: cada objeto abre SOLO su sección
 const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
@@ -42,7 +42,7 @@ function pintar() {
   if (vista === 'diario') { p.replaceChildren(diario()); ctx.pedirCuadro(); return; }
   if (vista === 'album') { p.replaceChildren(album()); ctx.pedirCuadro(); return; }
   if (vista === 'buzon') { p.replaceChildren(buzon()); ctx.pedirCuadro(); return; }
-  const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : vista === 'descargas' ? descargas() : vista === 'gaming' ? gaming() : vista === 'semana' ? semana() : vista === 'novedades' ? novedades() : escritorio();
+  const r = vista === 'ajustes' ? ajustes() : vista === 'salud' ? salud() : vista === 'descargas' ? descargas() : vista === 'gaming' ? gaming() : vista === 'semana' ? semana() : vista === 'novedades' ? novedades() : vista === 'partida' ? partida() : escritorio();
   p.replaceChildren(marco(r.titulo, r.nodo, vista !== raiz)); ctx.pedirCuadro();
 }
 
@@ -58,6 +58,7 @@ async function alIcono(i) {
   vista = i.vista; guar = null;
   if (i.vista === 'descargas') desc = await ctx.app.zona('descargas', 'plan');
   if (i.vista === 'novedades') nov = (await ctx.app.zona('novedades', 'lista')) || [];
+  if (i.vista === 'partida') { par = (await ctx.app.zona('partida', 'lista')) || {}; parSeguro = null; }
   if (i.vista === 'gaming' || i.vista === 'semana') gam = await ctx.app.zona('gaming', 'lista');
   pintar();
 }
@@ -197,6 +198,33 @@ function novedades() {
   const l = Array.isArray(nov) ? nov : [];
   return { titulo: '📰 ¿Qué hay de nuevo?', nodo: el('div', {}, ...(l.length ? l.map((n) => el('section', { className: 'pant-caja' }, el('h3', { textContent: `${n.titulo} · v${n.version}` }), el('ul', { className: 'pant-lista' }, ...n.cambios.map((c) => el('li', { textContent: c }))),
     ...(n.probar ? [el('button', { textContent: n.probar.texto, onclick: async () => { const r = await ctx.app.zona(ZONA, 'poner', n.probar.ruta, n.probar.valor); ctx.avisar(r?.error || '✨ Listo'); } })] : []))) : [el('p', { className: 'pant-sub', textContent: 'No hay novedades guardadas.' })])) };
+}
+
+// ---------- Mi partida (5.0): guardar todo en un archivo, devolverlo, o volver a una copia de antes de actualizar ----------
+// Solo dibuja y pide; qué entra en la partida y cómo se restaura lo decide src/partida.js (main). Restaurar reinicia la app sola.
+const fechaLinda = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('es-MX', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+const motivoDe = (c) => /^antes-de-restaurar/.test(c.motivo) ? 'Antes de devolver una partida' : /^antes-de-/.test(c.motivo) ? `Antes de actualizar a la ${c.motivo.slice(9)}` : 'Copia';
+function partida() {
+  const aviso = (t) => ctx.avisar(t);
+  const resumenTxt = (r) => [r.compas != null ? `${r.compas} compa${r.compas === 1 ? '' : 's'} en casa` : '', r.galletas != null ? `${r.galletas} 🍪` : '', r.muebles != null ? `${r.muebles} muebles` : '', r.app ? `de la ${r.app}` : '', r.fecha ? `(${fechaLinda(r.fecha)})` : ''].filter(Boolean).join(' · ');
+  const pedir = (tipo, valor, titulo, detalle) => { parSeguro = { tipo, valor, titulo, detalle }; pintar(); };
+  const copias = par?.copias || [];
+  const caja = parSeguro ? el('section', { className: 'pant-caja' }, el('h3', { textContent: '¿Seguro?' }), el('p', { className: 'pant-sub', textContent: `${parSeguro.titulo}${parSeguro.detalle ? ' — ' + parSeguro.detalle : ''}` }),
+    el('p', { className: 'pant-sub', textContent: 'Antes guardo una copia de lo que tienes ahorita, y la app se reinicia sola para ponerlo.' }),
+    el('div', { className: 'pant-fila-botones' },
+      el('button', { className: 'primario', textContent: 'Sí, devolver', onclick: async () => { const p = parSeguro; parSeguro = null; const r = await ctx.app.zona('partida', p.tipo, p.valor); if (r?.error) { aviso(r.error); pintar(); } else aviso('💾 Devolviendo tu partida… la app se reinicia en un momento'); } }),
+      el('button', { textContent: 'No, dejarlo como está', onclick: () => { parSeguro = null; pintar(); } }))) : null;
+  return { titulo: '💾 Mi partida', nodo: el('div', {},
+    el('p', { className: 'pant-sub', textContent: 'Tus compas, ajustes, galletas y casita caben en un solo archivo. Guárdalo en un lugar seguro (o llévalo a otra compu). Las fotos del álbum, las del diario y los modelos propios (.glb) NO van dentro porque pesan cientos de MB y harían el archivo enorme y lento: para llevarlas a otra compu copia la carpeta de fotos a mano.' }),
+    ...(caja ? [caja] : []),
+    el('section', { className: 'pant-caja' }, el('h3', { textContent: 'En un archivo' }), el('div', { className: 'pant-fila-botones' },
+      el('button', { className: 'primario', textContent: '💾 Guardar mi partida', onclick: async () => { const r = await ctx.app.zona('partida', 'guardar'); if (r?.cancelado) return; aviso(r?.error || '💾 ¡Listo! Tu partida quedó guardada'); } }),
+      el('button', { textContent: '📷 Abrir carpeta de fotos', title: 'Para copiarlas a mano a otra compu', onclick: () => ctx.app.zona('album', 'abrir') }),
+      el('button', { textContent: '📂 Devolver una partida guardada', onclick: async () => { const r = await ctx.app.zona('partida', 'elegir'); if (r?.cancelado) return; if (r?.error) return aviso(r.error); pedir('restaurarArchivo', r.ruta, 'Voy a reemplazar lo de ahorita por la partida del archivo', resumenTxt(r.resumen)); } }))),
+    el('section', { className: 'pant-caja' }, el('h3', { textContent: 'Copias de antes de actualizar' }),
+      el('p', { className: 'pant-sub', textContent: 'Cada vez que la app se actualiza guarda sola una copia de cómo estaba todo. Si algo no te gusta, puedes volver.' }),
+      ...(copias.length ? copias.map((c) => el('div', { className: 'pant-fila-botones' }, el('span', { textContent: `${motivoDe(c)} · ${fechaLinda(c.fecha)}` }),
+        el('button', { textContent: 'Volver a esta', onclick: () => pedir('restaurarCopia', c.nombre, `Voy a volver a como estaba el ${fechaLinda(c.fecha)}`, c.app ? `era la versión ${c.app}` : '') }))) : [el('p', { className: 'pant-sub', textContent: 'Todavía no hay copias: aparecen en la próxima actualización.' })]))) };
 }
 
 // ---------- Recordatorios: el pizarrón de corcho del reloj (agua, estirarse, pomodoro, citas, fechas) ----------
