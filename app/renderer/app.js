@@ -214,7 +214,8 @@ desk.onCommand((cmd, arg) => {
   switch (cmd) {
     case 'ajustes': aplicarAjustes(arg); break;
     case 'modelos': world.modelosExt = arg || []; refrescarExternos(); break;
-    case 'vida': world.vida = { ...world.vida, ...arg }; break;
+    // main solo manda lo suyo (galletas, casa, cuarto). Los puntos de cada compa los lleva ESTA ventana: si se aceptara el pets de main (guardado con 1.5 s de retraso) se perdería lo ganado entre un guardado y otro
+    case 'vida': { const { pets: _pets, ...deMain } = arg || {}; world.vida = { ...world.vida, ...deMain }; break; }
     case 'eco-aviso': world.decir(arg); break;
     case 'compartir-platillo': {   // 4.11: el platillo del horno se comparte: abrazo grupal y más cariño entre todos
       const ps = world.pets.filter((p) => !p.oculto && !p.visitante);
