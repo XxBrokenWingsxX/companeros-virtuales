@@ -412,9 +412,9 @@ export class Escena3D {
         if (h === this.ultimaHuella && this.huellaTam === r.domElement.width) { this.saltados = (this.saltados || 0) + 1; return; }
         this.ultimaHuella = h; this.huellaTam = r.domElement.width;
       } else this.ultimaHuella = null;
-      r.render(this.scene, this.camera); return;
+      this.dibujados = (this.dibujados || 0) + 1; r.render(this.scene, this.camera); return;
     }
-    this.ultimaHuella = null;
+    this.ultimaHuella = null; this.dibujados = (this.dibujados || 0) + 1;
     for (const o of cortados) o.outer.visible = false;
     r.render(this.scene, this.camera);
     const todos = [...this.objs.values()].filter((o) => o.outer.visible);

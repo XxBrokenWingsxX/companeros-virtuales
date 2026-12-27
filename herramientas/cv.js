@@ -24,6 +24,7 @@ const comandos = {
   'verificar-release': 'Compara el Release publicado con publicar/X.Y.Z/ (huella, archivos, latest.yml)',
   'mensaje-esposa': 'Escribe el mensaje con los pasos para instalar a mano en la PC de su esposa',
   'medir-windows': 'Imprime el comando de PowerShell para medir RAM/GPU/VRAM en Windows',
+  'probar-pc': 'Kit de pruebas en PC real (guía, paquete para otra PC, informe pegable): RAM, cuadros, VRAM y lista guiada',
   'probar-pr': 'Imprime cómo correr y medir la rama de un PR en Windows con datos temporales (sin instalador, sin ImprPant)',
   'liberar-pr': 'En la rama de un PR de versión: notas desde novedades.json → armar → preparar → commit y push (no mergea)',
   'ajustes-mundo': 'Genera app/ajustes-mundo.json (ajustes dentro de la casita) desde panel.html; --revisar solo comprueba',
