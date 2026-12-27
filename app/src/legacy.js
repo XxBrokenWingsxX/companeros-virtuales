@@ -6,4 +6,7 @@ function destino(datos, pestana, unico) {
   const p = datos?.pantallaDePestana?.[pestana], c = datos?.cuartoDePestana?.[pestana];
   return p ? { pantalla: p } : c ? { cuarto: c } : null;
 }
-module.exports = { destino };
+// 5.0.0: el modo clásico (Legacy) queda OCULTO: ni atajos "lista clásica", ni botón en Ajustes, ni selector de «Cómo se ve la app».
+// Respaldo escondido: interfaz.clasicoVisible = true en ajustes.json los devuelve (se quita en 5.1.0). Quien ya vive en clásico lo sigue viendo.
+const clasicoVisible = (interfaz) => !!interfaz && (interfaz.clasicoVisible === true || interfaz.mundo === 'clasico');
+module.exports = { destino, clasicoVisible };

@@ -394,7 +394,7 @@ function datosCuarto(extra = {}) {
   return {
     ...vistaCasa(), ajustesCasa: { apilarLibre: (A().casa || {}).apilarLibre !== false, ventanasNuevas: (A().casa || {}).ventanasNuevas !== false, lamparasSoloNoche: (A().casa || {}).lamparasSoloNoche !== false, arbustosFijos: (A().casa || {}).arbustosFijos !== false, busquedaTienda: (A().casa || {}).busquedaTienda !== false, ranaViva: (A().casa || {}).ranaViva !== false, ventanasEditables: (A().casa || {}).ventanasEditables !== false, camaraLibre: (A().casa || {}).camaraLibre !== false, lucesManuales: (A().casa || {}).lucesManuales !== false, fondosVentana: (A().casa || {}).fondosVentana !== false, usanMuebles: (A().casa || {}).usanMuebles !== false, ...Object.fromEntries(['closet', 'menuCompa', 'ropaEnCasa', 'coloresCama', 'climatizacion', 'jueguitos', 'galletasAuto', 'herramientas', 'estaciones', 'recetas', 'logros', 'camaraDeslizante', 'salidaPorPuerta', 'tiendaAtendida', 'comprarHablando', 'vecinosVivos', 'pesca', 'cuartoCompu', 'salaRecuerdos', 'salaCompas', 'mensajero', 'barrita'].map((k) => [k, (A().casa || {})[k] !== false])), casaCompleta: (A().casa || {}).casaCompleta === true, volumen: volumenCasa() }, galletas: vida.datos.galletas || 0, noche, escondidos, aqui: escondidos || noche,
     tema: temaActual(), buzonNuevos: buzon.noLeidos().length, noMolestar: !!(A().noMolestar || {}).manual, mundo: mundoUnico() ? 'unico' : 'clasico',
-    zonas: { objetos: ZONAS_CASITA, atajos: ZONAS.atajos(ZONAS_DATOS), datos: datosDeZonas() },
+    zonas: { objetos: ZONAS_CASITA, atajos: LEGACY.clasicoVisible(A().interfaz) ? ZONAS.atajos(ZONAS_DATOS) : [], datos: datosDeZonas() }, clasico: LEGACY.clasicoVisible(A().interfaz),
     mascotas: A().mascotas.filter(viveEnCasa).map(({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, activo }) => ({ id, kind, nombre, accesorio, cuerpo, pies, premio, quitar, fija: !activo, xp: vida.datos.pets?.[id]?.xp || 0 })),
     modelos: (A().general || {}).modelosExternos === false ? [] : modelos.lista, sprites: A().sprites, ...extra,
   };
@@ -1133,7 +1133,7 @@ function registrarIPC() {
     if (ruta.startsWith('avisos.calendario')) calendario.refrescar(true).then(() => aPanel('calendario', calendario.estado()));
     if (ruta.startsWith('habitat') || ruta === 'sistema.tostadora' || ruta === 'sistema.ahorroVigilante') alCambiarHabitat();
     if (ruta === 'sistema.tostadora') recargarPorTostadora();
-    if (ruta === 'mascotas' || ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
+    if (ruta === 'mascotas' || ruta.startsWith('casa.') || ruta === 'general.sonidos' || ruta === 'general.volumen' || ruta === 'interfaz.clasicoVisible') avisarCuarto();                 // la casita cambia al momento (apilar, ventanas)
     if (ruta === 'red.activo' && red) { if (valor) red.iniciar(); else red.parar(); }
     if (ruta.startsWith('red.nombreEquipo') && red) { /* se anuncia con el nombre nuevo al reiniciar */ }
     if (ruta === 'interfaz.tema' || ruta === 'interfaz.adornos' || ruta === 'sistema.tostadora') avisarTema(true);
@@ -1142,6 +1142,7 @@ function registrarIPC() {
     return A();
   };
   ipcMain.handle('ajustes:poner', (_e, ruta, valor) => ponerAjuste(ruta, valor));
+  global.__ponerAjuste = ponerAjuste;   // para las pruebas
   // 4.29 pantalla de la compu dentro de la casita (src/pantalla.js): solo ajustes de la lista, y limpiezas de la lista
   ACCIONES_ZONA[pantallaCompu.ZONA] = {
     juegos: () => ({ juegos: pantallaCompu.PANT.juegos }),

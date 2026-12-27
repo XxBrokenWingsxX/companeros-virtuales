@@ -12,7 +12,9 @@ module.exports = async (ctx) => {
   t.ok('…en la Sala de gestión', await t.hasta(() => C(`__cuarto.actual === 'gestion'`), 10000));
   await espera(1500);
   t.ok('la sala trae sus objetos ya puestos', (await C(`__cuarto.zonaG?.children.length || 0`)) >= 2);
-  t.ok('hay atajos de la vista en lista', (await C(`document.querySelectorAll('#atajos button').length`)) >= 6);
+  t.ok('5.0.0: el modo clásico va oculto (sin atajos "lista clásica")', (await C(`document.querySelectorAll('#atajos button').length`)) === 0);
+  global.__ponerAjuste('interfaz.clasicoVisible', true); await espera(1500);   // el respaldo escondido los devuelve
+  t.ok('con el respaldo escondido prendido hay atajos de la vista en lista', await t.hasta(async () => (await C(`document.querySelectorAll('#atajos button').length`)) >= 6, 8000));
   await C(`__cuarto.ir('cuartocompu')`); await espera(1500);
   await C(`__cuarto.abrirVista('zona-computadora')`);
   t.ok('el escritorio abre la pantalla de la compu DENTRO de la casita (4.29), sin panel.html', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto')`), 15000) && !ventana('panel.html')?.getParentWindow());

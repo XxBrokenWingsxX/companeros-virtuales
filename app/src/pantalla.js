@@ -13,8 +13,9 @@ const buscar = (ruta, m = MUNDO) => controles(m).find((c) => c.ruta === ruta);
 
 // la lista de ajustes con su valor de ahora (la casita la dibuja tal cual)
 function ajustes(A, m = MUNDO) {
-  const poner = (c) => ({ ...c, valor: leer(A, c.ruta) });
-  return m.grupos.map((g) => ({ id: g.id, nombre: g.nombre, cajas: g.cajas.map((c) => ({ titulo: c.titulo, controles: c.controles.map(poner) })) }));
+  const poner = (c) => ({ ...c, valor: leer(A, c.ruta) }), clasico = require('./legacy').clasicoVisible(A.interfaz);
+  const visible = (c) => clasico || c.ruta !== 'interfaz.mundo';   // 5.0.0: el selector de Legacy se esconde
+  return m.grupos.map((g) => ({ id: g.id, nombre: g.nombre, cajas: g.cajas.map((c) => ({ titulo: c.titulo, controles: c.controles.filter(visible).map(poner) })) }));
 }
 
 // valida y acomoda un valor: solo rutas de la lista; devuelve { ok, valor } o { ok:false, error }
