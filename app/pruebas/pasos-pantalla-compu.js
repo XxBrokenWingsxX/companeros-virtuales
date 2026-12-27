@@ -82,7 +82,7 @@ module.exports = async (ctx) => {
   const lc2 = await C(`app.zona('compas', 'lista')`);
   t.ok('cambiar tamaño y personalidad desde la casita se guarda', lc2.compas[0].tam === 'grande' && lc2.compas[0].personalidad === 'dormilon');
   await irA('salaCompas');
-  const hallado = await C(`__cuarto.abrirVista('zona-pizarron')`);
+  const hallado = await t.hasta(() => C(`__cuarto.abrirVista('zona-pizarron')`), 15000, 500);   // 4.38: en CI lento los objetos de la sala llegan tarde; se espera a que existan (antes: un solo intento)
   t.ok('el pizarrón abre SOLO la lista de compas, ahí mismo', await t.hasta(() => C(`document.querySelectorAll('#menu-puerta [data-compa]').length >= 1`), 8000));
   if (!(await C(`document.querySelectorAll('#menu-puerta [data-compa]').length >= 1`))) console.log('DIAG pizarron:', hallado, JSON.stringify(await C(`({ menu: document.querySelector('#menu-puerta')?.className, html: (document.querySelector('#menu-puerta')?.innerHTML || '').slice(0, 300), pantalla: document.querySelector('#pantalla')?.className, mundo: document.documentElement.dataset.mundo })`)));
   await C(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 0`);

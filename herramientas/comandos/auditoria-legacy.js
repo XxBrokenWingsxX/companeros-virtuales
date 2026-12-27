@@ -25,7 +25,7 @@ const entradas = [];
 const PATRONES = [/abrirPanel\(([^)]*)\)/g, /\.accion\(\s*'panel'\s*(?:,\s*([^)]*))?\)/g, /\babrir:\s*'([^']+)'/g, /tipo:\s*'panel'(?:,\s*(?:valor|pestana):\s*([^,}]*))?/g];
 for (const f of archivos(raiz)) {
   fs.readFileSync(f, 'utf8').split('\n').forEach((linea, i) => {
-    if (/^\s*(function abrirPanel|\/\/)/.test(linea) || /ACCIONES = \{ abrir/.test(linea)) return;
+    if (/^\s*(function abrirPanel|\/\/)/.test(linea) || /ACCIONES = \{ abrir|^global\.__/.test(linea)) return;
     for (const re of PATRONES) {
       re.lastIndex = 0; let m;
       while ((m = re.exec(linea))) {

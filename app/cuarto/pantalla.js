@@ -8,6 +8,23 @@ const $ = (s) => document.querySelector(s);
 const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 
 export function vincular(c) { ctx = c; }
+// 4.38 emparejar con otra compu: el código de 6 cifras se confirma aquí (antes solo en panel.html). La lógica es de main (red.confirmarEmparejar).
+let emparejando = false;
+export function emparejar(d) {
+  emparejando = true; const p = $('#pantalla'); p.classList.remove('oculto'); vista = raiz = 'emparejar';
+  const dilo = async (ok) => { await ctx.app.zona('telefono', 'confirmar', ok); if (!ok) { emparejando = false; cerrar(); } };
+  const si = el('button', { className: 'primario', textContent: 'Sí, coinciden', onclick: () => { si.disabled = true; si.textContent = 'Esperando a la otra compu…'; dilo(true); } });
+  p.replaceChildren(marco('🤝 Conectar con ' + d.nombre, el('div', {},
+    el('p', { className: 'pant-sub', textContent: d.pidio ? `${d.nombre} quiere conectarse con esta compu. ¿Ves este mismo número en su pantalla?` : `Revisa que en la pantalla de ${d.nombre} aparezca este mismo número:` }),
+    el('div', { className: 'codigo', textContent: d.codigo, style: 'font-size:2.2em;letter-spacing:.2em;text-align:center;margin:.4em 0' }),
+    el('p', { className: 'pant-sub', textContent: 'Si los números son iguales, dale "Sí, coinciden" en las dos compus. Así nadie más se puede colar.' }),
+    el('div', { className: 'pant-fila-botones' }, el('button', { textContent: 'No coinciden', onclick: () => dilo(false) }), si))));
+  ctx.pedirCuadro();
+}
+export function emparejado(d) {
+  if (!emparejando) return; emparejando = false;
+  cerrar(); ctx.avisar(d.ok ? `🤝 ¡Listo! Ya están conectadas con ${d.nombre}` : 'No se conectaron. Pueden intentarlo otra vez.');
+}
 export const abierta = () => !$('#pantalla').classList.contains('oculto');
 
 export async function abrir(a = 'escritorio') {

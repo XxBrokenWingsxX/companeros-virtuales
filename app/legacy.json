@@ -24,7 +24,7 @@
     {
       "donde": "app/main.js",
       "texto": "abrirPanel('red', true)",
-      "motivo": "emparejar con otra compu: la confirmación aún solo vive en panel.html (hueco conocido)"
+      "motivo": "emparejar en modo clásico (el respaldo); en el mundo único se confirma dentro de la casita"
     }
   ]
 }
