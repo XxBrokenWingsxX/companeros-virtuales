@@ -20,7 +20,7 @@ ok('exporta lo de la partida', ['ajustes.json', 'vida.json', 'diario/diario.json
 ok('no lleva la identidad ni las claves de red', !p.archivos['identidad.json'] && !JSON.stringify(p).includes('NO SALE'));
 ok('no lleva con quién está emparejada ni el nombre del equipo', !p.archivos['ajustes.json'].red.emparejados && !p.archivos['ajustes.json'].red.nombreEquipo && p.archivos['ajustes.json'].red.activo === true);
 ok('valida', P.validar(p).ok);
-ok('nombre sugerido', P.nombreSugerido(hora('2026-12-27T10:00:00Z')) === 'partida-companeros-2026-12-27.json');
+ok('nombre sugerido', P.nombreSugerido(hora('2026-12-27T10:00:00Z')) === 'partida-companeros-2026-12-27.zip' && P.nombreSugerido(hora('2026-12-27T10:00:00Z'), 'json').endsWith('.json'));
 const arch = path.join(nueva(), 'mi-partida.json');
 ok('guarda el archivo', P.guardarArchivo(a, arch, { version: '4.38.0' }).ok && fs.existsSync(arch));
 ok('lo lee y valida', P.leerArchivo(arch).ok);
@@ -76,5 +76,38 @@ ok('dos copias en el mismo segundo no se pisan', (() => { const g = nueva(); sem
 poner(d, 'vida.json', { galletas: 1 });
 ok('restaura desde una copia automática', P.restaurarRespaldo(d, r2.nombre).ok && P.aplicarPendiente(d).aplicado && j(d, 'vida.json').galletas === 20);
 ok('nombres de copia con rutas se rechazan', !P.restaurarRespaldo(d, '../../etc').ok && !P.restaurarRespaldo(d, '20260101-000000-no-existe').ok);
+
+// --- .zip con fotos y modelos ---
+const png = (n) => Buffer.alloc(200000 + n, n);
+const z1 = nueva(), fotos1 = path.join(nueva(), 'Album'); sembrar(z1, 321, 'Capi del zip');
+fs.mkdirSync(fotos1); fs.writeFileSync(path.join(fotos1, 'foto-2026-12-01.png'), png(1)); fs.writeFileSync(path.join(fotos1, 'sticker-capi.png'), png(2)); fs.writeFileSync(path.join(fotos1, 'notas.txt'), 'no');
+fs.mkdirSync(path.join(z1, 'modelos')); fs.writeFileSync(path.join(z1, 'modelos', 'm1.glb'), png(3)); poner(z1, 'modelos/indice.json', [{ id: 'm1', tipo: 'glb' }]);
+fs.mkdirSync(path.join(z1, 'diario', 'fotos'), { recursive: true }); fs.writeFileSync(path.join(z1, 'diario', 'fotos', 'd1.png'), png(4));
+const zip = path.join(nueva(), 'p.zip');
+const gz = P.guardarZip(z1, zip, { version: '4.38.0', fotos: fotos1 });
+ok('guarda el .zip con fotos, modelos y fotos del diario', gz.ok && gz.extra.fotos === 2 && gz.extra.modelos === 2 && gz.extra['diario-fotos'] === 1, JSON.stringify(gz));
+ok('el .zip lo abre cualquier programa (unzip -t)', (() => { const r = require('child_process').spawnSync('unzip', ['-tq', zip]); return r.error ? true : r.status === 0; })());
+const lz = P.leerArchivo(zip);
+ok('lee el .zip y cuenta lo que trae', lz.ok && lz.zip && lz.extras.fotos === 2 && lz.extras.modelos === 2, JSON.stringify(lz.extras));
+ok('un .json de antes se sigue aceptando', P.leerArchivo(arch).ok && !P.leerArchivo(arch).zip);
+// restaurar en OTRA compu
+const z2 = nueva(), fotos2 = path.join(nueva(), 'Album2'); sembrar(z2, 1, 'Otro'); fs.mkdirSync(fotos2); fs.writeFileSync(path.join(fotos2, 'foto-2026-12-01.png'), Buffer.from('LOCAL'));
+fs.mkdirSync(path.join(z2, 'modelos')); poner(z2, 'modelos/indice.json', [{ id: 'local', tipo: 'glb' }]); fs.writeFileSync(path.join(z2, 'modelos', 'local.glb'), 'x');
+ok('programa la restauración con extras', P.programarRestauracion(z2, lz.partida, { zip: lz.zip }).ok);
+ok('todavía no mueve fotos ni modelos', !fs.existsSync(path.join(z2, 'modelos', 'm1.glb')));
+const ap2 = P.aplicarPendiente(z2, { fotos: fotos2 });
+ok('al arrancar acomoda partida, fotos, modelos y fotos del diario', ap2.aplicado && j(z2, 'vida.json').galletas === 321 && fs.existsSync(path.join(fotos2, 'sticker-capi.png')) && fs.existsSync(path.join(z2, 'modelos', 'm1.glb')) && fs.existsSync(path.join(z2, 'diario', 'fotos', 'd1.png')));
+ok('la foto que ya había aquí no se pisa', fs.readFileSync(path.join(fotos2, 'foto-2026-12-01.png')).toString() === 'LOCAL');
+ok('el índice de modelos suma sin perder los de aquí', j(z2, 'modelos/indice.json').map((m) => m.id).sort().join() === 'local,m1');
+ok('no queda nada pendiente', !fs.existsSync(path.join(z2, 'restaurar-pendiente')));
+// dañado / raro
+const malo = fs.readFileSync(zip); malo[3000] ^= 0xff; const zmalo = path.join(nueva(), 'malo.zip'); fs.writeFileSync(zmalo, malo);
+const lm = P.leerArchivo(zmalo); const z3 = nueva();
+ok('un .zip con un byte cambiado no se restaura', !lm.ok || !P.programarRestauracion(z3, lm.partida, { zip: zmalo }).ok);
+ok('y no deja nada a medias', !fs.existsSync(path.join(z3, 'restaurar-pendiente')) && !fs.existsSync(path.join(z3, 'vida.json')));
+const Z = require('../src/partida-zip');
+const zz = path.join(nueva(), 'raro.zip'); Z.escribirZip(zz, [{ nombre: 'partida.json', datos: Buffer.from('{}') }, { nombre: '../../evil.png', datos: Buffer.from('x') }, { nombre: 'fotos/a.exe', datos: Buffer.from('x') }, { nombre: 'fotos/ok.png', datos: Buffer.from('x') }]);
+ok('rutas y tipos raros no entran al .zip', Z.leerEntradas(zz).map((e) => e.nombre).join() === 'partida.json,fotos/ok.png');
+ok('un .zip sin partida.json se rechaza', (() => { const q = path.join(nueva(), 'q.zip'); Z.escribirZip(q, [{ nombre: 'fotos/a.png', datos: Buffer.from('x') }]); return !P.leerArchivo(q).ok; })());
 console.log(fallas ? `HAY FALLAS ${fallas}/${n}` : `TODO BIEN ${n}/${n}`);
 process.exit(fallas ? 1 : 0);

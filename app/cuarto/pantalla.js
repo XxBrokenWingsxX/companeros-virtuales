@@ -206,7 +206,7 @@ const fechaLinda = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.
 const motivoDe = (c) => /^antes-de-restaurar/.test(c.motivo) ? 'Antes de devolver una partida' : /^antes-de-/.test(c.motivo) ? `Antes de actualizar a la ${c.motivo.slice(9)}` : 'Copia';
 function partida() {
   const aviso = (t) => ctx.avisar(t);
-  const resumenTxt = (r) => [r.compas != null ? `${r.compas} compa${r.compas === 1 ? '' : 's'} en casa` : '', r.galletas != null ? `${r.galletas} 🍪` : '', r.muebles != null ? `${r.muebles} muebles` : '', r.app ? `de la ${r.app}` : '', r.fecha ? `(${fechaLinda(r.fecha)})` : ''].filter(Boolean).join(' · ');
+  const resumenTxt = (r) => [r.compas != null ? `${r.compas} compa${r.compas === 1 ? '' : 's'} en casa` : '', r.galletas != null ? `${r.galletas} 🍪` : '', r.muebles != null ? `${r.muebles} muebles` : '', r.extras?.fotos ? `${r.extras.fotos} fotos` : '', r.extras?.modelos ? `${r.extras.modelos} archivos de modelos` : '', r.app ? `de la ${r.app}` : '', r.fecha ? `(${fechaLinda(r.fecha)})` : ''].filter(Boolean).join(' · ');
   const pedir = (tipo, valor, titulo, detalle) => { parSeguro = { tipo, valor, titulo, detalle }; pintar(); };
   const copias = par?.copias || [];
   const caja = parSeguro ? el('section', { className: 'pant-caja' }, el('h3', { textContent: '¿Seguro?' }), el('p', { className: 'pant-sub', textContent: `${parSeguro.titulo}${parSeguro.detalle ? ' — ' + parSeguro.detalle : ''}` }),
@@ -215,11 +215,10 @@ function partida() {
       el('button', { className: 'primario', textContent: 'Sí, devolver', onclick: async () => { const p = parSeguro; parSeguro = null; const r = await ctx.app.zona('partida', p.tipo, p.valor); if (r?.error) { aviso(r.error); pintar(); } else aviso('💾 Devolviendo tu partida… la app se reinicia en un momento'); } }),
       el('button', { textContent: 'No, dejarlo como está', onclick: () => { parSeguro = null; pintar(); } }))) : null;
   return { titulo: '💾 Mi partida', nodo: el('div', {},
-    el('p', { className: 'pant-sub', textContent: 'Tus compas, ajustes, galletas y casita caben en un solo archivo. Guárdalo en un lugar seguro (o llévalo a otra compu). Las fotos del álbum, las del diario y los modelos propios (.glb) NO van dentro porque pesan cientos de MB y harían el archivo enorme y lento: para llevarlas a otra compu copia la carpeta de fotos a mano.' }),
+    el('p', { className: 'pant-sub', textContent: 'Tus compas, ajustes, galletas y casita caben en un solo archivo. Guárdalo en un lugar seguro (o llévalo a otra compu). Las fotos del álbum, las del diario y tus modelos propios van dentro del mismo archivo (puede pesar bastante). Al devolverlo no se pisa nada que ya tengas.' }),
     ...(caja ? [caja] : []),
     el('section', { className: 'pant-caja' }, el('h3', { textContent: 'En un archivo' }), el('div', { className: 'pant-fila-botones' },
       el('button', { className: 'primario', textContent: '💾 Guardar mi partida', onclick: async () => { const r = await ctx.app.zona('partida', 'guardar'); if (r?.cancelado) return; aviso(r?.error || '💾 ¡Listo! Tu partida quedó guardada'); } }),
-      el('button', { textContent: '📷 Abrir carpeta de fotos', title: 'Para copiarlas a mano a otra compu', onclick: () => ctx.app.zona('album', 'abrir') }),
       el('button', { textContent: '📂 Devolver una partida guardada', onclick: async () => { const r = await ctx.app.zona('partida', 'elegir'); if (r?.cancelado) return; if (r?.error) return aviso(r.error); pedir('restaurarArchivo', r.ruta, 'Voy a reemplazar lo de ahorita por la partida del archivo', resumenTxt(r.resumen)); } }))),
     el('section', { className: 'pant-caja' }, el('h3', { textContent: 'Copias de antes de actualizar' }),
       el('p', { className: 'pant-sub', textContent: 'Cada vez que la app se actualiza guarda sola una copia de cómo estaba todo. Si algo no te gusta, puedes volver.' }),
