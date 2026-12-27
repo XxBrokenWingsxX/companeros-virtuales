@@ -1,0 +1,207 @@
+{
+  "_": "Datos del kit 'cv probar-pc' (Norma 3: datos en JSON). Los lee windows/probar-pc.ps1 (preguntas guiadas) e informe.js (veredictos). Para sumar una prueba basta añadir un objeto a 'pruebas'.",
+  "version": 1,
+  "umbrales": {
+    "ram_privada_mb": {
+      "aviso": 900,
+      "mal": 1200,
+      "nota": "4.14.0 en la PC de David: ~750 MB; tostadora 3.9.0: ~411 MB"
+    },
+    "gpu_3d_pct_prom": {
+      "aviso": 12,
+      "mal": 30,
+      "nota": "3.9.0 normal en RTX 3050: 6.2 %"
+    },
+    "vram_mb_prom": {
+      "aviso": 400,
+      "mal": 700,
+      "nota": "la GTX 1050 Ti de la esposa tiene 4 GB; 3.9.0 normal: 220 MB"
+    },
+    "cpu_pct_total": {
+      "aviso": 5,
+      "mal": 12,
+      "nota": "3.9.0: 1.75 %"
+    },
+    "dibujados_por_seg_activo": {
+      "aviso_menor": 20,
+      "mal_menor": 12,
+      "nota": "con compas moviéndose; el 3D se salta cuadros sin cambios, así que en reposo bajo es BUENO"
+    },
+    "dibujados_por_seg_quieto": {
+      "aviso_mayor": 10,
+      "nota": "en reposo debería casi no dibujar (saltarCuadros)"
+    }
+  },
+  "fases": {
+    "quieto": {
+      "segundos": 30,
+      "instruccion": "Compas quietos, panel cerrado, sin tocar el ratón sobre ellos."
+    },
+    "activo": {
+      "segundos": 20,
+      "instruccion": "Arrastra un compa por la pantalla sin parar (en círculos) hasta que termine la cuenta."
+    }
+  },
+  "pruebas": [
+    {
+      "id": "abre",
+      "area": "arranque",
+      "critica": true,
+      "titulo": "La app abre sola y se ven los compas",
+      "pasos": [
+        "Abre la app desde el acceso directo.",
+        "Espera 10 segundos."
+      ],
+      "esperado": "Aparecen los compas sobre el escritorio, sin ventanas viejas ni errores."
+    },
+    {
+      "id": "arrastrar",
+      "area": "compas",
+      "critica": true,
+      "titulo": "Agarrar y soltar a un compa",
+      "pasos": [
+        "Agarra un compa con el ratón y suéltalo en otro lado.",
+        "Pon una ventana en pantalla completa, sal de ella y vuelve a agarrarlo."
+      ],
+      "esperado": "Siempre se deja agarrar, también tras pantalla completa (3.10.2)."
+    },
+    {
+      "id": "casita",
+      "area": "mundo",
+      "critica": true,
+      "titulo": "Entrar a la casita y recorrer los cuartos",
+      "pasos": [
+        "Abre la casita.",
+        "Pasa por dormitorio, sala, cocina, jardín, tienda, cuarto de la compu y recuerdos."
+      ],
+      "esperado": "Todos los cuartos abren dentro del mundo, sin panel viejo suelto."
+    },
+    {
+      "id": "menus-mundo",
+      "area": "mundo",
+      "critica": true,
+      "titulo": "Menús dentro del mundo (sin ventana vieja)",
+      "pasos": [
+        "Toca objetos del mundo: compu, estantes, tienda, puerta.",
+        "Abre Ajustes desde dentro de la casita."
+      ],
+      "esperado": "Todo abre dentro del mundo; ninguna ventana panel.html aparece aparte."
+    },
+    {
+      "id": "tienda",
+      "area": "mundo",
+      "titulo": "Comprar y poner algo en la tienda",
+      "pasos": [
+        "Compra un mueble o accesorio barato.",
+        "Colócalo en un cuarto y muévelo."
+      ],
+      "esperado": "Se compra, se coloca y queda guardado al reabrir."
+    },
+    {
+      "id": "ajustes-guardan",
+      "area": "ajustes",
+      "titulo": "Un ajuste se guarda al cerrar y abrir",
+      "pasos": [
+        "Cambia un ajuste (por ejemplo el tema).",
+        "Cierra la app desde la bandeja y ábrela otra vez."
+      ],
+      "esperado": "El ajuste sigue como lo dejaste."
+    },
+    {
+      "id": "suspension",
+      "area": "sistema",
+      "critica": true,
+      "titulo": "Suspender la PC y volver (3.5.2)",
+      "pasos": [
+        "Suspende la compu 1 minuto y despiértala.",
+        "Prueba hacer clic en el escritorio y en un compa."
+      ],
+      "esperado": "Los clics no se traban y los compas siguen vivos."
+    },
+    {
+      "id": "aviso-whatsapp-discord",
+      "area": "avisos",
+      "titulo": "Avisos de WhatsApp / Discord (3.0.1)",
+      "pasos": [
+        "Pide que te escriban por WhatsApp o Discord con la ventana en segundo plano."
+      ],
+      "esperado": "El compa avisa que llegó un mensaje."
+    },
+    {
+      "id": "papelera",
+      "area": "avisos",
+      "titulo": "Papelera (3.0.1)",
+      "pasos": [
+        "Tira un archivo de prueba a la papelera.",
+        "Mira qué hace el compa."
+      ],
+      "esperado": "El compa reacciona a la papelera llena y no borra nada por su cuenta."
+    },
+    {
+      "id": "musica",
+      "area": "medios",
+      "titulo": "Spotify / YouTube mueven a los compas",
+      "pasos": [
+        "Pon música en Spotify o un video de YouTube en el navegador."
+      ],
+      "esperado": "Los compas reaccionan (bailan o se asoman) mientras suena."
+    },
+    {
+      "id": "sonidos",
+      "area": "medios",
+      "titulo": "Sonidos tiernos",
+      "pasos": [
+        "Acaricia o toca a un compa varias veces."
+      ],
+      "esperado": "Suenan los soniditos suaves, sin saturar ni cortarse."
+    },
+    {
+      "id": "posar",
+      "area": "compas",
+      "titulo": "Posar con la tecla de captura",
+      "pasos": [
+        "Usa la tecla para posar (Ajustes > posar).",
+        "Revisa la foto en recuerdos."
+      ],
+      "esperado": "Posan y la foto queda guardada."
+    },
+    {
+      "id": "visita",
+      "area": "red",
+      "titulo": "Visita entre dos PCs (3.1.0)",
+      "pasos": [
+        "Con la otra PC encendida y con la app, emparejen y manden una visita."
+      ],
+      "esperado": "El compa viaja a la otra PC y regresa. Si no hay otra PC ahora, omitir."
+    },
+    {
+      "id": "gaming",
+      "area": "sistema",
+      "titulo": "Modo gaming con LoL (solo si David quiere)",
+      "pasos": [
+        "Abre el cliente de LoL (no hace falta jugar)."
+      ],
+      "esperado": "Los compas se ven en el cliente y se esconden al entrar a partida. Omitir si no se juega ahora."
+    },
+    {
+      "id": "actualizar",
+      "area": "arranque",
+      "titulo": "Actualización automática",
+      "pasos": [
+        "Mira Ajustes > Acerca de.",
+        "Si hay versión nueva, deja que se actualice."
+      ],
+      "esperado": "Dice la versión correcta, 'trae nuestra firma', y se actualiza sola sin pedir instalar a mano.",
+      "solo": "instalada"
+    },
+    {
+      "id": "cierra",
+      "area": "arranque",
+      "titulo": "Cerrar desde la bandeja",
+      "pasos": [
+        "Haz clic derecho en el ícono de la bandeja y elige salir."
+      ],
+      "esperado": "Se cierra todo y no queda ningún proceso colgado en el Administrador de tareas."
+    }
+  ]
+}
