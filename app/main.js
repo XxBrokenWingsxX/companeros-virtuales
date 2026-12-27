@@ -1263,21 +1263,7 @@ function registrarIPC() {
   // 4.29 diario y álbum dentro de la casita (cuarto/pantalla.js)
   ACCIONES_ZONA.diario = { lista: () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), firma: A().diario?.firma || '' }), agregar: diarioAgregar, borrar: diarioBorrar };
   ACCIONES_ZONA.novedades = { lista: () => novedades.entradas(require('./novedades.json'), require('./package.json').version) };   // 4.37 las novedades se leen en la compu de la casita
-  ACCIONES_ZONA.album = {
-    lista: () => ({ fotos: listaAlbum() }),
-    // 4.37 "tu año con los compas" (mismo cálculo que la lista clásica)
-    anual: () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))),
-    borrar(nombre) { try { fs.unlinkSync(path.join(carpetaAlbum(), path.basename(String(nombre)))); } catch {} return { fotos: listaAlbum() }; },
-    abrir() { fs.mkdirSync(carpetaAlbum(), { recursive: true }); shell.openPath(carpetaAlbum()); return { ok: true }; },
-    // 4.35 stickers de los compas (la casita dibuja las imágenes; aquí solo se guardan, mismo sitio que en la lista clásica)
-    stickers(lista) {
-      const ok = (Array.isArray(lista) ? lista : []).slice(0, 20).filter((x) => x && typeof x.nombre === 'string' && typeof x.dataURL === 'string' && x.dataURL.startsWith('data:image/png'));
-      if (!ok.length) return { error: 'No hay compas para hacerles sticker.' };
-      const dir = path.join(carpetaAlbum(), 'Stickers');
-      for (const x of ok) guardarPNG(dir, `${x.nombre.replace(/[<>:"/\\|?*]/g, '_')}.png`, x.dataURL);
-      shell.openPath(dir); return { ok: true, n: ok.length };
-    },
-  };
+  ACCIONES_ZONA.album = require('./src/zona-album').crear({ A, fs, path, shell, carpetaAlbum, listaAlbum, guardarPNG, anual });   // 4.38: vive en src/zona-album.js
   // 4.35 calendario de Google dentro del corcho de recordatorios (mismas funciones que la lista clásica)
   const datosCalendario = () => { const c = A().avisos.calendario || {}; return { activo: !!c.activo, url: c.url || '', estado: calendario.estado() }; };
   Object.assign(ACCIONES_ZONA.recordatorios, {
@@ -1313,28 +1299,10 @@ function registrarIPC() {
   });
   ipcMain.handle('descargas:abrir', () => shell.openPath(app.getPath('downloads')));
   // 4.36 cuarto de la compu: Descargas (ordenar y guardián), modo gaming y la semana jugando, sin la lista clásica
-  const planDescargas = () => { const plan = ordenar.planear(app.getPath('downloads')); return { plan: plan.slice(0, 400), total: plan.length, resumen: ordenar.resumen(plan), deshacer: ordenar.hayDeshacer(deshacerOrden()) }; };
-  ACCIONES_ZONA.descargas = {
-    plan: planDescargas,
-    ordenar(nombres) { if (!Array.isArray(nombres)) return { movidos: 0, fallos: [] }; const r = ordenar.aplicar(app.getPath('downloads'), nombres.map(String), deshacerOrden()); if (r.movidos) send('ordenado', r.resumen); return r; },
-    deshacer() { return ordenar.deshacer(app.getPath('downloads'), deshacerOrden()); },
-    abrir() { shell.openPath(app.getPath('downloads')); return { ok: true }; },
-    guardianPlan() { const plan = guardian.analizar(app.getPath('downloads')); return { plan: plan.slice(0, 200), total: plan.length, bytes: plan.reduce((t, p) => t + p.tam, 0) }; },
-    async guardianLimpiar(nombres) { if (!Array.isArray(nombres)) return { enviados: 0, fallos: [], bytes: 0 }; return guardian.limpiar(app.getPath('downloads'), nombres.map(String), (ruta) => shell.trashItem(ruta)); },
-  };
-  const datosGaming = () => ({ info: gaming?.info() || { activo: false }, juegos: A().gaming.juegos || [], encendido: A().gaming.activo !== false, semana: estadisticas.semana() });
-  ACCIONES_ZONA.gaming = {
-    lista: datosGaming,
-    async quitar() { await gaming?.salir('manual'); return datosGaming(); },
-    async elegir() {
-      const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: '¿Cuál es el juego?', filters: [{ name: 'Juegos', extensions: ['exe'] }], properties: ['openFile'] });
-      if (r.canceled || !r.filePaths[0]) return datosGaming();
-      const nombre = path.basename(r.filePaths[0]).replace(/\.exe$/i, ''), g = A().gaming;
-      if (!g.juegos.some((j) => j.toLowerCase() === nombre.toLowerCase())) g.juegos.push(nombre);
-      ajustes.guardar(); avisarAjustes(); return { ...datosGaming(), aviso: `🎮 ${nombre} marcado como juego` };
-    },
-    quitarJuego(nombre) { ponerAjuste('gaming.juegos', (A().gaming.juegos || []).filter((j) => j !== String(nombre))); return datosGaming(); },
-  };
+  const ZD = require('./src/zona-descargas');   // 4.38: viven en src/zona-descargas.js (sin Electron: shell y diálogos llegan por parámetro)
+  ACCIONES_ZONA.descargas = ZD.descargas({ ordenar, guardian, carpeta: () => app.getPath('downloads'), deshacerOrden, shell, avisar: (t, v) => send(t, v) });
+  ACCIONES_ZONA.gaming = ZD.gaming({ A, gaming: () => gaming, estadisticas, path, guardar: () => ajustes.guardar(), avisarAjustes, ponerAjuste,
+    elegirExe: async () => { const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: '¿Cuál es el juego?', filters: [{ name: 'Juegos', extensions: ['exe'] }], properties: ['openFile'] }); return r.canceled ? null : r.filePaths[0] || null; } });
   // cuartito
   const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
   ipcMain.handle('cuarto:inicio', () => datosCuarto());
