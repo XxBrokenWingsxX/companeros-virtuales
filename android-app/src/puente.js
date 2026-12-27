@@ -8,6 +8,22 @@ import { crearSonidos } from '../../app/renderer/sonidos.js';
 import { elegir as elegirCartita } from '../../app/src/cartitas.js';
 import { entradas, sinVer } from '../../app/src/novedades.js';
 import NOVEDADES from '../../app/novedades.json';
+import ZONAS from '../../app/src/zonas.js';
+import ZONAS_DATOS from '../../app/zonas.json';
+import TEMAS_JSON from '../temas-movil.json';
+
+// Mundo único en el cel: solo las zonas que funcionan sin la PC (tienda con su mostrador y estantes). Las que dependen de Windows
+// (compu, recuerdos, sala de compañeros) no se dibujan aquí; apagable: MOVIL.mundoUnico
+// De cada zona, solo los objetos que funcionan sin la PC. Fuera: los juegos (son ventanas de Windows), la puerta y el timbre de la sala
+// (mueven compas entre escritorio y casita), guirnalda/cajita/corcho/baúl (actúan sobre el escritorio de Windows).
+const OBJETOS_MOVIL = { tienda: null, gestion: ['ajustes'], salaCompas: { fuera: ['puerta', 'timbre', 'guirnalda', 'cajita', 'corcho', 'bauljuguetes'] } };
+// cuartos fijos que dependen de Windows: no se muestran en el cel
+const SOLO_PC = ['cuartocompu', 'recuerdos'];
+const zonasMovil = () => {
+  const D = JSON.parse(ZONAS_DATOS), zonas = {};
+  for (const [k, f] of Object.entries(OBJETOS_MOVIL)) zonas[k] = { ...D.zonas[k], objetos: D.zonas[k].objetos.filter((o) => (Array.isArray(f) ? f.includes(o.id) : f?.fuera ? !f.fuera.includes(o.id) : true)) };
+  return { objetos: ZONAS.paraCasita({ ...D, zonas }), atajos: ZONAS.atajos(D).filter((a) => a.id === 'mascotas') };
+};
 
 const LLAVE = 'cv.vida';
 const INSTALACION_NUEVA = !localStorage.getItem(LLAVE);   // antes de que la casita guarde nada
@@ -19,9 +35,21 @@ const guardar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(vida));
 const LLAVE_AJ = 'cv.ajustes';
 const PRUEBAS = { activo: false };
 // ajustes propios de Android (apagables): ahorro 'auto' | 'si' | 'no'; avisar de versiones nuevas
-const MOVIL = { ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', sonidos: true, tiernos: true, volumen: 60, girar: true, visitas: true, cartitas: true, compas: ['capi', 'tibu', 'zana'] };
+const MOVIL = { tema: 'auto', mundoUnico: true, ahorro: 'auto', avisarActualizacion: true, novedades: true, burbuja: false, burbujaKind: 'capi', sonidos: true, tiernos: true, volumen: 60, girar: true, visitas: true, cartitas: true, compas: ['capi', 'tibu', 'zana'] };
 try { Object.assign(MOVIL, JSON.parse(localStorage.getItem('cv.movil') || '{}')); } catch {}
 const guardarMovil = () => { try { localStorage.setItem('cv.movil', JSON.stringify(MOVIL)); } catch {} };
+// ---------- colores: claro / intermedio / oscuro (android-app/temas-movil.json); 'auto' sigue el modo oscuro del teléfono ----------
+const TEMAS = JSON.parse(TEMAS_JSON).temas;
+const temaId = () => (TEMAS[MOVIL.tema] ? MOVIL.tema : matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+const temaVista = () => { const id = temaId(), t = TEMAS[id]; return { id: 'movil-' + id, nombre: t.nombre, cuarto: t.vars, cuartoOscuro: {}, panel: t.vars, panelOscuro: {}, quieto: false, adornos: false, adornosDatos: {} }; };
+function aplicarColores() {
+  const t = TEMAS[temaId()], r = document.documentElement;
+  for (const [k, v] of Object.entries(t.vars)) r.style.setProperty(k, v);
+  r.style.colorScheme = t.oscuro ? 'dark' : 'light'; r.dataset.temaMovil = temaId();
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.vars['--fondo']);
+}
+aplicarColores();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!TEMAS[MOVIL.tema]) { aplicarColores(); setTimeout(() => avisarTodos(), 0); } });
 try { Object.assign(PRUEBAS, JSON.parse(localStorage.getItem('cv.pruebas') || '{}')); } catch {}
 const AJUSTES = { apilarLibre: true, ventanasNuevas: true, lamparasSoloNoche: true, arbustosFijos: true, busquedaTienda: true, ranaViva: true, ventanasEditables: true, objetosSpa: true, lucesManuales: true, fondosVentana: true, usanMuebles: true, closet: true, menuCompa: true, ropaEnCasa: true, coloresCama: true, galletasAuto: true, herramientas: true };
 try { Object.assign(AJUSTES, JSON.parse(localStorage.getItem(LLAVE_AJ) || '{}')); } catch {}
@@ -39,7 +67,8 @@ const noche = () => { const h = new Date().getHours(); return h >= 22 || h < 8; 
 function datos(extra = {}) {
   const v = casa.vista();
   const piezas = v.piezas.filter((p) => !(p.seto && AJUSTES.arbustosFijos === false) && !(p.spaFijo && AJUSTES.objetosSpa === false));
-  return { ...v, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, ...extra };
+  const cuartos = MOVIL.mundoUnico === false ? v.cuartos : Object.fromEntries(Object.entries(v.cuartos).map(([k, c]) => [k, SOLO_PC.includes(k) ? { ...c, abierto: false, oculto: true } : c]));
+  return { ...v, cuartos, piezas, ajustesCasa: { ...AJUSTES, volumen: AJUSTES.sonidoAire === false ? 0 : 60 }, galletas: vida.galletas || 0, noche: noche(), escondidos: false, aqui: true, mascotas: mascotas(), sinPanel: true, tema: temaVista(), tiendaClara: true, ...(MOVIL.mundoUnico === false ? {} : { mundo: 'unico', zonas: { ...zonasMovil(), datos: { salaCompas: { encendida: false, filas: [], cojines: {} } } } }), ...extra };
 }
 function avisarTodos() { const d = datos(); for (const cb of oyentes) cb(d); }
 const cambio = (extra) => { guardar(); setTimeout(avisarTodos, 0); return datos(extra); };
@@ -82,6 +111,8 @@ window.app = {
   visitas: { lista: async () => (MOVIL.visitas === false ? [] : red.emparejados().map((e) => ({ id: e.id, nombre: e.nombre, conectada: true }))), pedir: (id) => visitarPC(String(id)) },
   loadModel: async (cual) => new Uint8Array(await (await fetch(cual === 'nuevo' ? '../assets/capi-nuevo.glb' : '../assets/capi.glb')).arrayBuffer()),
   accion: () => {},
+  zona: async (z, a) => (z === 'compas' && a === 'lista' ? { compas: mascotas().map((m) => ({ id: m.id, kind: m.kind, nombre: m.nombre, accesorio: m.accesorio || 'ninguno', xp: m.xp || 0, activo: false })) } : { error: 'Eso solo está en la compu' }),
+  mensajero: { pide: async () => null, entregadas: async () => ({}) },
 };
 // ---------- sonidos tiernos (los mismos soniditos y voces de Windows; WebAudio, sin archivos). Apagable: MOVIL.sonidos ----------
 const mundoSonido = { get general() { return { sonidos: MOVIL.sonidos !== false, sonidosTiernos: MOVIL.tiernos !== false, balbuceo: MOVIL.sonidos !== false, volumen: MOVIL.volumen ?? 60, balbuceoVol: 60 }; }, dnd: false, protector: false };
@@ -131,14 +162,15 @@ const OPCIONES = [
 ];
 function menuAjustes() {
   const css = document.createElement('style');
-  css.textContent = `#aj-btn{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)}
+  css.textContent = `#aj-btn{position:fixed;right:10px;top:calc(var(--sa-t,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)}
 #aj{position:fixed;inset:0;z-index:30;display:none;background:rgba(58,46,57,.45);align-items:flex-end;justify-content:center}#aj.abierto{display:flex}
-#aj .hoja{background:var(--panel,#FFFDFB);color:var(--tinta,#3A2E39);width:min(520px,100%);max-height:88%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
-#aj h2{margin:0 0 4px;font-size:20px;text-transform:none;letter-spacing:0}#aj label{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #F0E2D6}
-#aj label span{flex:1}#aj small{display:block;color:#8A7A8C}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
+@media (orientation:landscape) and (max-height:520px){#aj{align-items:center;padding:calc(var(--sa-t,0px) + 8px) calc(var(--sa-r,0px) + 8px) calc(var(--sa-b,0px) + 8px) calc(var(--sa-l,0px) + 8px)}#aj .aj-hoja{border-radius:22px;max-height:100%}}
+#aj .aj-cab{position:sticky;top:-16px;z-index:3;display:flex;align-items:center;justify-content:space-between;background:var(--panel,#fff);margin:-16px -16px 6px;padding:12px 12px 8px 16px;border-bottom:1px solid var(--borde)}#aj .aj-cab h2{margin:0}#aj-x{flex:none;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;display:grid;place-items:center;background:var(--boton);color:var(--tinta);border:1px solid var(--borde)}#aj .aj-hoja{background:var(--panel,#FFFDFB);color:var(--tinta,#3A2E39);width:min(520px,100%);max-height:calc(100dvh - var(--sa-t,0px) - 12px);overflow-y:auto;border-radius:20px 20px 0 0;position:relative;padding:16px 16px calc(var(--sa-b,0px) + 18px)}
+#aj h2{margin:0 0 4px;font-size:20px;text-transform:none;letter-spacing:0}#aj label{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--borde,#EBD5C6)}#aj label:last-child{border-bottom:0}#aj h3.aj-sec{margin:6px 0 8px;font-size:15px}.aj-tema{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.aj-tema button{flex:1 1 auto;min-height:44px;border:2px solid var(--borde);border-radius:14px;background:var(--boton);color:var(--tinta);font-size:15px}.aj-tema button.on{border-color:var(--rosa);background:var(--rosa);color:#fff!important;font-weight:700}
+#aj label span{flex:1}#aj small{display:block;color:var(--suave,#6B5A6E)}#aj input[type=checkbox]{accent-color:var(--rosa);border-radius:8px}#aj select,#aj input[type=text]{background:var(--boton);color:var(--tinta);border:2px solid var(--borde);border-radius:12px;padding:6px 10px;min-height:40px}#aj input{width:24px;height:24px}#aj .fila{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}`;
   document.head.append(css);
   const btn = Object.assign(document.createElement('button'), { id: 'aj-btn', textContent: '⚙️', title: 'Ajustes' });
-  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="hoja"><h2>⚙️ Ajustes</h2><div id="aj-lista"></div><h2 style="margin-top:14px">🏠 Quién vive en la casita</h2><div id="aj-compas"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
+  const hoja = document.createElement('div'); hoja.id = 'aj'; hoja.innerHTML = `<div class="aj-hoja"><h2>⚙️ Ajustes</h2><h3 class="aj-sec">🎨 Colores</h3><div id="aj-tema" class="aj-tema" role="radiogroup" aria-label="Colores de la interfaz"></div><div id="aj-lista"></div><h2 style="margin-top:14px">🏠 Quién vive en la casita</h2><div id="aj-compas"></div><h2 style="margin-top:14px">🫧 Compa flotante</h2>
 <label><span>Mostrar un compa sobre otras apps<small id="aj-b-txt">Se arrastra con el dedo y un toque abre la app. Apagado por omisión.</small></span><input type="checkbox" id="aj-b"></label>
 <label><span>¿Cuál compa?</span><select id="aj-b-kind"></select></label>
 <div class="fila"><button id="aj-b-bat">🔋 Ajustes de batería del teléfono</button></div>
@@ -207,6 +239,14 @@ function menuAjustes() {
   const cierraAj = () => hoja.classList.remove('abierto');
   const cerrarAj = () => { cierraAj(); capaCerrada(cierraAj); };
   btn.onclick = () => { hoja.classList.add('abierto'); abrirCapa(cierraAj); };
+  { const x = Object.assign(document.createElement('button'), { id: 'aj-x', textContent: '✕', title: 'Cerrar', ariaLabel: 'Cerrar ajustes' }); x.onclick = () => cerrarAj(); { const h = hoja.querySelector('.aj-hoja'), titulo = h.querySelector('h2'), cab = Object.assign(document.createElement('div'), { className: 'aj-cab' }); cab.append(titulo, x); h.prepend(cab); } }   // ✕ siempre a la vista (la hoja es larga)
+  { // selector de colores: Automático / Claro / Intermedio / Oscuro (se guarda en MOVIL.tema y se aplica a todo al instante)
+    const caja = hoja.querySelector('#aj-tema'), op = [['auto', '📱 Automático'], ...Object.entries(TEMAS).map(([k, t]) => [k, ({ claro: '☀️', medio: '🌤️', oscuro: '🌙' }[k] || '🎨') + ' ' + t.nombre])];
+    const pinta = () => { for (const b of caja.children) { const on = b.dataset.t === (TEMAS[MOVIL.tema] ? MOVIL.tema : 'auto'); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); } };
+    for (const [k, txt] of op) caja.append(Object.assign(document.createElement('button'), { textContent: txt, role: 'radio', onclick: () => { MOVIL.tema = k; guardarMovil(); aplicarColores(); avisarTodos(); pinta(); } })), (caja.lastChild.dataset.t = k);
+    pinta();
+  }
+  window.cvAbrirAjustes = () => btn.onclick();   // los objetos de ajustes de la casita abren esta hoja (ver abrirPant en cuarto.js)
   hoja.querySelector('#aj-cerrar').onclick = cerrarAj;
   hoja.onclick = (e) => { if (e.target === hoja) cerrarAj(); };
   hoja.querySelector('#aj-borrar').onclick = (e) => {
@@ -230,13 +270,35 @@ function interfazMovil() {
   poner(); new MutationObserver(poner).observe(fuente, { childList: true, characterData: true, subtree: true });
   const cierraHoja = () => aside.classList.remove('abierta');
   const cerrar = () => { cierraHoja(); capaCerrada(cierraHoja); };
-  asa.onclick = cerrar; esc.addEventListener('pointerdown', () => { if (aside.classList.contains('abierta')) cerrar(); });
+  const cab = Object.assign(document.createElement('div'), { id: 'aside-cab' }), tit = Object.assign(document.createElement('b'), { id: 'aside-tit' }), equis = Object.assign(document.createElement('button'), { id: 'aside-x', textContent: '✕', title: 'Cerrar', ariaLabel: 'Cerrar' });
+  cab.append(tit, equis); aside.prepend(cab); asa.after?.(cab); aside.prepend(asa);
+  asa.onclick = cerrar; equis.onclick = cerrar; esc.addEventListener('pointerdown', () => { if (aside.classList.contains('abierta')) cerrar(); });
   pest.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (aside.classList.contains('abierta') && b.dataset.p === pest.dataset.ult) { cerrar(); pest.dataset.ult = ''; return; }
-    pest.dataset.ult = b.dataset.p; aside.classList.add('abierta'); abrirCapa(cierraHoja);
+    pest.dataset.ult = b.dataset.p; tit.textContent = b.textContent.trim(); aside.classList.add('abierta'); abrirCapa(cierraHoja);
   }, true);
 }
+// la fila de cuartos se desliza: botón › que lo dice y la pestaña del cuarto actual siempre a la vista
+function filaCuartos() {
+  const fila = document.getElementById('cuartos'); if (!fila || document.getElementById('cuartos-sig')) return;
+  const sig = Object.assign(document.createElement('button'), { id: 'cuartos-sig', textContent: '›', title: 'Más cuartos', ariaLabel: 'Más cuartos' });
+  sig.onclick = () => fila.scrollBy({ left: fila.clientWidth * .6, behavior: 'smooth' });
+  fila.parentElement.append(sig);
+  const ver = () => { const hay = fila.scrollWidth - fila.clientWidth - fila.scrollLeft > 6; sig.style.display = hay ? '' : 'none'; fila.classList.toggle('con-mas', hay); };
+  fila.addEventListener('scroll', ver, { passive: true }); addEventListener('resize', ver);
+  new MutationObserver(() => { fila.querySelector('.actual')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); ver(); }).observe(fila, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  ver();
+}
+// con un menú o la charla de la tienda abiertos, los letreros 3D de los objetos se esconden (no se encimen ni queden bajo el panel)
+function rotulosConMenu() {
+  const vigila = ['menu-puerta', 'charla'].map((id) => document.getElementById(id)).filter(Boolean), aside = document.querySelector('aside');
+  const f = () => { const zg = window.__cuarto?.zonaG; if (!zg) return; const abierto = vigila.some((e) => !e.classList.contains('oculto')) || aside?.classList.contains('abierta'); if (zg.visible === abierto) { zg.visible = !abierto; window.__cuarto?.pedirCuadro?.(); } };
+  const mo = new MutationObserver(f); for (const e of [...vigila, aside].filter(Boolean)) mo.observe(e, { attributes: true, attributeFilter: ['class'] });
+  setInterval(f, 700);
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { filaCuartos(); rotulosConMenu(); }, 100));
+if (document.readyState !== 'loading') setTimeout(() => { filaCuartos(); rotulosConMenu(); }, 100);
 document.addEventListener('DOMContentLoaded', () => setTimeout(interfazMovil, 0));
 if (document.readyState !== 'loading') setTimeout(interfazMovil, 0);
 
@@ -333,7 +395,7 @@ async function buscarActualizacion(manual) {
 function avisoActualizacion() {
   if (document.getElementById('upd')) return;
   const d = document.createElement('div'); d.id = 'upd';
-  d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 100px);z-index:25;background:var(--panel,#fff);color:var(--tinta,#333);border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center';
+  d.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(var(--sa-t,0px) + 100px);z-index:25;background:var(--panel,#fff);color:var(--tinta,#333);border-radius:16px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center';
   d.innerHTML = '<span style="flex:1">✨ Hay una versión nueva</span><button class="primario" id="upd-ir">Bajar</button><button id="upd-no">Luego</button>';
   document.body.append(d);
   d.querySelector('#upd-ir').onclick = () => { location.href = APK; };
@@ -433,9 +495,11 @@ function pcUI(hoja) {
     const N = window.Capacitor?.Plugins?.Descubrir; if (!N) { txt.textContent = 'Buscar solo funciona en la app instalada. Escribe la IP a mano.'; return; }
     e.target.textContent = 'Buscando…'; lista.innerHTML = '';
     try {
-      const { equipos } = await N.buscar();
-      if (!equipos.length) lista.textContent = 'No encontré ninguna PC. ¿La app está abierta y en la misma Wi-Fi? Puedes escribir la IP a mano.';
-      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host + ':' + q.puerto }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
+      let { equipos, error } = await N.buscar();
+      let escaneo = false;
+      if (!equipos.length) { e.target.textContent = 'Buscando en toda la red…'; const r2 = await N.escanear({ puerto: 47821 }); equipos = r2.equipos || []; escaneo = true; error = error || r2.error; }
+      if (!equipos.length) lista.textContent = 'No encontré ninguna PC' + (error ? ' (' + error + ')' : '') + '. Revisa que la app de la PC esté abierta, que estén en la MISMA Wi-Fi y que sea la versión 4.1.0 o más nueva. Puedes escribir la IP a mano.';
+      for (const q of equipos) { const b = Object.assign(document.createElement('button'), { textContent: '💻 ' + (q.equipo || q.nombre) + ' · ' + q.host + ':' + q.puerto + (escaneo ? ' (por escaneo)' : '') }); b.style.margin = '4px 4px 0 0'; b.onclick = () => emparejar(q.host, q.puerto); lista.append(b); }
     } catch (err) { lista.textContent = 'No pude buscar: ' + (err.message || err); }
     e.target.textContent = '🔎 Buscar mi PC';
   };
@@ -475,8 +539,8 @@ async function visitarPC(id) {
 
 // ---------- botones para girar la vista, ajustes extra y cartitas ----------
 function botonesGiro() {
-  const caja = document.createElement('div');
-  caja.style.cssText = 'position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:20;display:flex;gap:6px';
+  const caja = document.createElement('div'); caja.className = 'giro-botones';
+  caja.style.cssText = 'position:fixed;left:10px;bottom:calc(var(--sa-b,0px) + var(--barra,58px) + 70px);z-index:20;display:flex;flex-direction:column;gap:8px';
   for (const [txt, d, tt] of [['⟲', -0.2, 'Girar a la izquierda'], ['⟳', 0.2, 'Girar a la derecha']]) {
     const b = Object.assign(document.createElement('button'), { textContent: txt, title: tt }); b.style.cssText = 'width:44px;height:44px;border-radius:50%;font-size:22px;padding:0;background:var(--panel,#fff);box-shadow:0 4px 14px rgba(90,50,60,.18)';
     b.onclick = () => window.cvGiro?.(d); caja.append(b);

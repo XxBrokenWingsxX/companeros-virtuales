@@ -19,7 +19,7 @@ fs.writeFileSync(ma, m);
 const mf = path.join(base, 'AndroidManifest.xml');
 let x = fs.readFileSync(mf, 'utf8');
 if (!x.includes('BurbujaService')) {
-  x = x.replace('<application', '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />\n    <application');
+  x = x.replace('<application', '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />\n    <application android:usesCleartextTraffic="true"');
   x = x.replace('</application>', '    <service android:name=".BurbujaService" android:exported="false" android:foregroundServiceType="specialUse">\n            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Compañero virtual flotante sobre otras apps" />\n        </service>\n    </application>');
 }
 fs.writeFileSync(mf, x);
@@ -39,4 +39,22 @@ if (!st.includes('statusBarColor')) st = st.replace(/(<style name="AppTheme\.NoA
 fs.writeFileSync(f, st);
 fs.mkdirSync(path.join(res, 'values-night'), { recursive: true });
 fs.writeFileSync(path.join(res, 'values-night', 'styles.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">\n        <item name="windowActionBar">false</item>\n        <item name="windowNoTitle">true</item>\n        <item name="android:background">@null</item>\n${extra}${barras(false)}    </style>\n</resources>\n`);
+// en horizontal la muesca (cámara) queda en un borde LARGO: con shortEdges Android la rellena de negro/gris (las "franjas"). Desde Android 11 'always' deja que la casita se dibuje debajo y los insets (--sa-l/--sa-r) la mantienen fuera de la muesca.
+{
+  const v30 = path.join(res, 'values-v30'); fs.mkdirSync(v30, { recursive: true });
+  let t = fs.readFileSync(f, 'utf8');
+  if (!t.includes('shortEdges')) throw new Error('styles.xml sin shortEdges: revisar parchear.js');
+  fs.writeFileSync(path.join(v30, 'styles.xml'), t.replace(/shortEdges/g, 'always'));
+  const vn = path.join(res, 'values-night-v30'); fs.mkdirSync(vn, { recursive: true });   // el modo oscuro del sistema gana a la versión: hace falta su propia copia
+  fs.writeFileSync(path.join(vn, 'styles.xml'), fs.readFileSync(path.join(res, 'values-night', 'styles.xml'), 'utf8').replace(/shortEdges/g, 'always'));
+}
 console.log('icono y barras listos');
+
+// ---------- firma: SIEMPRE la llave fija de android-app/debug.keystore (si no, cada APK sale con llave nueva y no se instala encima del anterior) ----------
+{
+  let g2 = fs.readFileSync(bg, 'utf8');
+  const llave = path.join(__dirname, 'debug.keystore').replace(/\\/g, '/');
+  if (!g2.includes('cv-llave-fija')) g2 = g2.replace(/android \{/, `android {\n    // cv-llave-fija\n    signingConfigs { debug { storeFile file('${llave}'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }`);
+  fs.writeFileSync(bg, g2);
+  console.log('firma fija lista');
+}

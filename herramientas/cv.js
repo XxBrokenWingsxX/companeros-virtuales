@@ -28,6 +28,7 @@ const comandos = {
   'liberar-pr': 'En la rama de un PR de versión: notas desde novedades.json → armar → preparar → commit y push (no mergea)',
   'ajustes-mundo': 'Genera app/ajustes-mundo.json (ajustes dentro de la casita) desde panel.html; --revisar solo comprueba',
   tema: 'Revisa los temas de color por temporada (contraste de cada par; --sueltos cuenta colores fuera de las variables)',
+  'android-ui': 'UI del cel: capturas de 8 pantallas por tema y orientación (vertical/horizontal) y contraste de cada texto con código',
   rendimiento: 'Mide la casita por cuarto con muchos muebles (dibujados, triángulos, luces, ms) y compara con --etiqueta antes',
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',
   repomix: 'Empaqueta el repo en 1 archivo comprimido para una IA (repomix fijo vía npx); --tokens = árbol de tokens',

@@ -1,7 +1,7 @@
 // Zona Tienda de la casita (4.20.0): vendedores, plática de compra y encargos que los compas cargan.
 // Solo dibuja y mueve; las reglas viven en ../src/tienda.mjs y los datos en tienda.json (Norma 3: migrable a nativo).
 import * as THREE from 'three';
-import { vendedores, cargador, charla, llenar } from '../src/tienda.mjs';
+import { vendedores, cargador, charla, llenar, estantes } from '../src/tienda.mjs';
 
 const TIENDA = await (await fetch('tienda.json')).json();
 const ID_CUARTO = 'tienda';
@@ -51,6 +51,44 @@ export function crearZonaTienda(ctx) {
       cuartos: Object.entries(CUARTOS).filter(([id, c]) => !c.fijo && e.cuartos[id]?.abierto).map(([id, c]) => ({ id, nombre: c.nombre, emoji: c.emoji, lleno: e.piezas.filter((p) => p.cuarto === id).length >= 60 })),
     };
   }
+  // Tienda "clara" (ajuste del cel, estado.tiendaClara): artículos como tarjetas con precio y estado (cuántos tienes, te faltan N 🍪),
+  // y la compra pide confirmar con el precio a la vista. En la PC no cambia nada.
+  const clara = () => !!ctx.estado().tiendaClara;
+  const tienes = (tipo) => ctx.estado().piezas.filter((m) => m.tipo === tipo).length;
+  function opcionesClaras(p, r, d) {
+    const carta = (i, accion) => {
+      const falta = i.precio - (d.galletas || 0), b = document.createElement('button');
+      b.className = 'articulo' + (i.fuera || falta > 0 ? ' no' : ''); b.disabled = !!i.fuera;
+      const n = tienes(i.tipo);
+      const estado = i.fuera ? `🔒 Llega en ${i.temporada}` : falta > 0 ? `Te faltan ${falta} 🍪` : n ? `Ya tienes ${n} · toca para comprar otro` : 'Toca para comprar';
+      b.innerHTML = '<span class="e"></span><span class="n"></span><span class="pr"></span><span class="es"></span>';
+      b.querySelector('.e').textContent = i.emoji; b.querySelector('.n').textContent = i.nombre; b.querySelector('.pr').textContent = `🍪 ${i.precio}`; b.querySelector('.es').textContent = estado;
+      b.onclick = () => hacer(accion); return b;
+    };
+    if (p.en === 'estante') {
+      const e = estantes(TIENDA, PIEZAS, d.temporadas).find((x) => x.id === p.estante);
+      if (!e || !e.items.length) return null;
+      const rej = document.createElement('div'); rej.className = 'articulos'; rej.append(...e.items.map((i) => carta(i, { ir: 'destino', tipo: i.tipo, estante: p.estante })));
+      const otro = Object.assign(document.createElement('button'), { textContent: '← Otro estante', className: 'otro', onclick: () => hacer({ ir: 'estantes' }) });
+      return [rej, otro];
+    }
+    if (p.en === 'destino' && r.opciones.some((o) => o.accion.comprar)) {
+      const pz = PIEZAS[p.tipo], e = document.createElement('div'); e.className = 'resumen';
+      e.innerHTML = '<span class="e"></span><span class="n"></span><span class="pr"></span>'; e.querySelector('.e').textContent = pz.emoji; e.querySelector('.n').textContent = pz.nombre; e.querySelector('.pr').textContent = `🍪 ${pz.precio} · tienes 🍪 ${d.galletas}`;
+      const cont = document.createElement('div'); cont.className = 'opciones';
+      cont.append(...r.opciones.map((o) => { const b = Object.assign(document.createElement('button'), { textContent: o.accion.comprar ? `${o.etiqueta}` : o.etiqueta }); b.onclick = () => (o.accion.comprar ? confirmarCompra(o.accion, pz, o.etiqueta) : hacer(o.accion)); return b; }));
+      return [e, cont];
+    }
+    return null;
+  }
+  function confirmarCompra(a, pz, donde) {
+    const c = caja(), pregunta = Object.assign(document.createElement('p'), { textContent: `¿Comprar ${pz.emoji} ${pz.nombre} por 🍪 ${pz.precio} y llevarlo a «${donde}»?` });
+    const si = Object.assign(document.createElement('button'), { textContent: `Comprar por 🍪 ${pz.precio}`, className: 'confirmar', onclick: () => comprar(a.comprar, a.cuarto) });
+    const no = Object.assign(document.createElement('button'), { textContent: 'Mejor no', onclick: () => pintar({ en: 'destino', tipo: a.comprar }) });
+    const x = Object.assign(document.createElement('button'), { textContent: '✕', className: 'cerrar', ariaLabel: 'Cerrar', onclick: cerrar });
+    const cont = Object.assign(document.createElement('div'), { className: 'opciones' }); cont.append(si, no);
+    c.replaceChildren(x, pregunta, cont);
+  }
   function pintar(p) {
     paso = p;
     const r = charla(p, datosCharla()), c = caja();
@@ -60,7 +98,9 @@ export function crearZonaTienda(ctx) {
     const ops = r.opciones.map((o) => { const b = Object.assign(document.createElement('button'), { textContent: o.etiqueta, disabled: !!o.apagada }); b.onclick = () => hacer(o.accion); return b; });
     const x = Object.assign(document.createElement('button'), { textContent: '✕', className: 'cerrar', ariaLabel: 'Cerrar', onclick: cerrar });
     const cont = Object.assign(document.createElement('div'), { className: 'opciones' }); cont.append(...ops);
-    c.replaceChildren(x, nombre, dice, cont);
+    c.classList.toggle('clara', clara());
+    const claras = clara() ? opcionesClaras(p, r, datosCharla()) : null;
+    c.replaceChildren(x, nombre, dice, ...(claras || [cont]));
     c.classList.remove('oculto'); ctx.pedirCuadro();
   }
   async function hacer(a) {

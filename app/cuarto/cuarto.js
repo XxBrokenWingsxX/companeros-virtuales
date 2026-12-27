@@ -12,6 +12,7 @@ import { ponerCuadro, balancearBrazos } from '../renderer/escena3d.js';
 import * as Busqueda from './busqueda.mjs';
 import { ANCHO, ALTO, pintarJueguito } from './jueguitos.js';
 import { direccion } from '../src/plano.mjs';
+import { acomodar as acomodarRotulos, encimados as rotulosEncimados } from '../src/rotulos.mjs';
 import { pintarAdornos } from '../adornos-dibujo.js';
 import { crearSala } from './zona-salaCompas.js';
 import { asomo, ritmo, debeRefrescar, sobrantes, rutaCruce, versionCuarto } from '../src/vecinos.mjs';
@@ -97,6 +98,7 @@ function cuadro(t) {
   marchar();
   for (const g of muebles.values()) if (g.userData.animar) { g.userData.animar(t, { ranaViva: ((propio || estado)?.ajustesCasa || {}).ranaViva !== false }); if (g.userData.enMarcha !== false && !g.userData.quieto) animados = true; }
   for (const [id, g] of muebles) if (g.userData.abrir) { g.userData.abrir(id === closetAbierto && !$('#menu-puerta').classList.contains('oculto')); if (g.userData.paso(dt)) animados = true; }
+  letrerosChicos();
   renderer.render(scene, camara);
   if ((visibles().length || animados) && !document.hidden) setTimeout(pedirCuadro, 66);
 }
@@ -130,6 +132,7 @@ function zumbar() {
 setInterval(zumbar, 500);
 document.addEventListener('visibilitychange', zumbar);
 window.__cuarto = {
+  pedirCuadro: () => pedirCuadro(), letreros: () => { letrerosChicos(); return (zonaG?.children || []).filter((c) => c.userData.chico?.px).map((c) => ({ texto: c.userData.zona?.rotulo, ...c.userData.chico.px })); }, rotulosEncimados, controlesFijos,
   get tienda() { return tienda; },
   get zumbido() { return zumbido?.vol || 0; },
   get cuadros() { return renderer.info.render.frame; }, camara, scene, renderer, muebles, mascotas, CAT,
@@ -751,7 +754,7 @@ function fila(emo, nom, extra, ...botones) {
 function pintarPlano() {
   const p = $('#plano'), gente = {};
   for (const o of mascotas.values()) gente[o.cuarto] = (gente[o.cuarto] || '') + (EMOJI[o.kind] || '🐾');
-  const orden = Object.keys(CUARTOS);
+  const orden = Object.keys(CUARTOS).filter((id) => !estado.cuartos[id].oculto);   // oculto: el cel no muestra los cuartos que dependen de la PC
   p.replaceChildren(...orden.map((id) => {
     const c = CUARTOS[id], abierto = estado.cuartos[id].abierto;
     const b = document.createElement('button'); b.className = id === actual ? 'actual' : '';
@@ -1072,7 +1075,7 @@ function accionBtn(texto, fn, clave) { const b = crear('button', { textContent: 
 function abrirMenuPuerta() {
   const m = $('#menu-puerta'), gente = {};
   for (const o of mascotas.values()) gente[o.cuarto] = (gente[o.cuarto] || '') + (EMOJI[o.kind] || '🐾');
-  const lugares = Object.keys(CUARTOS).filter((id) => id !== actual).map((id) => {
+  const lugares = Object.keys(CUARTOS).filter((id) => id !== actual && !estado.cuartos[id].oculto).map((id) => {
     const c = CUARTOS[id], abierto = estado.cuartos[id].abierto, b = document.createElement('button');
     b.className = 'lugar'; b.dataset.cuarto = id;
     b.innerHTML = '<span class="emo"></span><span class="n"></span><span class="gente"></span>';
@@ -1422,33 +1425,57 @@ function ponerZona() {
   if (llave === llaveZona) return;
   llaveZona = llave;
   if (zonaG) { scene.remove(zonaG); liberar(zonaG); }
-  zonaG = new THREE.Group();
+  zonaG = new THREE.Group(); let kRot = 0;
   for (const o of lista) {
     if (!PIEZAS[o.tipo]) continue;
     const g = crearMueble(o.tipo, o.estante ? { color: tienda.tintaDe(o.estante) } : {}); colocar(g, o);
     const brilla = o.brillo && dz(o)[o.brillo], n = o.insignia ? Number(dz(o)[o.insignia]) || 0 : 0;
     g.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.userData.zona = o; if (brilla && x.material?.emissive) { x.material = x.material.clone(); x.material.emissive.set(0xffe08a); x.material.emissiveIntensity = .45; } } });
-    zonaG.add(g); if (o.rotulo) zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g));
+    zonaG.add(g); if (o.rotulo) zonaG.add(rotulo({ ...o, rotulo: n ? `${o.rotulo} · ${n > 99 ? '99+' : n}` : o.rotulo }, g, kRot++));
   }
   scene.add(zonaG); pedirCuadro();
 }
 // letrero flotante con el nombre de lo que abre: así se entiende sin leer un manual
-function rotulo(o, g) {
+function rotulo(o, g, k = 0) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 72;
   const css = getComputedStyle(document.documentElement), v = (k, otro) => css.getPropertyValue(k).trim() || otro;   // 4.34: los rótulos usan los colores del tema
   const x = c.getContext('2d'); x.fillStyle = v('--panel', '#fffaf3'); x.strokeStyle = v('--rosa', '#c98aa0'); x.lineWidth = 5; x.beginPath(); x.roundRect(4, 4, 312, 64, 30); x.fill(); x.stroke();
-  x.fillStyle = v('--tinta', '#4a2c3a'); x.font = 'bold 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
+  x.fillStyle = v('--tinta', '#4a2c3a'); let ft = 38; x.font = `bold ${ft}px sans-serif`; while (x.measureText(o.rotulo).width > 286 && ft > 20) x.font = `bold ${--ft}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.rotulo, 160, 38);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, toneMapped: false }));
   const alto = new THREE.Box3().setFromObject(g).max.y;
-  s.scale.set(2.3, .52, 1); s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  const chico = matchMedia('(max-width: 800px), (max-height: 520px)').matches;   // pantalla de teléfono: letreros de tamaño fijo en pantalla y separados (letrerosChicos)
+  s.position.set(g.position.x, Math.max(1.2, alto + .35), g.position.z); s.userData.zona = o; s.renderOrder = 5;
+  if (chico) { s.material.sizeAttenuation = false; s.userData.chico = { y0: s.position.y, x0: s.position.x, w: 138, h: 31 }; } else s.scale.set(2.3, .52, 1);
   return s;
 }
+// letreros de teléfono: mismo tamaño en pantalla (se leen) y subidos lo justo para no encimarse; también lo usa cv android-ui
+const pxLetreros = () => { const A = lienzo.clientHeight || innerHeight; return { A, k: 2 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) / A }; };
+const CONTROLES_FIJOS = ['#cuartos', '#cuartos-sig', '#aj-btn', '#atajos', '.giro-botones', '#pestanas', '#barrita', '#m-galletas', '#herramientas'];
+function controlesFijos() {   // rectángulos (centro y tamaño, en px) de los controles que flotan sobre la escena: los letreros no se les ponen encima
+  const r = [];
+  for (const q of CONTROLES_FIJOS) for (const e of document.querySelectorAll(q)) { const b = e.getBoundingClientRect(), c = getComputedStyle(e); if (b.width > 1 && b.height > 1 && c.display !== 'none' && c.visibility !== 'hidden') r.push({ x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }); }
+  return r;
+}
+function letrerosChicos() {
+  if (!zonaG?.visible) return;
+  const ls = zonaG.children.filter((c) => c.userData.chico); if (!ls.length) return;
+  const { A, k } = pxLetreros(), W = lienzo.clientWidth || innerWidth, v = new THREE.Vector3();
+  camara.updateMatrixWorld();
+  for (const l of ls) { const c = l.userData.chico; l.scale.set(c.w * k, c.h * k, 1); l.position.y = c.y0; l.position.x = c.x0; }
+  const pts = ls.map((l) => { v.copy(l.position).project(camara); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * A, w: l.userData.chico.w, h: l.userData.chico.h, z: v.z }; });
+  const dx = pts.map((p) => { const nx = Math.min(Math.max(p.x, p.w / 2 + 3), W - p.w / 2 - 3), d = nx - p.x; p.x = nx; return d; });   // que no se corten por el borde
+  const sube = acomodarRotulos(pts, { alto: A, bloqueos: controlesFijos() }), der = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0);
+  ls.forEach((l, i) => { l.userData.chico.px = { x: pts[i].x, y: pts[i].y - sube[i], w: pts[i].w, h: pts[i].h }; const m = k * distancia(l); l.position.y = l.userData.chico.y0 + sube[i] * m; l.position.addScaledVector(der, dx[i] * m); });
+}
+const distancia = (l) => camara.position.distanceTo(l.position);
 function zonaEn() { if (!zonaG) return null; const h = rayo.intersectObjects(zonaG.children, true)[0], o = h?.object.userData.zona; return o?.pestana || o?.accion ? o : null; }
 let _sala = null;   // 4.20 Sala de compañeros (cuarto/zona-salaCompas.js)
 const sala = () => (_sala ||= crearSala({ app, mascotas, estado: () => estado, zonaG: () => zonaG, dejar, rutaA, avisar, actualizar, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear }));
 let _objetos = null;
 const objetos = () => (_objetos ||= crearObjetos({ app, abrirCaja, cerrarCaja: cerrarMenuPuerta, crear, avisar }));
+// en el cel los ajustes son la hoja propia de Android (window.cvAbrirAjustes, la pone puente.js); en la PC no existe y se usa la pantalla de la compu
+const abrirPant = (p) => (p === 'ajustes' && window.cvAbrirAjustes ? window.cvAbrirAjustes() : Pantalla.abrir(p));
 async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona que haga algo (los compas lo hacen a mano)
   if (o.zona === 'tienda') { tienda.alTocar(o); return; }   // la Tienda se atiende dentro de la casita (cuarto/zona-tienda.js)
   if (o.zona === 'salaCompas' && objetos().conoce(o.accion)) { objetos().tocar(o); return; }   // fiesta, adoptar, notas, juguetes
@@ -1458,7 +1485,7 @@ async function abrirVista(o) {   // abre su vista en lista, o le pide a su zona 
     return;
   }
   if (estado.mundo === 'unico' && o.pestana === 'mascotas') { if (/closet|espejo/.test(o.id)) abrirCloset(null, null); else abrirPizarron().catch((e) => console.error('pizarrón: ' + e.message)); return; }   // 4.29: los compas se ven y se visten dentro de la casita
-  if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { Pantalla.abrir(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
+  if (estado.mundo === 'unico' && PANTALLA[o.pestana]) { abrirPant(PANTALLA[o.pestana]); return; }   // 4.29: la compu y los ajustes se hacen DENTRO de la casita
   app.accion('panel', o.pestana);
 }
 const PANTALLA = { compu: 'escritorio', ajustes: 'ajustes', red: 'buzon', telefono: 'telefono', diario: 'diario', album: 'album', recordatorios: 'recordatorios', juegos: 'juegos' };   // pestaña → qué abre la pantalla
@@ -1467,7 +1494,7 @@ function pintarAtajos() {
   const n = $('#atajos'); if (!n) return;
   const si = estado.mundo === 'unico' && !visita;
   n.classList.toggle('oculto', !si); if (!si) return;
-  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => (a.pestana === 'mascotas' && abrirPizarron) ? abrirPizarron() : (PANTALLA[a.pestana] ? Pantalla.abrir(PANTALLA[a.pestana]) : app.accion('panel', a.pestana)); return b; }));
+  n.replaceChildren(...(estado.zonas?.atajos || []).map((a) => { const b = document.createElement('button'); b.textContent = a.emoji; b.title = a.nombre; b.ariaLabel = a.nombre; b.dataset.vista = a.id; b.onclick = () => (a.pestana === 'mascotas' && abrirPizarron) ? abrirPizarron() : (PANTALLA[a.pestana] ? abrirPant(PANTALLA[a.pestana]) : app.accion('panel', a.pestana)); return b; }));
 }
 function pintarBarrita() {
   const n = $('#barrita'); if (!n) return;
