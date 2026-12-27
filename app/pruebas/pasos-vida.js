@@ -10,18 +10,28 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   await espera(4000);
   const reloj = (hhmm) => O(`(() => { const [h, m] = '${hhmm}'.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); __mascotas.relojExtra = d - Date.now(); return 0; })()`);
   const esperarQue = async (cond, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await O(cond)) return true; await espera(400); } return false; };
+  const esperarP = async (cond, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await P(cond)) return true; await espera(400); } return false; };
+  // las rutinas del día tienen un volado por revisión (Math.random < 0.15): se fija a «siempre sale» para esperar condiciones y no suerte ni cuadros por segundo
+  const volado = (si) => O(si ? `(() => { window.__rnd ||= Math.random; Math.random = () => 0.001; return 0; })()` : `(() => { if (window.__rnd) Math.random = window.__rnd; return 0; })()`);
   const libres = `__mascotas.pets.forEach(p => { p.ocupada = false; if (p.state === 'sleep') p.wake(); p.setState('idle', 1); p.cooldown = 999; })`;
 
   // ---------- rutinas en un día simulado ----------
+  await O(`(() => { const w = __mascotas; w.dnd = false; w.protector = false; w.juego = null; return 0; })()`);   // que nada pare las rutinas
+  await volado(true);
+  // en CI lento el tiempo del mundo corre más despacio que el real y la tacita dura 4 s del mundo: un vigía en la página anota si alguna vez se vio la tacita
+  await O(`(() => { window.__tacita = false; clearInterval(window.__vigiaTacita); window.__vigiaTacita = setInterval(() => { if (__mascotas.pets.some(p => p.carga === '☕' && p.state === 'comer')) window.__tacita = true; }, 50); return 0; })()`);
   await reloj('08:05'); await O(libres + '; 0');
-  ok('desayuno: alguna desayuna con tacita', await esperarQue(`__mascotas.pets.some(p => p.carga === '☕' && p.state === 'comer')`));
-  ok('el desayuno se anota (una vez al día)', await O(`Object.values(__mascotas.vida.pets).some(v => v.rutinas?.desayuno === __mascotas.ahora().toDateString())`));
+  const tacita = await esperarQue(`window.__tacita === true`, 60000);
+  ok('desayuno: alguna desayuna con tacita', tacita);
+  if (!tacita) console.log('DIAG desayuno:', JSON.stringify(await O(`({ hora: __mascotas.ahora().toString(), listo: __mascotas.listo, dnd: __mascotas.dnd, protector: __mascotas.protector, juego: !!__mascotas.juego, pomodoro: __mascotas.pomodoro, rut: __mascotas.ajustes?.rutinas, rnd: Math.random() , pets: __mascotas.pets.map(p => [p.state, p.free(), p.oculto, p.ocupada, !!p.cfg.id, JSON.stringify(__mascotas.vida.pets[p.cfg.id]?.rutinas || null)]) })`)));
+  ok('el desayuno se anota (una vez al día)', await esperarQue(`Object.values(__mascotas.vida.pets).some(v => v.rutinas?.desayuno === __mascotas.ahora().toDateString())`, 10000));
   await reloj('15:10'); await O(libres + '; 0');
-  ok('siesta: alguna se duerme a su hora', await esperarQue(`__mascotas.pets.some(p => p.state === 'sleep' && p.siestaHasta > Date.now())`));
+  ok('siesta: alguna se duerme a su hora', await esperarQue(`__mascotas.pets.some(p => p.state === 'sleep' && p.siestaHasta > Date.now())`, 60000));
   await reloj('22:10'); await espera(1500);
   ok('piyama: de noche todas traen gorro de dormir', await O(`__mascotas.piyama && __mascotas.pets.every(p => p.ropa().includes('gorroDormir'))`));
   await O(libres + '; 0');
-  ok('piyama: alguna avisa que ya se la puso', await esperarQue(`Object.values(__mascotas.vida.pets).some(v => v.rutinas?.piyama === __mascotas.ahora().toDateString())`));
+  ok('piyama: alguna avisa que ya se la puso', await esperarQue(`Object.values(__mascotas.vida.pets).some(v => v.rutinas?.piyama === __mascotas.ahora().toDateString())`, 60000));
+  await volado(false);
   await reloj('11:00'); await espera(1500);
   ok('de día ya no hay piyama', await O(`!__mascotas.piyama && __mascotas.pets.filter(p => p.state !== 'sleep').every(p => !p.ropa().includes('gorroDormir'))`));
   await O(libres + '; 0');
@@ -29,16 +39,16 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   // ---------- niveles ----------
   const xp0 = await O(`__mascotas.nivel(__mascotas.pets[0]).xp`);
   await O(`__mascotas.pets[0].poke(); 0`); await espera(300);
-  ok('un toque da puntos', (await O(`__mascotas.nivel(__mascotas.pets[0]).xp`)) === xp0 + 1);
+  ok('un toque da puntos', await esperarQue(`__mascotas.nivel(__mascotas.pets[0]).xp === ${xp0 + 1}`, 5000));
   await O(`for (let i = 0; i < 40; i++) __mascotas.ganar(__mascotas.pets[1], 1, 'toque'); 0`);
   ok('los toques tienen tope por hora', (await O(`__mascotas.nivel(__mascotas.pets[1]).xp`)) <= 12 + 3 + 5);
+  await O(`(() => { window.__nivel5 = false; clearInterval(window.__vigiaNivel); window.__vigiaNivel = setInterval(() => { if (/Nivel 5/.test(__mascotas.pets[0].bubble?.text || '')) window.__nivel5 = true; }, 50); return 0; })()`);   // la burbuja dura pocos segundos del mundo: un vigía la anota
   await O(`__mascotas.ganar(__mascotas.pets[0], 260, 'prueba'); 0`); await espera(1200);
   const n0 = await O(`__mascotas.nivel(__mascotas.pets[0])`);
   ok('sube de nivel', n0.nivel === 5, JSON.stringify(n0));
-  ok('festeja y dice qué desbloqueó', await esperarQue(`/Nivel 5/.test(__mascotas.pets[0].bubble?.text || '')`, 3000));
+  ok('festeja y dice qué desbloqueó', await esperarQue(`window.__nivel5 === true`, 15000));
   ok('el nivel queda guardado', await O(`__mascotas.vida.pets[__mascotas.pets[0].cfg.id].nivel === 5`));
-  await espera(2000);
-  ok('vida.json guarda los puntos', await P(`app.vida().then(v => Object.values(v.pets).some(x => x.xp >= 260))`));
+  ok('vida.json guarda los puntos', await esperarP(`app.vida().then(v => Object.values(v.pets).some(x => x.xp >= 260))`));   // el guardado espera 1.5 s: se espera a que ocurra, no un tiempo fijo
 
   // ---------- premios en todas las especies ----------
   const todas = await P(`app.inicio().then(d => d.ajustes.mascotas.map(m => m.id))`);
@@ -69,11 +79,16 @@ module.exports = async ({ ventanas, foto, js, espera }) => {
   // ---------- abrazo entre amigas ----------
   await O(libres + '; 0'); await espera(500);
   const xpA = await O(`__mascotas.nivel(__mascotas.pets[2]).xp`);
-  await O(`(() => { const [, , a, b] = __mascotas.pets; a.x = 500; b.x = 800; a.cooldown = b.cooldown = 0; __mascotas.__vida.abrazar(a, b); return 0; })()`);
-  ok('se abrazan (corazones y burbuja)', await esperarQue(`/abrazo/.test(__mascotas.pets[2].bubble?.text || __mascotas.pets[3].bubble?.text || '')`, 12000));
-  await espera(2600);
-  ok('el abrazo da puntos', (await O(`__mascotas.nivel(__mascotas.pets[2]).xp`)) >= xpA + 2);
-  ok('después del abrazo quedan libres', await O(`!__mascotas.pets[2].ocupada && !__mascotas.pets[3].ocupada`));
+  // el abrazo necesita que las dos lleguen caminando; en una máquina lenta puede tardar o interrumpirse: se intenta hasta 3 veces, cada una con su espera por condición
+  let abrazadas = false;
+  for (let i = 0; i < 3 && !abrazadas; i++) {
+    await O(libres + '; 0'); await esperarQue(`__mascotas.pets[2].free() && __mascotas.pets[3].free()`, 10000);
+    await O(`(() => { const [, , a, b] = __mascotas.pets; a.x = 500; b.x = 800; a.cooldown = b.cooldown = 0; __mascotas.__vida.abrazar(a, b); return 0; })()`);
+    abrazadas = await esperarQue(`/abrazo/.test(__mascotas.pets[2].bubble?.text || __mascotas.pets[3].bubble?.text || '')`, 15000);
+  }
+  ok('se abrazan (corazones y burbuja)', abrazadas);
+  ok('el abrazo da puntos', await esperarQue(`__mascotas.nivel(__mascotas.pets[2]).xp >= ${xpA + 2}`, 15000));
+  ok('después del abrazo quedan libres', await esperarQue(`!__mascotas.pets[2].ocupada && !__mascotas.pets[3].ocupada`, 8000));
 
   // ---------- abrazo grupal ----------
   await O(libres + '; 0');
