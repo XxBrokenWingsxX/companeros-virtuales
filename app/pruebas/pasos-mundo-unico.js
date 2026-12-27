@@ -17,8 +17,14 @@ module.exports = async (ctx) => {
   await C(`__cuarto.abrirVista('zona-computadora')`);
   t.ok('el escritorio abre la pantalla de la compu DENTRO de la casita (4.29), sin panel.html', await t.hasta(() => C(`!document.querySelector('#pantalla').classList.contains('oculto')`), 15000) && !ventana('panel.html')?.getParentWindow());
   await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
-  await C(`app.accion('panel', 'juegos'); 0`);   // la lista clásica sigue como respaldo (atajos "Ver en lista")
-  t.ok('juegos abre su vista encima de la casita (aún sin UI diegética)', await t.hasta(() => { const p = ventana('panel.html'); return !!p && p.getParentWindow() === cw && p.webContents.getURL().includes('mundo=1') && p.webContents.getURL().includes('#juegos'); }, 15000));
+  global.__red.emit('emparejar', { nombre: 'Compu de prueba', codigo: '123456', pidio: true });   // 4.38: emparejar se confirma dentro de la casita
+  t.ok('emparejar muestra el código DENTRO de la casita, sin panel.html', await t.hasta(() => C(`document.querySelector('#pantalla .codigo')?.textContent === '123456'`), 8000) && !ventana('panel.html'));
+  await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
+  await C(`app.accion('panel', 'juegos'); 0`); await espera(1500);   // 4.38: pedir juegos desde cualquier lado abre la máquina DENTRO de la casita
+  t.ok('juegos se abre dentro de la casita, sin panel.html', await C(`!document.querySelector('#pantalla').classList.contains('oculto')`) && !ventana('panel.html'));
+  await C(`document.querySelector('#pantalla .pant-x')?.click(); 0`);
+  global.__abrirPanelLegacy('juegos');   // el respaldo (solo emparejar y la bienvenida lo usan) sigue funcionando
+  t.ok('el respaldo abre su vista encima de la casita', await t.hasta(() => { const p = ventana('panel.html'); return !!p && p.getParentWindow() === cw && p.webContents.getURL().includes('mundo=1') && p.webContents.getURL().includes('#juegos'); }, 15000));
   const p = ventana('panel.html'); await espera(1500);
   const b = cw.getContentBounds(), q = p.getBounds();
   t.ok('la vista cae dentro de la casita', q.x >= b.x && q.y >= b.y && q.x + q.width <= b.x + b.width && q.y + q.height <= b.y + b.height, JSON.stringify([b, q]));
@@ -30,7 +36,7 @@ module.exports = async (ctx) => {
   // el botón de volver (en otra vista, ya en mundo único)
   await js(ventana('panel.html'), `app.poner('interfaz.mundo', 'unico').then(() => 0)`).catch(() => 0);
   await t.hasta(() => !ventana('panel.html'), 8000);
-  await js(ventana('cuarto.html'), `app.accion('panel', 'juegos'); 0`);
+  global.__abrirPanelLegacy('juegos');
   t.ok('juegos se abre como vista', await t.hasta(() => !!ventana('panel.html')?.getParentWindow(), 15000)); await espera(1500);
   await js(ventana('panel.html'), `document.getElementById('volver-casita').click(); 0`).catch(() => 0);
   t.ok('"Volver a la casita" la cierra y queda la casita', await t.hasta(() => !ventana('panel.html') && !!ventana('cuarto.html'), 8000));
