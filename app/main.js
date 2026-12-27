@@ -1079,6 +1079,7 @@ function aplicarInicioConWindows() {
 }
 
 // ---------- IPC ----------
+const ZBUZON = require('./src/zona-buzon');
 function registrarIPC() {
   ipcMain.handle('load-model', (_e, cual) => {
     if (typeof cual === 'string' && cual.startsWith('ext:')) return modelos.bytes(cual.slice(4));   // modelo propio de la dueña
@@ -1151,10 +1152,7 @@ function registrarIPC() {
     async [pantallaCompu.ACCIONES.limpiar](tipo) { if (!pantallaCompu.LIMPIEZAS.includes(tipo)) return { ok: false, error: 'Eso no se puede limpiar.' }; const r = await accionCompu(tipo); return { ...r, frase: pantallaCompu.frase(tipo, r) }; },
   };
   // 4.29 buzón dentro de la casita: solo lo recibido (src/buzon.js); mandar cartas y visitas aún vive en la lista clásica
-  ACCIONES_ZONA.buzon = {
-    lista: () => ({ cartas: buzon.lista().slice(0, 80) }),
-    leer(ids) { buzon.marcarLeidos(Array.isArray(ids) ? ids.map(String) : undefined); avisarBuzon(); return { cartas: buzon.lista().slice(0, 80) }; },
-  };
+  ACCIONES_ZONA.buzon = ZBUZON.buzon({ buzon, avisarBuzon });   // src/zona-buzon.js (4.38)
   // 4.29 compañeros dentro de la casita (pizarrón de la sala y menú de cada compa): lista completa y despedirse
   const listaCompas = () => ({ compas: A().mascotas.map((m) => ({ id: m.id, kind: m.kind, nombre: m.nombre, activo: !!m.activo, enCasa: m.enCasa ?? m.activo, tam: m.tam, personalidad: m.personalidad || 'normal', zona: m.zona || 'todo', volumen: m.volumen ?? 70, accesorio: m.accesorio, cuerpo: m.cuerpo, pies: m.pies, premio: m.premio, xp: vida.datos.pets?.[m.id]?.xp || 0 })) });
   ACCIONES_ZONA.compas = {
@@ -1162,17 +1160,7 @@ function registrarIPC() {
     despedir(id) { ponerAjuste('mascotas', A().mascotas.filter((m) => m.id !== String(id))); avisarCuarto(); return listaCompas(); },
   };
   // 4.29 recordatorios dentro de la casita (pizarrón del reloj): agua, estirarse, pomodoro, citas y fechas
-  const datosRecordatorios = () => ({ recordatorios: A().recordatorios, pomodoro: A().pomodoro, pomodoroAhora: pomodoro && { fase: pomodoro.fase, fin: pomodoro.fin }, fechas: A().fechas, catalogo: require('./ajustes-mundo.json').recordatorios });
-  ACCIONES_ZONA.recordatorios = {
-    abrir: datosRecordatorios,
-    poner(ruta, valor) { const v = pantallaCompu.validar(ruta, valor); if (!v.ok) return { error: v.error }; ponerAjuste(String(ruta), v.valor); return datosRecordatorios(); },
-    pomodoro(empezar) { if (empezar) empezarPomodoro(); else pararPomodoro(); return datosRecordatorios(); },
-    agregarCita(d) { const c = pantallaCompu.cita(d); if (c.error) return { error: c.error }; ponerAjuste('recordatorios.citas', [...A().recordatorios.citas, c.cita]); return datosRecordatorios(); },
-    quitarCita(id) { ponerAjuste('recordatorios.citas', A().recordatorios.citas.filter((x) => x.id !== String(id))); return datosRecordatorios(); },
-    guardarCumple(d) { const c = pantallaCompu.cumple(d); if (c.error) return { error: c.error }; ponerAjuste('fechas.cumple', c.cumple); return datosRecordatorios(); },
-    agregarFecha(d) { const f = pantallaCompu.fechaEspecial(d); if (f.error) return { error: f.error }; ponerAjuste('fechas.especiales', [...A().fechas.especiales, f.fecha]); return datosRecordatorios(); },
-    quitarFecha(i) { ponerAjuste('fechas.especiales', A().fechas.especiales.filter((_, j) => j !== Number(i))); return datosRecordatorios(); },
-  };
+  ACCIONES_ZONA.recordatorios = require('./src/zona-recordatorios').crear({ A, pantallaCompu, ponerAjuste, pomodoro: () => pomodoro, empezarPomodoro, pararPomodoro, catalogo: require('./ajustes-mundo.json').recordatorios, calendario });   // 4.38: vive en src/zona-recordatorios.js (incluye el calendario de Google)
   ipcMain.handle('ajustes:nueva-mascota', (_e, kind, base) => {
     const nueva = nuevaMascota(kind);
     const m = { ...nueva, ...(base || {}), id: nueva.id, kind, activo: true };
@@ -1261,36 +1249,10 @@ function registrarIPC() {
   ipcMain.handle('diario:agregar', (_e, d) => diarioAgregar(d));
   ipcMain.handle('diario:borrar', (_e, id) => diarioBorrar(id));
   // 4.29 diario y álbum dentro de la casita (cuarto/pantalla.js)
-  ACCIONES_ZONA.diario = { lista: () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), firma: A().diario?.firma || '' }), agregar: diarioAgregar, borrar: diarioBorrar };
-  ACCIONES_ZONA.novedades = { lista: () => novedades.entradas(require('./novedades.json'), require('./package.json').version) };   // 4.37 las novedades se leen en la compu de la casita
-  ACCIONES_ZONA.album = {
-    lista: () => ({ fotos: listaAlbum() }),
-    // 4.37 "tu año con los compas" (mismo cálculo que la lista clásica)
-    anual: () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))),
-    borrar(nombre) { try { fs.unlinkSync(path.join(carpetaAlbum(), path.basename(String(nombre)))); } catch {} return { fotos: listaAlbum() }; },
-    abrir() { fs.mkdirSync(carpetaAlbum(), { recursive: true }); shell.openPath(carpetaAlbum()); return { ok: true }; },
-    // 4.35 stickers de los compas (la casita dibuja las imágenes; aquí solo se guardan, mismo sitio que en la lista clásica)
-    stickers(lista) {
-      const ok = (Array.isArray(lista) ? lista : []).slice(0, 20).filter((x) => x && typeof x.nombre === 'string' && typeof x.dataURL === 'string' && x.dataURL.startsWith('data:image/png'));
-      if (!ok.length) return { error: 'No hay compas para hacerles sticker.' };
-      const dir = path.join(carpetaAlbum(), 'Stickers');
-      for (const x of ok) guardarPNG(dir, `${x.nombre.replace(/[<>:"/\\|?*]/g, '_')}.png`, x.dataURL);
-      shell.openPath(dir); return { ok: true, n: ok.length };
-    },
-  };
+  ACCIONES_ZONA.diario = ZBUZON.diario({ A, diarioLista, diarioAgregar, diarioBorrar });
+  ACCIONES_ZONA.novedades = ZBUZON.novedades({ novedades, datos: () => require('./novedades.json'), version: () => require('./package.json').version });
+  ACCIONES_ZONA.album = require('./src/zona-album').crear({ A, fs, path, shell, carpetaAlbum, listaAlbum, guardarPNG, anual });   // 4.38: vive en src/zona-album.js
   // 4.35 calendario de Google dentro del corcho de recordatorios (mismas funciones que la lista clásica)
-  const datosCalendario = () => { const c = A().avisos.calendario || {}; return { activo: !!c.activo, url: c.url || '', estado: calendario.estado() }; };
-  Object.assign(ACCIONES_ZONA.recordatorios, {
-    calendario: datosCalendario,
-    async calendarioProbar(url) {
-      const u = String(url || '').trim();
-      if (u && !/^(https?|webcal):\/\/\S{6,1000}$/i.test(u)) return { error: 'Esa dirección no parece de un calendario (debe empezar con https://).' };
-      if (u !== (A().avisos.calendario.url || '')) ponerAjuste('avisos.calendario.url', u);
-      if (u && !A().avisos.calendario.activo) ponerAjuste('avisos.calendario.activo', true);
-      if (!u) ponerAjuste('avisos.calendario.activo', false);
-      await calendario.refrescar(true); return datosCalendario();
-    },
-  });
   // avisos: calendario y Descargas
   ipcMain.handle('calendario:estado', () => calendario.estado());
   ipcMain.handle('anual:album', () => (A().fechas?.albumAnual === false ? { apagado: true } : anual.album(new Date().getFullYear(), A().mascotas.map(({ id, nombre }) => ({ id, nombre })))));
@@ -1313,28 +1275,10 @@ function registrarIPC() {
   });
   ipcMain.handle('descargas:abrir', () => shell.openPath(app.getPath('downloads')));
   // 4.36 cuarto de la compu: Descargas (ordenar y guardián), modo gaming y la semana jugando, sin la lista clásica
-  const planDescargas = () => { const plan = ordenar.planear(app.getPath('downloads')); return { plan: plan.slice(0, 400), total: plan.length, resumen: ordenar.resumen(plan), deshacer: ordenar.hayDeshacer(deshacerOrden()) }; };
-  ACCIONES_ZONA.descargas = {
-    plan: planDescargas,
-    ordenar(nombres) { if (!Array.isArray(nombres)) return { movidos: 0, fallos: [] }; const r = ordenar.aplicar(app.getPath('downloads'), nombres.map(String), deshacerOrden()); if (r.movidos) send('ordenado', r.resumen); return r; },
-    deshacer() { return ordenar.deshacer(app.getPath('downloads'), deshacerOrden()); },
-    abrir() { shell.openPath(app.getPath('downloads')); return { ok: true }; },
-    guardianPlan() { const plan = guardian.analizar(app.getPath('downloads')); return { plan: plan.slice(0, 200), total: plan.length, bytes: plan.reduce((t, p) => t + p.tam, 0) }; },
-    async guardianLimpiar(nombres) { if (!Array.isArray(nombres)) return { enviados: 0, fallos: [], bytes: 0 }; return guardian.limpiar(app.getPath('downloads'), nombres.map(String), (ruta) => shell.trashItem(ruta)); },
-  };
-  const datosGaming = () => ({ info: gaming?.info() || { activo: false }, juegos: A().gaming.juegos || [], encendido: A().gaming.activo !== false, semana: estadisticas.semana() });
-  ACCIONES_ZONA.gaming = {
-    lista: datosGaming,
-    async quitar() { await gaming?.salir('manual'); return datosGaming(); },
-    async elegir() {
-      const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: '¿Cuál es el juego?', filters: [{ name: 'Juegos', extensions: ['exe'] }], properties: ['openFile'] });
-      if (r.canceled || !r.filePaths[0]) return datosGaming();
-      const nombre = path.basename(r.filePaths[0]).replace(/\.exe$/i, ''), g = A().gaming;
-      if (!g.juegos.some((j) => j.toLowerCase() === nombre.toLowerCase())) g.juegos.push(nombre);
-      ajustes.guardar(); avisarAjustes(); return { ...datosGaming(), aviso: `🎮 ${nombre} marcado como juego` };
-    },
-    quitarJuego(nombre) { ponerAjuste('gaming.juegos', (A().gaming.juegos || []).filter((j) => j !== String(nombre))); return datosGaming(); },
-  };
+  const ZD = require('./src/zona-descargas');   // 4.38: viven en src/zona-descargas.js (sin Electron: shell y diálogos llegan por parámetro)
+  ACCIONES_ZONA.descargas = ZD.descargas({ ordenar, guardian, carpeta: () => app.getPath('downloads'), deshacerOrden, shell, avisar: (t, v) => send(t, v) });
+  ACCIONES_ZONA.gaming = ZD.gaming({ A, gaming: () => gaming, estadisticas, path, guardar: () => ajustes.guardar(), avisarAjustes, ponerAjuste,
+    elegirExe: async () => { const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: '¿Cuál es el juego?', filters: [{ name: 'Juegos', extensions: ['exe'] }], properties: ['openFile'] }); return r.canceled ? null : r.filePaths[0] || null; } });
   // cuartito
   const num = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
   ipcMain.handle('cuarto:inicio', () => datosCuarto());
@@ -1449,42 +1393,9 @@ function registrarIPC() {
   });
   // 4.35 teléfono de la Sala de recuerdos: otras compus dentro de la casita (mismas funciones de red que la lista clásica)
   const OPCIONES_RED = ['red.portapapeles', 'red.sincronizarProgreso', 'red.activo', 'red.nombreEquipo'];
-  const mascotaRed = (id) => { const m = A().mascotas.find((x) => x.id === String(id)); return m && { id: m.id, kind: m.kind, nombre: m.nombre, accesorio: m.accesorio, cuerpo: m.cuerpo, pies: m.pies, tam: m.tam }; };
   const cartasPropias = () => { try { return leerCartitas(path.join(CARPETA, 'cartitas-para-enviar.json')).slice(0, MAX_CARTAS); } catch { return []; } };
-  const destinoRed = (para, id) => { const m = mascotaRed(id); if (!para || !red) return { error: 'Primero conecta otra compu 🏡' }; if (!m) return { error: 'Activa un compa para que lo lleve 🐾' }; return { m, para: String(para) }; };
-  const datosTelefono = () => ({
-    equipos: red?.lista() || [], yo: { nombre: A().red.nombreEquipo || '', ips: ipsLocales() },
-    compas: A().mascotas.filter((m) => m.activo).map(({ id, nombre }) => ({ id, nombre })), cartitas: cartasPropias().length,
-    opciones: { portapapeles: !!A().red.portapapeles, sincronizarProgreso: !!A().red.sincronizarProgreso, activo: A().red.activo !== false, nombreEquipo: A().red.nombreEquipo || '' },
-  });
-  ACCIONES_ZONA.telefono = {
-    lista: datosTelefono,
-    emparejar(destino) { if (!red || !String(destino || '').trim()) return { error: 'No encontré esa compu.' }; red.emparejar(String(destino).trim()); return { ok: true, aviso: 'Conectando… 📞' }; },
-    olvidar(id) { red?.olvidar(String(id)); return datosTelefono(); },
-    confirmar(ok) { red?.confirmarEmparejar(!!ok); return { ok: true }; },   // el «sí, coinciden» del código (4.38)
-    mensaje(para, id, texto) {
-      const d = destinoRed(para, id), t = String(texto || '').trim().slice(0, 500); if (d.error) return d; if (!t) return { error: 'Escribe algo en la carta ✉️' };
-      if (!red.mensaje(d.para, d.m, t)) return { error: 'No pude mandarla ahorita.' };
-      send('red:sale', { mascotaId: d.m.id, que: 'mensaje', para: nombreDe(d.para) }); return { ok: true, aviso: `✉️ ${d.m.nombre} va en camino` };
-    },
-    cartitas(para) { const c = cartasPropias(); if (!para || !c.length || !red?.cartitas(String(para), c)) return { error: 'Primero conecta otra compu 🏡' }; return { ok: true, aviso: `💌 Mandando ${c.length} cartitas… te aviso cuando lleguen` }; },
-    visita(para, id, minutos) {
-      const d = destinoRed(para, id); if (d.error) return d;
-      const min = Math.min(240, Math.max(1, Number(minutos) || 15)), vid = Math.random().toString(36).slice(2);
-      if (!red.visita(d.para, d.m, min, vid)) return { error: 'No pude mandarlo de visita ahorita.' };
-      send('red:sale', { mascotaId: d.m.id, que: 'visita', para: nombreDe(d.para), vid, minutos: min }); return { ok: true, aviso: `🧳 ${d.m.nombre} se fue de visita` };
-    },
-    async archivo(para, id) {
-      const d = destinoRed(para, id); if (d.error) return d;
-      const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: '¿Qué archivo le llevamos?', properties: ['openFile', 'multiSelections'] });
-      if (r.canceled || !r.filePaths.length) return { ok: false };
-      const hechos = r.filePaths.map((ruta) => red.enviarArchivo(d.para, ruta, d.m)).filter(Boolean);
-      if (!hechos.length) return { error: 'No pude mandar ese archivo.' };
-      send('red:sale', { mascotaId: d.m.id, que: 'archivo', para: nombreDe(d.para), nombre: hechos.map((h) => h.nombre).join(', ') });
-      return { ok: true, aviso: `📦 ${d.m.nombre} lleva ${hechos.length === 1 ? hechos[0].nombre : hechos.length + ' archivos'}` };
-    },
-    opcion(ruta, valor) { if (!OPCIONES_RED.includes(String(ruta))) return { error: 'Esa opción no está en el teléfono.' }; ponerAjuste(String(ruta), ruta === 'red.nombreEquipo' ? String(valor || '').slice(0, 30) : !!valor); return datosTelefono(); },
-  };
+  ACCIONES_ZONA.telefono = require('./src/zona-telefono').crear({ A, red: () => red, ipsLocales, cartasPropias, enviar: (c, v) => send(c, v), nombreDe, ponerAjuste, OPCIONES_RED,
+    elegirArchivos: async () => { const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: '¿Qué archivo le llevamos?', properties: ['openFile', 'multiSelections'] }); return r.canceled ? [] : r.filePaths; } });   // 4.38: vive en src/zona-telefono.js
   // S11: el 3D pide el siguiente viaje del mensajero y avisa cuando ya dejó las cartas
   ipcMain.handle('mensajero:pide', () => mensajero.siguiente(buzon.lista(), A().mascotas));
   ipcMain.handle('mensajero:entregadas', (_e, ids) => { mensajero.entregadas(Array.isArray(ids) ? ids.map(String).slice(0, 50) : []); return true; });
