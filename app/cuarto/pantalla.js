@@ -215,10 +215,11 @@ function partida() {
       el('button', { className: 'primario', textContent: 'Sí, devolver', onclick: async () => { const p = parSeguro; parSeguro = null; const r = await ctx.app.zona('partida', p.tipo, p.valor); if (r?.error) { aviso(r.error); pintar(); } else aviso('💾 Devolviendo tu partida… la app se reinicia en un momento'); } }),
       el('button', { textContent: 'No, dejarlo como está', onclick: () => { parSeguro = null; pintar(); } }))) : null;
   return { titulo: '💾 Mi partida', nodo: el('div', {},
-    el('p', { className: 'pant-sub', textContent: 'Tus compas, ajustes, galletas y casita caben en un solo archivo. Guárdalo en un lugar seguro (o llévalo a otra compu). Las fotos del álbum y el diario no van dentro.' }),
+    el('p', { className: 'pant-sub', textContent: 'Tus compas, ajustes, galletas y casita caben en un solo archivo. Guárdalo en un lugar seguro (o llévalo a otra compu). Las fotos del álbum, las del diario y los modelos propios (.glb) NO van dentro porque pesan cientos de MB y harían el archivo enorme y lento: para llevarlas a otra compu copia la carpeta de fotos a mano.' }),
     ...(caja ? [caja] : []),
     el('section', { className: 'pant-caja' }, el('h3', { textContent: 'En un archivo' }), el('div', { className: 'pant-fila-botones' },
       el('button', { className: 'primario', textContent: '💾 Guardar mi partida', onclick: async () => { const r = await ctx.app.zona('partida', 'guardar'); if (r?.cancelado) return; aviso(r?.error || '💾 ¡Listo! Tu partida quedó guardada'); } }),
+      el('button', { textContent: '📷 Abrir carpeta de fotos', title: 'Para copiarlas a mano a otra compu', onclick: () => ctx.app.zona('album', 'abrir') }),
       el('button', { textContent: '📂 Devolver una partida guardada', onclick: async () => { const r = await ctx.app.zona('partida', 'elegir'); if (r?.cancelado) return; if (r?.error) return aviso(r.error); pedir('restaurarArchivo', r.ruta, 'Voy a reemplazar lo de ahorita por la partida del archivo', resumenTxt(r.resumen)); } }))),
     el('section', { className: 'pant-caja' }, el('h3', { textContent: 'Copias de antes de actualizar' }),
       el('p', { className: 'pant-sub', textContent: 'Cada vez que la app se actualiza guarda sola una copia de cómo estaba todo. Si algo no te gusta, puedes volver.' }),
