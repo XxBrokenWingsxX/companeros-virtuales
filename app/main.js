@@ -56,7 +56,7 @@ process.on('unhandledRejection', (e) => log('ERROR promesa', e));
 
 // 5.0 S6 (src/partida.js): primero una restauración pendiente, luego la copia de seguridad si la versión cambió; todo ANTES de leer los datos
 const PARTIDA = require('./src/partida');
-try { PARTIDA.aplicarPendiente(CARPETA, { version: require('./package.json').version, log }); PARTIDA.respaldarSiCambioVersion(CARPETA, require('./package.json').version); } catch (e) { log('partida al arrancar:', e.message); }
+try { PARTIDA.aplicarPendiente(CARPETA, { version: require('./package.json').version, log, fotos: path.join(app.getPath('pictures'), 'Compañeros virtuales') }); PARTIDA.respaldarSiCambioVersion(CARPETA, require('./package.json').version); } catch (e) { log('partida al arrancar:', e.message); }
 const ajustes = new Almacen(path.join(CARPETA, 'ajustes.json'), ajustesIniciales);
 const vida = new Almacen(path.join(CARPETA, 'vida.json'), vidaInicial);
 const A = () => ajustes.datos;
@@ -1249,24 +1249,24 @@ function registrarIPC() {
   ACCIONES_ZONA.diario = { lista: () => ({ entradas: diarioLista(), compartido: (A().red.emparejados || []).map((e) => e.nombre), firma: A().diario?.firma || '' }), agregar: diarioAgregar, borrar: diarioBorrar };
   // 5.0 S6 guardar y restaurar la partida dentro de la casita (src/partida.js). Restaurar deja la partida pendiente y reinicia: se aplica al arrancar.
   const reiniciarApp = () => setTimeout(() => { app.relaunch(); app.quit(); }, 600);
-  const leerResumen = (ruta) => { const r = PARTIDA.leerArchivo(String(ruta)); return r.ok ? { ok: true, ruta: String(ruta), resumen: PARTIDA.resumen(r.partida) } : { error: r.error }; };
+  const leerResumen = (ruta) => { const r = PARTIDA.leerArchivo(String(ruta)); return r.ok ? { ok: true, ruta: String(ruta), resumen: { ...PARTIDA.resumen(r.partida), extras: r.extras } } : { error: r.error }; };
   ACCIONES_ZONA[PARTIDA.ZONA] = {
     [PARTIDA.ACCIONES.lista]() { return { copias: PARTIDA.listarRespaldos(CARPETA) }; },
     async [PARTIDA.ACCIONES.guardar]() {
       ajustes.guardar(true); vida.guardar(true);
-      const r = await dialog.showSaveDialog(cuartoWin || undefined, { title: 'Guardar mi partida', defaultPath: path.join(app.getPath('documents'), PARTIDA.nombreSugerido()), filters: [{ name: 'Partida de Compañeros virtuales', extensions: ['json'] }] });
+      const r = await dialog.showSaveDialog(cuartoWin || undefined, { title: 'Guardar mi partida', defaultPath: path.join(app.getPath('documents'), PARTIDA.nombreSugerido()), filters: [{ name: 'Partida de Compañeros virtuales', extensions: ['zip'] }] });
       if (r.canceled || !r.filePath) return { cancelado: true };
-      const g = PARTIDA.guardarArchivo(CARPETA, r.filePath, { version: require('./package.json').version });
+      const g = PARTIDA.guardarZip(CARPETA, r.filePath, { version: require('./package.json').version, fotos: carpetaAlbum() });
       log('partida guardada en archivo:', g.ok ? g.archivos.join(', ') : g.error);
-      return g.ok ? { ok: true, ruta: r.filePath, archivos: g.archivos } : { error: g.error };
+      return g.ok ? { ok: true, ruta: r.filePath, archivos: g.archivos, extra: g.extra } : { error: g.error };
     },
     async [PARTIDA.ACCIONES.elegir]() {
-      const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: 'Elige tu partida guardada', filters: [{ name: 'Partida de Compañeros virtuales', extensions: ['json'] }], properties: ['openFile'] });
+      const r = await dialog.showOpenDialog(cuartoWin || undefined, { title: 'Elige tu partida guardada', filters: [{ name: 'Partida de Compañeros virtuales', extensions: ['zip', 'json'] }], properties: ['openFile'] });
       return r.canceled || !r.filePaths[0] ? { cancelado: true } : leerResumen(r.filePaths[0]);
     },
     [PARTIDA.ACCIONES.restaurarArchivo](ruta) {
       const l = PARTIDA.leerArchivo(String(ruta)); if (!l.ok) return { error: l.error };
-      const r = PARTIDA.programarRestauracion(CARPETA, l.partida); if (!r.ok) return { error: r.error };
+      const r = PARTIDA.programarRestauracion(CARPETA, l.partida, { zip: l.zip }); if (!r.ok) return { error: r.error };
       log('partida: restaurando desde archivo, reiniciando'); reiniciarApp(); return { ok: true };
     },
     [PARTIDA.ACCIONES.restaurarCopia](nombre) {
