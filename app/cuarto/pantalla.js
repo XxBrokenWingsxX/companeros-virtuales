@@ -16,6 +16,7 @@ export async function abrir(a = 'escritorio') {
   p.replaceChildren(marco('💻 ' + (datos?.titulo || 'Mi compu'), el('p', { className: 'pant-carga', textContent: '🖥️ Encendiendo la compu…' })));
   ctx.pedirCuadro();
   if (a === 'juegos') { juegosL = (await ctx.app.zona(ZONA, 'juegos'))?.juegos || []; pintar(); return; }
+  if (a === 'novedades') { nov = (await ctx.app.zona('novedades', 'lista')) || []; pintar(); return; }
   if (a === 'telefono') { tel = await ctx.app.zona('telefono', 'lista'); pintar(); return; }
   if (a === 'recordatorios') { rec = await ctx.app.zona('recordatorios', 'abrir'); cal = await ctx.app.zona('recordatorios', 'calendario'); pintar(); return; }
   if (a === 'diario') { diarioDatos = await ctx.app.zona('diario', 'lista'); foto = null; pintar(); return; }

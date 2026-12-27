@@ -1,0 +1,30 @@
+{
+  "_": "Qué pantalla DE LA CASITA reemplaza a cada pestaña de panel.html (Legacy). Lo lee src/legacy.js (puro). Una pestaña que no está aquí solo existe como respaldo.",
+  "pantallaDePestana": {
+    "compu": "escritorio",
+    "ajustes": "ajustes",
+    "red": "buzon",
+    "telefono": "telefono",
+    "diario": "diario",
+    "album": "album",
+    "recordatorios": "recordatorios",
+    "juegos": "juegos",
+    "novedades": "novedades"
+  },
+  "cuartoDePestana": {
+    "mascotas": "salaCompas",
+    "cuarto": "dormitorio"
+  },
+  "entradasPermitidas": [
+    {
+      "donde": "app/cuarto/pantalla.js",
+      "texto": "accion('panel', 'ajustes')",
+      "motivo": "botón «lista clásica» de Ajustes: respaldo (Google Calendar y lo menos común); se oculta en 5.0.0 y sale en 5.1.0"
+    },
+    {
+      "donde": "app/main.js",
+      "texto": "abrirPanel('red', true)",
+      "motivo": "emparejar con otra compu: la confirmación aún solo vive en panel.html (hueco conocido)"
+    }
+  ]
+}

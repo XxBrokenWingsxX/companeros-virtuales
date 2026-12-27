@@ -31,6 +31,7 @@ const comandos = {
   rendimiento: 'Mide la casita por cuarto con muchos muebles (dibujados, triángulos, luces, ms) y compara con --etiqueta antes',
   grafo: 'Grafo de código (graphify, local, sin LLM): def/callers/callees/importers/outline/cycles; se actualiza solo',
   repomix: 'Empaqueta el repo en 1 archivo comprimido para una IA (repomix fijo vía npx); --tokens = árbol de tokens',
+  'auditoria-legacy': 'Audita todo lo que aún abre panel.html (Legacy) y qué pantalla de la casita lo reemplaza; --revisar falla con fugas nuevas',
   hooks: 'Prueba los hooks de Claude Code (.claude/hooks): guardia, resumen de salida, chequeo al editar, inicio',
   publicar: 'Todo seguido hasta antes del merge: pruebas → armar → preparar → pr',
 };

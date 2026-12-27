@@ -458,7 +458,18 @@ function abrirCuarto(irA) {
 // ---------- ventana "Mis compañeros" ----------
 // en el mundo único, "Mis compañeros" es la Sala de gestión, y cada pantalla del panel se abre como vista en lista encima de la casita
 function acomodarVista() { if (panel && !panel.isDestroyed() && panel.getParentWindow() && cuartoWin && !cuartoWin.isDestroyed()) panel.setBounds(ZONAS.marcoVista(cuartoWin.getContentBounds())); }
-function abrirPanel(pestana) {
+// 4.38: en el mundo único una pestaña de panel.html se abre DENTRO de la casita (src/legacy.js + legacy.json); panel.html solo es respaldo
+const LEGACY = require('./src/legacy'), LEGACY_DATOS = require('./legacy.json');
+function abrirEnMundo(d) {
+  if (d.cuarto) { abrirCuarto(d.cuarto); return; }
+  const nueva = !(cuartoWin && !cuartoWin.isDestroyed());
+  abrirCuarto();
+  const mandar = () => { if (cuartoWin && !cuartoWin.isDestroyed()) cuartoWin.webContents.send('cuarto', datosCuarto({ irPantalla: d.pantalla })); };
+  if (nueva) cuartoWin.once('ready-to-show', () => setTimeout(mandar, 2500)); else mandar();
+}
+global.__abrirPanelLegacy = (p) => abrirPanel(p, true);   // para las pruebas del respaldo
+function abrirPanel(pestana, soloLegacy) {
+  const dm = soloLegacy ? null : LEGACY.destino(LEGACY_DATOS, pestana, mundoUnico()); if (dm) { abrirEnMundo(dm); return; }
   if (mundoUnico() && !pestana) { abrirCuarto('gestion'); return; }
   if (panel && !panel.isDestroyed() && !!panel.getParentWindow() !== mundoUnico()) panel.close();   // cambió el modo: se rehace
   if (mundoUnico() && !(cuartoWin && !cuartoWin.isDestroyed())) { abrirCuarto('gestion'); cuartoWin.once('ready-to-show', () => abrirPanel(pestana)); return; }
@@ -906,7 +917,7 @@ function iniciarRed() {
   red = new Red({ carpeta: CARPETA, ajustes: A, guardar: () => { ajustes.guardar(); avisarAjustes(); }, descargas: path.join(app.getPath('downloads'), 'Compañeros'), puerto: Number(process.env.COMPANEROS_PUERTO) || undefined });
   red.on('equipos', (l) => aPanel('red:equipos', l));
   red.on('aviso', (t) => { send('aviso', t); aPanel('aviso', t); });
-  red.on('emparejar', (d) => { abrirPanel('red'); setTimeout(() => aPanel('red:emparejar', d), 600); });
+  red.on('emparejar', (d) => { abrirPanel('red', true); setTimeout(() => aPanel('red:emparejar', d), 600); });   // la confirmación de emparejar aún solo existe en panel.html (hueco conocido, ver cv auditoria-legacy)
   red.on('emparejado', (d) => { aPanel('red:emparejado', d); send('aviso', d.ok ? `¡Ya somos amigos de ${d.nombre}! 🤝` : 'No se emparejaron.'); });
   // 4.14: el mensaje se guarda en el buzón apenas llega (también con "no molestar"); no se repite si la otra compu lo reintenta
   red.on('mensaje-en-espera', (d) => { buzon.guardar('mensaje', d.de.nombre, d.texto, d.clave); avisarBuzon(); });
@@ -1055,7 +1066,7 @@ function novedadesPorVer() {
 }
 function revisarNovedades() {
   if (!novedadesPorVer().length || ahoraNo()) return;
-  if (panel && !panel.isDestroyed()) aPanel('novedades'); else abrirPanel();
+  if (panel && !panel.isDestroyed()) aPanel('novedades'); else if (mundoUnico()) abrirPanel('novedades'); else abrirPanel();
 }
 global.__revisarNovedades = revisarNovedades;   // para las pruebas
 

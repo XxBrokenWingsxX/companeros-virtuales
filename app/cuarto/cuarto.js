@@ -1507,6 +1507,7 @@ function actualizar(d) {
   if (!d || !d.piezas) return;
   if (visita) { propio = d; $('#galletas').textContent = d.galletas; return; }      // de visita no se repinta nada de la casa propia
   estado = d;
+  if (d.irPantalla) Pantalla.abrir(d.irPantalla).catch((e) => console.error('pantalla: ' + e.message));   // 4.38: main pide abrir una pantalla (antes abría panel.html)
   aplicarTema(d.tema);
   $('#buzon-casa').classList.toggle('oculto', !d.buzonNuevos); $('#buzon-casa b').textContent = d.buzonNuevos || '';
   if (d.irA && CUARTOS[d.irA] && d.irA !== actual) { ir(d.irA); return; }
