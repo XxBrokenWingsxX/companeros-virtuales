@@ -49,9 +49,9 @@ export function crearCliente({ nombre, guardar, cargar }) {
   })();
   const abrir = (host, puerto) => new Promise((ok, mal) => {
     const ws = new WebSocket(`ws://${host}:${puerto}`); ws.binaryType = 'arraybuffer';
-    const t = setTimeout(() => { try { ws.close(); } catch {} mal(new Error('no contesta')); }, 6000);
+    const t = setTimeout(() => { try { ws.close(); } catch {} mal(new Error(`${host}:${puerto} no contesta (¿firewall o otra Wi-Fi?).`)); }, 6000);
     ws.onopen = () => { clearTimeout(t); ok(ws); };
-    ws.onerror = () => { clearTimeout(t); mal(new Error('no pude conectar')); };
+    ws.onerror = () => { clearTimeout(t); mal(new Error(`No pude conectar con ${host}:${puerto}. Revisa: 1) la app de la PC está abierta, 2) el celular y la PC están en la misma Wi-Fi, 3) el firewall de Windows deja pasar a Compañeros virtuales en red privada y pública.`)); };
   });
 
   return {
